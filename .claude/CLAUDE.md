@@ -27,7 +27,10 @@ Doniczka jest **systemem z wariantami** z dokładnie **dwóch** części
 rozmiar i wzór w `variants` (`parameters.yaml`). Geometria funkcjonalna
 (`FunctionalDimensions`) nie może zależeć od wzoru; wzory to moduły w
 `src/cad_project/planter/patterns.py`, działające tylko w strefie
-dekoracyjnej. Nowy wariant to nowy
+dekoracyjnej. **Wzór bazowy: v5.0.0** (tag git `planter-v5.0.0-wzor`) —
+punkt odniesienia dla nowych wariantów i zmian (porównanie renderów:
+`tools/render_compare.py planter --variant medium --against 5.0.0`).
+Nowy wariant to nowy
 wpis YAML (i w kopii w `spec.md`), nie zmiana kodu. Wariant niewykonalny
 ma być odrzucony przez `derive_dimensions()` (`SpecificationError`), nigdy
 "dopasowany".

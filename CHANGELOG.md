@@ -5,6 +5,10 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ## [0.8.0] — 2026-12-02
 
+- v5.0.0 doniczki oznaczona jako **wzór bazowy** — tag
+  `planter-v5.0.0-wzor`.
+
+
 ### Zmieniono
 
 - **Doniczka v5.0.0**: lejek (dno wkładu) gładki **z obu stron** — stożek

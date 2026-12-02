@@ -377,3 +377,14 @@ doprecyzowane (podpory tylko pod lejkiem).
 
 **Wartości do potwierdzenia przez użytkownika**: `funnel_radial_slope_deg`
 15° (zachowany kąt gładkiej strony z v4).
+
+## 2026-12-02 — v5.0.0 jako wzór bazowy
+
+**Decyzja** (polecenie użytkownika: „zrób z wersji 5 bazę, otaguj ją jako
+wzór”): v5.0.0 jest **wzorem bazowym** doniczki — punktem odniesienia dla
+kolejnych wariantów i zmian. Oznaczona tagiem git `planter-v5.0.0-wzor`
+(wydanie: `output/planter/releases/v5.0.0/medium/`). Nowe zmiany zaczynają
+od tego stanu, a ich rendery porównuje się z nim:
+`python tools/render_compare.py planter --variant medium --against 5.0.0`.
+Wcześniejszy wybór „wersjonowanie bez tagów git” (REQ-006) dotyczył
+wydań; tag wzoru jest dodatkowym, jawnym poleceniem użytkownika.
