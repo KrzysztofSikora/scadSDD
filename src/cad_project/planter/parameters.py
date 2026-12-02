@@ -6,7 +6,7 @@ are fixed and each named ``variant`` only chooses the outer diameter, the
 assembled height and the decorative pattern. :func:`derive_dimensions`
 derives everything else and keeps two strictly separate groups:
 
-* :class:`FunctionalDimensions` — reservoir interior, seat, insert, pleated
+* :class:`FunctionalDimensions` — reservoir interior, seat, insert, smooth
   funnel floor, the single wick column, fill tube. Depends **only** on outer diameter and
   height, never on the pattern (so the insert fits every pattern).
 * :class:`DecorDimensions` — the pattern's relief in the decor zone
@@ -24,7 +24,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import yaml
 
 from cad_project.parameters import SpecificationError
@@ -70,8 +69,7 @@ _REQUIRED_PARAMETER_IDS = {
     "fill_tube_wall_margin",
     "fill_tube_mouth_chamfer",
     "funnel_radial_slope_deg",
-    "funnel_pleat_count",
-    "floor_slot_valley_step",
+    "floor_slot_count",
     "floor_slot_width",
     "floor_slot_length",
     "floor_slot_inner_offset",
@@ -284,8 +282,7 @@ FLOOR_SLOT_WIDTH_MM: float = _PARAMETERS["floor_slot_width"].value
 FLOOR_SLOT_LENGTH_MM: float = _PARAMETERS["floor_slot_length"].value
 FLOOR_SLOT_INNER_OFFSET_MM: float = _PARAMETERS["floor_slot_inner_offset"].value
 FUNNEL_RADIAL_SLOPE_DEG: float = _PARAMETERS["funnel_radial_slope_deg"].value
-FUNNEL_PLEAT_COUNT: int = int(_PARAMETERS["funnel_pleat_count"].value)
-FLOOR_SLOT_VALLEY_STEP: int = int(_PARAMETERS["floor_slot_valley_step"].value)
+FLOOR_SLOT_COUNT: int = int(_PARAMETERS["floor_slot_count"].value)
 EDGE_CHAMFER_MM: float = _PARAMETERS["edge_chamfer"].value
 TEXTURE_BAND_HEIGHT_MM: float = _PARAMETERS["texture_band_height"].value
 GRIP_NOTCH_WIDTH_MM: float = _PARAMETERS["grip_notch_width"].value
@@ -352,19 +349,15 @@ class FunctionalDimensions:
     wick_column_centers_mm: tuple[tuple[float, float], ...]
     z_column_bottom_mm: float
     z_cup_bottom_mm: float
-    """Height of the funnel valleys where they meet the wick column (= nominal water level)."""
+    """Height of the funnel underside where it meets the wick column (= nominal water level)."""
     funnel_slope_deg: float
-    pleat_count: int
-    pleat_amplitude_per_mm: float
-    """Ridge height above the valley = this × radius (linear, so facets are planar)."""
-    pleat_facet_angle_deg: float
-    """Facet inclination from horizontal (= overhang limit from vertical)."""
+    """Slope of the funnel cone — smooth on both sides (REQ-021)."""
     funnel_top_slope_deg: float
-    """Slope of the smooth soil-side cone (parallel to the pleat ridges)."""
+    """Slope of the soil-side cone (= funnel_slope_deg, parallel to the underside)."""
     z_funnel_top_at_column_mm: float
-    """Height of the smooth soil-side surface where it meets the wick column."""
+    """Height of the soil-side surface where it meets the wick column."""
     floor_vertical_thickness_mm: float
-    """Vertical thickness above the pleat ridges (normal thickness = w)."""
+    """Vertical funnel thickness (normal thickness = w)."""
     floor_outer_rise_mm: float
     floor_inner_rise_mm: float
     z_floor_top_max_mm: float
@@ -389,35 +382,6 @@ class PlanterDimensions:
     variant: Variant
     functional: FunctionalDimensions
     decor: DecorDimensions
-
-
-def _facet_angle_deg(pleat_count: int, slope_deg: float, k: float) -> float:
-    """Inclination (from horizontal) of one planar pleat facet.
-
-    Facets are triangles through the apex on the axis: valley ray at angle
-    0 rising with the radial slope, ridge ray at angle π/N rising by k·r
-    more. Independent of the radius."""
-    s_ = math.tan(math.radians(slope_deg))
-    phi = math.pi / pleat_count
-    valley = np.array([1.0, 0.0, s_])
-    ridge = np.array([math.cos(phi), math.sin(phi), s_ + k])
-    n = np.cross(valley, ridge)
-    return math.degrees(math.acos(abs(n[2]) / np.linalg.norm(n)))
-
-
-def pleat_amplitude_coefficient(pleat_count: int, slope_deg: float, facet_deg: float) -> float:
-    """Smallest k (ridge height per mm of radius) giving facets inclined
-    ``facet_deg`` from horizontal — bisection, deterministic."""
-    if _facet_angle_deg(pleat_count, slope_deg, 0.0) >= facet_deg:
-        return 0.0
-    lo, hi = 0.0, 10.0
-    for _ in range(80):
-        mid = (lo + hi) / 2
-        if _facet_angle_deg(pleat_count, slope_deg, mid) < facet_deg:
-            lo = mid
-        else:
-            hi = mid
-    return hi
 
 
 def derive_dimensions(variant: Variant) -> PlanterDimensions:
@@ -510,22 +474,18 @@ def derive_dimensions(variant: Variant) -> PlanterDimensions:
             f"funnel_radial_slope_deg ({FUNNEL_RADIAL_SLOPE_DEG}) must be in "
             f"(0, {MAX_OVERHANG_ANGLE_DEG}) deg."
         )
-    if FUNNEL_PLEAT_COUNT < 6:
-        raise SpecificationError(f"funnel_pleat_count ({FUNNEL_PLEAT_COUNT}) must be >= 6.")
+    if FLOOR_SLOT_COUNT < 1:
+        raise SpecificationError(f"floor_slot_count ({FLOOR_SLOT_COUNT}) must be >= 1.")
     centers: tuple[tuple[float, float], ...] = ((0.0, 0.0),)
     z_col_bottom = FLOOR_THICKNESS_MM + WICK_COLUMN_FLOOR_GAP_MM
     z_cup_bottom = z_col_bottom + WICK_COLUMN_HEIGHT_MM
+    # Smooth cone on both sides (REQ-021): underside rises from the column top
+    # with the funnel slope; soil side parallel, normal thickness w above it.
     slope = math.tan(math.radians(FUNNEL_RADIAL_SLOPE_DEG))
-    facet_deg = 90.0 - MAX_OVERHANG_ANGLE_DEG
-    k = pleat_amplitude_coefficient(FUNNEL_PLEAT_COUNT, FUNNEL_RADIAL_SLOPE_DEG, facet_deg)
-    facet_actual = _facet_angle_deg(FUNNEL_PLEAT_COUNT, FUNNEL_RADIAL_SLOPE_DEG, k)
-    # Soil side: smooth cone parallel to the pleat ridges (slope s + k),
-    # a normal thickness w above the ridges (REQ-018).
-    top_slope = slope + k
-    t_vertical = w / math.cos(math.atan(top_slope))
-    z_top_at_col = z_cup_bottom + k * r_col + t_vertical
-    outer_rise = slope * (r_ins - r_col) + k * r_ins
-    inner_rise = z_top_at_col - z_cup_bottom + top_slope * (r_ins_in - r_col)
+    t_vertical = w / math.cos(math.radians(FUNNEL_RADIAL_SLOPE_DEG))
+    z_top_at_col = z_cup_bottom + t_vertical
+    outer_rise = slope * (r_ins - r_col)
+    inner_rise = t_vertical + slope * (r_ins_in - r_col)
     z_floor_top = z_cup_bottom + inner_rise
     soil_depth = h - z_floor_top
 
@@ -554,10 +514,7 @@ def derive_dimensions(variant: Variant) -> PlanterDimensions:
         z_column_bottom_mm=z_col_bottom,
         z_cup_bottom_mm=z_cup_bottom,
         funnel_slope_deg=FUNNEL_RADIAL_SLOPE_DEG,
-        pleat_count=FUNNEL_PLEAT_COUNT,
-        pleat_amplitude_per_mm=k,
-        pleat_facet_angle_deg=facet_actual,
-        funnel_top_slope_deg=math.degrees(math.atan(top_slope)),
+        funnel_top_slope_deg=FUNNEL_RADIAL_SLOPE_DEG,
         z_funnel_top_at_column_mm=z_top_at_col,
         floor_vertical_thickness_mm=t_vertical,
         floor_outer_rise_mm=outer_rise,

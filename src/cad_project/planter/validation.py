@@ -31,7 +31,7 @@ from cad_project.planter.model import (
     print_oriented,
     reservoir_functional_shell,
 )
-from cad_project.printability import max_overhang_angle_deg
+from cad_project.printability import max_overhang_angle_deg, overhang_faces
 from cad_project.rendering import RenderOutcome
 
 PASSED = "passed"
@@ -208,11 +208,10 @@ def floor_underside_z(part: Part, x: float, y: float, z_from: float, z_to: float
 
 
 def measured_funnel_slope_deg(result: PlanterResult) -> float | None:
-    """Funnel slope measured on the solid along a valley without a slot (angle
-    2π/N·1, i.e. the first valley after the slotted one), between two radii
-    outside the slots and inside the wall."""
+    """Funnel slope measured on the solid (underside), half-way between two
+    radial slots, between two radii inside the column/wall."""
     f = result.dimensions.functional
-    a = 2 * math.pi * 1 / f.pleat_count
+    a = math.pi / p.FLOOR_SLOT_COUNT  # half-way between two radial slots
     r1 = f.wick_column_radius_mm + 4.0
     r2 = f.insert_inner_radius_mm - 4.0
     zs = []
@@ -270,7 +269,7 @@ def _funnel_slope_check(result: PlanterResult) -> ValidationCheck:
     ok = measured is not None and abs(measured - p.FUNNEL_RADIAL_SLOPE_DEG) <= tol
     return ValidationCheck(
         id="funnel_radial_slope",
-        description="Zmierzony na bryle spadek dolin lejka ku kolumnie zgodny ze specyfikacją.",
+        description="Zmierzony na bryle spadek gładkiego lejka (spód) zgodny ze specyfikacją.",
         expected=p.FUNNEL_RADIAL_SLOPE_DEG,
         actual=measured,
         tolerance=tol,
@@ -378,8 +377,8 @@ def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements
         ),
         _min_check(
             "funnel_slot_count",
-            "Lejek ma otwory poprzeczne w dolinach fałd (co najmniej połowa docelowej liczby).",
-            math.ceil(fi.funnel_pleat_count / p.FLOOR_SLOT_VALLEY_STEP / 2),
+            "Lejek ma otwory poprzeczne (co najmniej połowa docelowej liczby).",
+            math.ceil(p.FLOOR_SLOT_COUNT / 2),
             fi.funnel_slot_count,
         ),
         _funnel_slope_check(result),
@@ -419,9 +418,46 @@ def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements
         _pattern_confinement_check(result),
         _interference_check(RESERVOIR, parts[RESERVOIR], INSERT, parts[INSERT]),
     ]
-    for name, part in parts.items():
-        checks.append(_overhang_check(name, print_oriented(name, part)))
+    checks.append(_overhang_check(RESERVOIR, print_oriented(RESERVOIR, parts[RESERVOIR])))
+    checks.append(_insert_supports_check(result))
     return checks
+
+
+def _insert_supports_check(result: PlanterResult) -> ValidationCheck:
+    """REQ-005/REQ-021: the only surfaces of the insert steeper than the
+    overhang limit must be the smooth funnel underside (printed on slicer
+    supports by the user's choice) — measured on the solid."""
+    f = result.dimensions.functional
+    oriented = print_oriented(INSERT, result.insert.part)
+    shift = oriented.bounding_box().min.Z - result.insert.part.bounding_box().min.Z
+    z_lo = f.z_cup_bottom_mm + shift - 0.01
+    z_hi = f.z_cup_bottom_mm + f.floor_outer_rise_mm + shift + 0.01
+    offending = []
+    supported_area = 0.0
+    for angle, face in overhang_faces(oriented, p.MAX_OVERHANG_ANGLE_DEG):
+        bb = face.bounding_box()
+        under_funnel = (
+            z_lo <= bb.min.Z and z_hi >= bb.max.Z
+            and abs(angle - (90.0 - f.funnel_slope_deg)) <= 0.5
+        )
+        if under_funnel:
+            supported_area += face.area
+        else:
+            offending.append((round(angle, 1), round(bb.min.Z, 2)))
+    ok = not offending
+    return ValidationCheck(
+        id="insert_supports_only_under_funnel",
+        description=(
+            "Wkład: jedyne nawisy > limitu to gładki spód lejka (podpory w slicerze, "
+            "REQ-021); poza nim brak nawisów."
+        ),
+        expected="overhangs only on the funnel underside",
+        actual={"funnel_underside_area_mm2": round(supported_area, 1),
+                "other_overhangs": offending},
+        tolerance=None,
+        status=PASSED if ok else FAILED,
+        message="" if ok else f"Unexpected overhangs (angle, z): {offending}",
+    )
 
 
 def rebuild_and_determinism_checks(first: PlanterResult) -> list[ValidationCheck]:

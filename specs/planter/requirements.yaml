@@ -43,12 +43,12 @@ requirements:
       - "test:tests/planter/test_geometry.py::test_fill_tube_opens_into_the_reservoir"
 
   - id: REQ-005
-    text: "Druk FDM bez (zbędnych) podpór; PETG, stół 220×220 mm."
+    text: "Druk FDM bez (zbędnych) podpór; PETG, stół 220×220 mm. Od v5: jedyne dopuszczone podpory to te pod gładkim lejkiem (REQ-021)."
     source: "użytkownik, 2026-12-02 (zatwierdzone reguły systemu; potwierdzone w v3)"
     status: active
     verified_by:
       - "check:reservoir_printable_without_supports"
-      - "check:insert_printable_without_supports"
+      - "check:insert_supports_only_under_funnel"
       - "check:fits_printer_bed"
 
   - id: REQ-006
@@ -131,10 +131,8 @@ requirements:
   - id: REQ-016
     text: "Jeden lejek o delikatnym kącie, który nie marnuje dużo przestrzeni — lejek plisowany (opcja A)."
     source: "użytkownik, 2026-12-02 („zrób lejek ale nie marnuj dużo przestrzeni … delikatny kąt”; „A, zrób lejek plisowany”)"
-    status: active
-    verified_by:
-      - "check:funnel_radial_slope"
-      - "test:tests/planter/test_geometry.py::test_pleated_funnel_is_gentle_and_printable"
+    status: superseded
+    superseded_by: REQ-021
 
   - id: REQ-017
     text: "Zakres średnic wariantów 80–200 mm (i wysokości 80–250 mm); knot skaluje się z doniczką: Ø = min(Ø_max, D − 44)."
@@ -164,3 +162,12 @@ requirements:
     verified_by:
       - "check:wick_column_bottom_closed"
       - "test:tests/planter/test_geometry.py::test_wick_column_bottom_retains_soil"
+
+  - id: REQ-021
+    text: "Dno (lejek) wkładu gładkie z obu stron, o delikatnym kącie; podpory pod lejkiem dopuszczone. Poza tym nic się nie zmienia."
+    source: "użytkownik, 2026-12-02 („ten lejek powinien być z obu stron gładki, popraw tylko to nic innego nie zmieniaj … chodzi o to dno”)"
+    status: active
+    verified_by:
+      - "check:funnel_radial_slope"
+      - "check:insert_supports_only_under_funnel"
+      - "test:tests/planter/test_geometry.py::test_funnel_is_smooth_on_both_sides"

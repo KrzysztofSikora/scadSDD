@@ -73,7 +73,7 @@ def test_wick_column_height(built_result):
     import math
 
     f = built_result.dimensions.functional
-    a = 2 * math.pi / f.pleat_count  # a valley without a slot
+    a = math.pi / p.FLOOR_SLOT_COUNT  # between two funnel slots
     r = f.wick_column_radius_mm + 0.5
     valley = floor_underside_z(built_result.insert.part, r * math.cos(a), r * math.sin(a),
                                f.z_cup_bottom_mm - 3, f.height_mm)
@@ -110,14 +110,14 @@ def test_wick_column_bottom_retains_soil(built_result):
 
 def test_soil_side_of_the_funnel_is_smooth(built_result):
     """REQ-018: on the soil side the funnel is a smooth cone — the top surface
-    has the same height above a valley and above a ridge at the same radius."""
+    has the same height at two angles for the same radius."""
     import math
 
     f = built_result.dimensions.functional
     soil = built_result.insert.soil_space
     r = (f.wick_column_radius_mm + f.insert_inner_radius_mm) / 2 + 6
     heights = []
-    for a in (2 * math.pi / f.pleat_count, 2 * math.pi / f.pleat_count + math.pi / f.pleat_count):
+    for a in (math.pi / p.FLOOR_SLOT_COUNT, 3 * math.pi / p.FLOOR_SLOT_COUNT + 0.2):
         z = floor_underside_z(soil, r * math.cos(a), r * math.sin(a), f.z_column_bottom_mm,
                               f.height_mm)
         assert z is not None
@@ -128,23 +128,45 @@ def test_soil_side_of_the_funnel_is_smooth(built_result):
     assert heights[0] == pytest.approx(expected, abs=0.05)
 
 
-def test_pleated_funnel_is_gentle_and_printable(built_result):
+def test_funnel_is_smooth_on_both_sides(built_result):
+    """REQ-021: the funnel is a smooth cone on both sides — underside and soil
+    side have the same height at any angle for a given radius, and the
+    measured slope matches the spec."""
+    import math
+
     f = built_result.dimensions.functional
     assert measured_funnel_slope_deg(built_result) == pytest.approx(
         p.FUNNEL_RADIAL_SLOPE_DEG, abs=p.tolerance_for("funnel_radial_slope_deg")
     )
-    assert f.funnel_slope_deg < 20.0  # "delikatny kąt"
-    angle, _z = max_overhang_angle_deg(print_oriented(INSERT, built_result.insert.part))
+    r = (f.wick_column_radius_mm + f.insert_inner_radius_mm) / 2 + 6
+    under, top = [], []
+    for k in range(5):
+        a = math.pi / p.FLOOR_SLOT_COUNT + k * 2 * math.pi / 5 + 0.3
+        x, y = r * math.cos(a), r * math.sin(a)
+        under.append(floor_underside_z(built_result.insert.part, x, y, f.z_column_bottom_mm,
+                                       f.height_mm))
+        top.append(floor_underside_z(built_result.insert.soil_space, x, y, f.z_column_bottom_mm,
+                                     f.height_mm))
+    assert None not in under and None not in top
+    assert max(under) - min(under) < 0.02
+    assert max(top) - min(top) < 0.02
+    assert top[0] - under[0] == pytest.approx(f.floor_vertical_thickness_mm, abs=0.02)
+
+
+def test_reservoir_prints_without_supports(built_result):
+    oriented = print_oriented("reservoir", built_result.reservoir.part)
+    assert abs(oriented.bounding_box().min.Z) < 1e-9
+    angle, _z = max_overhang_angle_deg(oriented)
     assert angle <= p.MAX_OVERHANG_ANGLE_DEG + 0.5
 
 
-def test_both_parts_print_without_supports(built_result):
-    for name, part in built_result.parts().items():
-        oriented = print_oriented(name, part)
-        bed_z = oriented.bounding_box().min.Z
-        assert abs(bed_z) < 1e-9
-        angle, _z = max_overhang_angle_deg(oriented)
-        assert angle <= p.MAX_OVERHANG_ANGLE_DEG + 0.5, name
+def test_insert_needs_supports_only_under_the_funnel(built_result):
+    """REQ-005/REQ-021: the smooth funnel underside is the only overhang."""
+    from cad_project.planter.validation import _insert_supports_check
+
+    check = _insert_supports_check(built_result)
+    assert check.status == "passed", check.actual
+    assert check.actual["funnel_underside_area_mm2"] > 0
 
 
 def test_insert_stands_on_its_wick_column(built_result):
@@ -200,11 +222,11 @@ def test_label_is_embossed_on_reservoir_floor(built_result):
     assert (built_result.reservoir.part & above_floor).volume > 0
 
 
-def test_funnel_slots_in_valleys(built_result):
+def test_funnel_slots(built_result):
     fi = built_result.insert.features
     slots = funnel_slot_layout(built_result.dimensions.functional)
     assert fi.funnel_slot_count == len(slots)
-    assert fi.funnel_slot_count >= fi.funnel_pleat_count / p.FLOOR_SLOT_VALLEY_STEP / 2
+    assert fi.funnel_slot_count >= p.FLOOR_SLOT_COUNT / 2
 
 
 def test_funnel_slots_are_open(built_result):

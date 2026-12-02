@@ -293,12 +293,12 @@ Specyfikacja: `specs/planter/` (`spec.md`, `parameters.yaml`,
 `constraints.md`, `decisions.md`), kod: `src/cad_project/planter/`, testy:
 `tests/planter/`, wyjście: `output/planter/<wariant>/`.
 
-Dwie części drukowane bez podpór (PETG, stół 220×220): **zbiornik**
+Dwie części drukowane w pionie (PETG, stół 220×220): **zbiornik**
 (zewnętrzna doniczka na wodę; wzór dekoracyjny między gładkimi pasami,
 oznaczenie wydania na dnie) i wyjmowany **wkład** na ziemię ze
-zintegrowanym lejkiem — gładkim od strony ziemi, o delikatnym spadku do
+zintegrowanym lejkiem — gładkim z obu stron, o delikatnym spadku do
 jednej kolumny knotowej, która stoi w wodzie (ziemia podciąga ją
-kapilarnie); od spodu fałdy 45° (druk bez podpór), otwory poprzeczne w dolinach, wbudowana rurka
+kapilarnie); spód lejka drukuje się na podporach, otwory poprzeczne w dolinach, wbudowana rurka
 do dolewania, wycięcia na palce. Konstrukcja jest stała; **wariant** wybiera
 tylko średnicę, wysokość i **wzór** — wymienny moduł
 (`src/cad_project/planter/patterns.py`: `smooth`, `spiral_ribs`, `waves`,

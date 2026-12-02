@@ -344,3 +344,36 @@ zmiany weszły do tej samej wersji zamiast do v5.0.0:
   powierzchnia styku wkładu ze stołem rośnie z ~300 do ~1470 mm².
   Do potwierdzenia: `wick_bottom_thickness` 1.2 mm,
   `wick_bottom_slot_width` 1.2 mm, `wick_bottom_slot_pitch` 4 mm.
+
+## 2026-12-02 — v5.0.0 — lejek gładki z obu stron (podpory pod lejkiem)
+
+**Wymagania**: REQ-021 (`requirements.yaml`)
+
+**Problem**: w v4.0.0 lejek był gładki tylko od strony ziemi, a od spodu
+miał fałdy (żebrowanie do druku bez podpór). Użytkownik: „ten lejek
+powinien być z obu stron gładki, popraw tylko to, nic innego nie zmieniaj
+… chodzi o to dno”.
+
+**Rozważone opcje**: przedstawione wcześniej (przy v4): gładka od góry z
+fałdami pod spodem / całkiem gładka z podporami / gładka 45°. Teraz
+użytkownik wybrał wprost **całkiem gładką** (odpowiednik opcji „z
+podporami”).
+
+**Decyzja**: lejek = gładki stożek z obu stron, spadek 15° (tyle, ile
+miała dotąd gładka strona od ziemi — 15.2°), grubość normalna
+`wall_thickness`. Spód lejka jest nawisem 75° i drukuje się na podporach
+w slicerze — jedyne podpory w systemie. Kontrola
+`insert_printable_without_supports` zastąpiona przez
+`insert_supports_only_under_funnel`: każdy inny nawis > 45° nadal jest
+błędem. Otwory w lejku: 16, w tych samych kątach co w v4.
+
+**Zmienione parametry / konsekwencje**: `funnel_radial_slope_deg` 10 → 15
+(teraz spadek gładkiego stożka, nie dolin), usunięte `funnel_pleat_count`
+i `floor_slot_valley_step`, dodane `floor_slot_count` (16). Bez zmian:
+knot (10 mm, Ø skalowana, dno ze szczelinami), szczeliny, rurka, zbiornik,
+wzory. `medium`: ziemia 1.40 l (v4: 1.37), woda 148 ml, lejek wznosi się
+11 mm przy ściance. REQ-016 (plisy) → zastąpione przez REQ-021; REQ-005
+doprecyzowane (podpory tylko pod lejkiem).
+
+**Wartości do potwierdzenia przez użytkownika**: `funnel_radial_slope_deg`
+15° (zachowany kąt gładkiej strony z v4).

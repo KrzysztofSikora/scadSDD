@@ -3,6 +3,16 @@
 Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] — 2026-12-02
+
+### Zmieniono
+
+- **Doniczka v5.0.0**: lejek (dno wkładu) gładki **z obu stron** — stożek
+  15°, spód drukowany na podporach w slicerze (REQ-021, jedyne podpory w
+  systemie). Fałdy pod spodem usunięte; reszta bez zmian. Ziemia ~1.40 l,
+  woda ~148 ml. Kontrola `insert_supports_only_under_funnel` zastępuje
+  `insert_printable_without_supports`.
+
 ## [0.7.0] — 2026-12-02
 
 ### Zmieniono

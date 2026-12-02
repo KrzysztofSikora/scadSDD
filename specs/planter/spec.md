@@ -11,9 +11,14 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Self-Watering Planter             |
 | Identyfikator modelu  | `self-watering-planter-001`       |
-| Wersja specyfikacji   | `4.0.0`                           |
+| Wersja specyfikacji   | `5.0.0`                           |
 | Jednostki             | milimetry (mm)                    |
 | Materiał / proces     | PETG, FDM, dysza 0.4 mm, stół 220×220 mm, bez podpór |
+
+**v5.0.0** (polecenie użytkownika): lejek (dno wkładu) jest **gładki z
+obu stron** — gładki stożek 15°; spód lejka drukuje się na podporach w
+slicerze (jedyne podpory w systemie). Reszta bez zmian. Patrz
+`decisions.md` („v5.0.0”), REQ-021.
 
 **v4.0.0** (wybory użytkownika): **jeden knot** (kolumna 10 mm wysoka,
 Ø skalowana z doniczką, maks. 50 mm) pod lejkiem o delikatnym kącie —
@@ -51,11 +56,11 @@ Doniczka składa się z **dwóch części**:
    + relief wzoru, wyłącznie w strefie dekoracyjnej na zewnątrz ścianki
    funkcjonalnej) − fazowania krawędzi.
 2. **Wkład** (wyjmowany, na ziemię i roślinę) ze **zintegrowanym lejkiem**:
-   od strony ziemi gładki stożek o delikatnym spadku do **jednej**
+   gładki z obu stron stożek o delikatnym spadku do **jednej**
    centralnej kolumny knotowej (Ø50 dla `medium`, zamkniętej od dołu dnem
    z wąskimi szczelinami 1.2 mm; ziemia w kolumnie stoi w wodzie i podciąga
-   ją kapilarnie, ale nie wypada do zbiornika), od spodu fałdy 45° do druku bez
-   podpór, otwory poprzeczne w dolinach fałd, rombowe szczeliny w
+   ją kapilarnie, ale nie wypada do zbiornika), spód lejka drukowany na
+   podporach, otwory poprzeczne w lejku, rombowe szczeliny w
    kolumnie, wbudowana rurka do dolewania (fazowany wlot), dwa wycięcia na
    palce w kołnierzu.
 
@@ -77,13 +82,12 @@ Maszynowym źródłem prawdy jest [`specs/planter/parameters.yaml`](parameters.y
 | Maks. kąt nawisu (od pionu) | `max_overhang_angle_deg` | 45 | ° | 0 |
 | Średnica kolumny knotowej (jedna): maks. / min. | `wick_column_diameter_max` / `wick_column_diameter_min` | 50.0 / 25.0 | mm | ±0.1 / 0 |
 | Odstęp kolumny od rurki | `wick_column_wall_margin` | 1.0 | mm | 0 |
-| Spadek dolin fałd (spód lejka) | `funnel_radial_slope_deg` | 10.0 | ° | ±0.5 |
-| Liczba fałd (spód lejka) | `funnel_pleat_count` | 32 | szt. | 0 |
+| Spadek lejka (gładki z obu stron) | `funnel_radial_slope_deg` | 15.0 | ° | ±0.5 |
 | Prześwit kolumny nad dnem | `wick_column_floor_gap` | 2.0 | mm | ±0.2 |
 | Wysokość kolumny (do dolin lejka) | `wick_column_height` | 10.0 | mm | ±0.2 |
 | Dno kolumny: grubość × szczeliny (szer., rozstaw) | `wick_bottom_thickness` / `wick_bottom_slot_width` / `wick_bottom_slot_pitch` | 1.2 × 1.2 co 4.0 | mm | ±0.1 / ±0.1 / 0 |
 | Szczeliny kolumny (romb): szer. × wys. × liczba | `wick_slot_width` / `wick_slot_height` / `wick_slot_count` | 2.0 × 6.0 × 8 | mm / szt. | ±0.1 / ±0.2 / 0 |
-| Otwory poprzeczne lejka: szer. × dł. × odsunięcie, co n-ta dolina | `floor_slot_width` / `floor_slot_length` / `floor_slot_inner_offset` / `floor_slot_valley_step` | 2.0 × 15.0 × 3.0, n = 2 | mm / szt. | ±0.1 / ±0.2 / ±0.2 / 0 |
+| Otwory poprzeczne lejka: szer. × dł. × odsunięcie × liczba | `floor_slot_width` / `floor_slot_length` / `floor_slot_inner_offset` / `floor_slot_count` | 2.0 × 15.0 × 3.0 × 16 | mm / szt. | ±0.1 / ±0.2 / ±0.2 / 0 |
 | Średnica wewnętrzna rurki do dolewania | `fill_tube_inner_diameter` | 12.0 | mm | ±0.2 |
 | Odsunięcie otworu rurki od ścianki | `fill_tube_wall_margin` | 1.0 | mm | ±0.1 |
 | Fazowanie wlotu rurki | `fill_tube_mouth_chamfer` | 1.2 | mm | ±0.1 |
@@ -129,7 +133,7 @@ Blok poniżej musi być identyczny z `parameters.yaml` (sprawdza to
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "4.0.0"
+  spec_version: "5.0.0"
   units: "mm"
 
 parameters:
@@ -312,34 +316,25 @@ parameters:
       strumieniem wody.
 
   - id: funnel_radial_slope_deg
-    name: "Spadek lejka do środka"
-    value: 10.0
+    name: "Spadek lejka (gładki stożek z obu stron)"
+    value: 15.0
     unit: deg
     tolerance: 0.5
     description: >
-      Kąt (od poziomu), pod jakim doliny fałd na SPODZIE lejka opadają ku
-      kolumnie knotowej. Powierzchnia od strony ziemi jest gładkim stożkiem
-      o spadku atan(tan(ten kąt) + k), równoległym do grzbietów fałd.
+      Kąt (od poziomu), pod jakim lejek — gładki stożek z OBU stron, o
+      grubości normalnej wall_thickness — opada ku kolumnie knotowej.
+      Delikatny kąt = mało straconej wysokości, ale spód lejka jest
+      nawisem (90° − ten kąt) i wymaga podpór w slicerze (REQ-021).
 
-  - id: funnel_pleat_count
-    name: "Liczba fałd lejka"
-    value: 32
+  - id: floor_slot_count
+    name: "Liczba otworów poprzecznych w lejku"
+    value: 16
     unit: szt.
     tolerance: 0
     description: >
-      Liczba promieniowych fałd na spodzie lejka (żebrowanie do druku bez
-      podpór; od strony ziemi lejek jest gładki). Amplituda fałdy rośnie
-      liniowo z promieniem i jest dobierana tak, by każda płaska ścianka
-      była nachylona dokładnie max_overhang_angle_deg od pionu.
-
-  - id: floor_slot_valley_step
-    name: "Co która dolina ma otwór"
-    value: 2
-    unit: szt.
-    tolerance: 0
-    description: >
-      Otwór poprzeczny jest w co n-tej dolinie (n = ta wartość); otwory
-      kolidujące z rurką do dolewania są pomijane.
+      Liczba promieniowych otworów w lejku, rozmieszczonych równomiernie
+      (pierwszy na kącie 0°); otwory kolidujące z rurką do dolewania są
+      pomijane.
 
   - id: floor_slot_width
     name: "Szerokość otworów poprzecznych w lejku"
@@ -347,8 +342,8 @@ parameters:
     unit: mm
     tolerance: 0.1
     description: >
-      Szerokość promieniowych otworów (szczelin) wyciętych wzdłuż dolin
-      fałd lejka — woda i powietrze przechodzą, ziemia nie wysypuje się.
+      Szerokość promieniowych otworów (szczelin) w lejku — woda i powietrze
+      przechodzą.
 
   - id: floor_slot_length
     name: "Długość otworów poprzecznych w lejku"
@@ -356,7 +351,7 @@ parameters:
     unit: mm
     tolerance: 0.2
     description: >
-      Promieniowa długość (w rzucie z góry) otworu w dolinie fałdy.
+      Promieniowa długość (w rzucie z góry) otworu w lejku.
 
   - id: floor_slot_inner_offset
     name: "Odsunięcie otworów lejka od kolumny"
@@ -428,9 +423,9 @@ parameters:
     unit: mm
     tolerance: 0
     description: >
-      Minimalna odległość od najwyższego punktu lejka (grzbiet fałdy przy
-      ściance) do górnej krawędzi wkładu. Wariant, który jej nie spełnia,
-      jest odrzucany.
+      Minimalna odległość od najwyższego punktu lejka (przy ściance) do
+      górnej krawędzi wkładu. Wariant, który jej nie spełnia, jest
+      odrzucany.
 
   - id: outer_diameter_min
     name: "Minimalna średnica zewnętrzna wariantu"
@@ -570,17 +565,12 @@ głębokość wzoru, `z` = decor_zone_depth.
 5. `Z_cb = floor_thickness + wick_column_floor_gap`,
    `Z_cup = Z_cb + wick_column_height` (dolina lejka przy kolumnie =
    nominalny poziom wody).
-6. **Lejek plisowany**: `N = funnel_pleat_count` fałd; dolina pod kątem
-   `2πj/N` opada ku osi ze spadkiem `s = tan(funnel_radial_slope_deg)`:
-   `z_v(r) = Z_cup + s·(r − R_col)`; grzbiet (kąt `2πj/N + π/N`) jest
-   wyżej o `k·r`. Ścianki są płaskimi trójkątami przez wspólny wierzchołek
-   na osi; `k` = najmniejszy współczynnik, przy którym ścianka ma
-   nachylenie `90° − max_overhang_angle_deg` (bisekcja). To jest **spód**
-   lejka. **Od strony ziemi** lejek jest gładkim stożkiem równoległym do
-   grzbietów: spadek `m = s + k`, `t_v = w / cos(atan m)` nad grzbietami,
-   `Z_top(R_col) = Z_cup + k·R_col + t_v`.
-   `floor_outer_rise = s·(R_ins − R_col) + k·R_ins`,
-   `Z_floor_top = Z_top(R_col) + m·(R_ins_in − R_col)`,
+6. **Lejek** (gładki z obu stron, REQ-021): spód = stożek od wierzchu
+   kolumny `Z_cup` ze spadkiem `m = tan(funnel_radial_slope_deg)`:
+   `z_u(r) = Z_cup + m·(r − R_col)`; strona ziemi równoległa,
+   `t_v = w / cos(funnel_radial_slope_deg)` wyżej (grubość normalna `w`).
+   `floor_outer_rise = m·(R_ins − R_col)`,
+   `Z_floor_top = Z_cup + t_v + m·(R_ins_in − R_col)`,
    `soil_depth = H − Z_floor_top`.
 
 ### Zbiornik
@@ -599,23 +589,24 @@ głębokość wzoru, `z` = decor_zone_depth.
 
 1. Bryła zewnętrzna: obwiednia (ścianka `R_ins` od `Z_cup` do `Z_seat`,
    stożek 45° do `R_seat` na `H_res`, kołnierz `R_seat` do `H`) minus
-   przestrzeń pod plisowaną dolną powierzchnią lejka (32 wypukłe sektory),
-   + kolumna `R_col` od `Z_cb`, przycięta gładkim stożkiem od strony ziemi.
+   przestrzeń pod gładkim spodem lejka, + kolumna `R_col` od `Z_cb`,
+   przycięta gładkim stożkiem od strony ziemi.
 2. Wnętrze: tuleja `R_ins_in` (fazowanie `c` górnej krawędzi) nad gładkim
    stożkiem od strony ziemi + otwór kolumny `R_col − w` od dna kolumny w górę.
 3. Rurka do dolewania przycięta bryłą zewnętrzną (opiera się na lejku),
    otwór na całej wysokości do zbiornika, wlot fazowany 45°.
 4. `wick_slot_count` rombowych szczelin w kolumnie (środek na
    `Z_cb + wick_column_height/2`).
-5. Otwory poprzeczne: pionowe, promieniowe szczeliny wzdłuż co
-   `floor_slot_valley_step`-tej doliny, od `R_col + floor_slot_inner_offset`,
+5. Otwory poprzeczne: `floor_slot_count` pionowych, promieniowych szczelin
+   rozmieszczonych równomiernie od 0°, od `R_col + floor_slot_inner_offset`,
    długość `floor_slot_length`; pomijane przy rurce.
 6. Dwa łukowe wycięcia na palce w kołnierzu (90° i 270°).
 
 ### Orientacja druku i eksport
 
-* Zbiornik drukuje się na dnie; wkład — pionowo, stojąc na pierścieniu
-  kolumny knotowej (lejek rośnie z kolumny; od spodu ścianki fałd 45°).
+* Zbiornik drukuje się na dnie bez podpór; wkład — pionowo, stojąc na
+  dnie kolumny knotowej, z **podporami w slicerze pod gładkim spodem
+  lejka** (nawis `90° − funnel_radial_slope_deg` = 75°).
 * STEP: obie części w pozycji złożonej (otwarte razem = złożenie). STL:
   każda część w orientacji druku, leżąca na Z=0.
 
@@ -635,16 +626,16 @@ Obie liczby są **mierzone na zbudowanej geometrii**.
    skrętu), kąt helisy na `D/2` liczony na wysokości reliefu
    `≤ max_overhang_angle_deg`.
 4. Dokładnie jedna kolumna knotowa, mieści się we wkładzie i omija rurkę;
-   `0 < funnel_radial_slope_deg < max_overhang_angle_deg`,
-   `funnel_pleat_count ≥ 6`; spadek lejka zmierzony na bryle
-   `= funnel_radial_slope_deg ± 0.5°`.
+   `0 < funnel_radial_slope_deg < max_overhang_angle_deg`; spadek lejka
+   zmierzony na bryle `= funnel_radial_slope_deg ± 0.5°`.
 5. `soil_depth ≥ min_soil_depth`; lejek poniżej `Z_seat`.
 6. `wick_slot_height < wick_column_height`; `label_emboss_height <
    wick_column_floor_gap`; `grip_notch_depth < insert_rim_height`;
    oznaczenie mieści się na dnie.
 7. Każda powierzchnia obu części skierowana w dół (poza stołem), w
    orientacji druku, ma kąt od pionu `≤ max_overhang_angle_deg` —
-   **mierzone na bryle**.
+   **mierzone na bryle** — z jednym wyjątkiem: gładki spód lejka wkładu
+   (podpory, REQ-021).
 8. Części w pozycji złożonej nie przenikają się; otwór rurki jest drożny.
 9. **Wzór nie zmienia geometrii funkcjonalnej**: zbiornik wewnątrz
    `R_wall − 0.6` jest identyczny z samą powłoką funkcjonalną —
@@ -661,9 +652,9 @@ Obie liczby są **mierzone na zbudowanej geometrii**.
 | Średnica ścianki funkcjonalnej / wnętrza zbiornika | 137.0 / 133.0 mm |
 | Średnica zewn. / wewn. wkładu | 132.0 / 128.0 mm |
 | Kolumna knotowa | 1 × Ø50 mm, 10 mm: dół na Z=4.0, doliny lejka od Z=14.0 |
-| Lejek | od góry gładki stożek ~15.2°; od spodu spadek dolin 10.0°, 32 fałdy, ścianki 45° |
-| Głębokość ziemi (najwyższy punkt lejka) | ~100.9 mm |
-| Ziemia / woda (zmierzone) | ~1.37 l / ~147 ml |
+| Lejek | gładki stożek 15° z obu stron, wzniesienie 11.0 mm przy ściance; spód na podporach |
+| Głębokość ziemi (najwyższy punkt lejka) | ~103.5 mm |
+| Ziemia / woda (zmierzone) | ~1.40 l / ~148 ml |
 
 ## Wyjście
 
@@ -674,7 +665,7 @@ assembly-exploded,assembly-section,section-diagram}.png`,
 `reports/validation-report.json`, `logs/build.log`.
 
 `section-diagram.png` to przekrój 2D wycięty z rzeczywistej geometrii
-(prawa połowa przez rurkę, lewa przez dolinę fałdy z otworem), z wodą,
+(prawa połowa przez rurkę, lewa przez otwór w lejku), z wodą,
 ziemią i opisem
 działania mechanizmu.
 
@@ -687,6 +678,7 @@ działania mechanizmu.
 * `python -m cad_project.planter.cli all` kończy się kodem 0, raport ma
   `status: passed`, wszystkie `checks` przechodzą.
 * Dokładnie dwie części, każda jest pojedynczą poprawną bryłą,
-  drukowalną bez podpór w swojej orientacji druku (sprawdzone na bryle);
+  drukowalną w swojej orientacji druku bez podpór, poza spodem lejka
+  wkładu (sprawdzone na bryle);
   części nie przenikają się; wzór nie zmienia geometrii funkcjonalnej.
 * `pytest tests/planter`, `ruff check`, `mypy src` przechodzą.

@@ -4,8 +4,8 @@ The section is cut from the **real built geometry** (reservoir, insert,
 water and soil solids from :func:`cad_project.planter.model.build_model`),
 never drawn by hand. It is a stepped section through the axis: the right
 half runs through the fill tube (angle 0), the left half through a slotted
-funnel valley, so the filling path, the single wick and the pleated funnel
-are all visible.
+funnel slot, so the filling path, the single wick and the funnel are all
+visible.
 
 Rendering failures never block STEP/STL export — :func:`render_section_diagram`
 returns a :class:`cad_project.rendering.RenderOutcome` instead of raising.
@@ -58,7 +58,7 @@ def _section_polygons(shape: Shape, angle_deg: float, sign: float, radius: float
 
 
 def _left_half_angle(result: PlanterResult) -> float:
-    """A funnel valley with a cross slot, as close to 180 deg as possible."""
+    """A funnel slot direction as close to 180 deg as possible."""
     from cad_project.planter.model import funnel_slot_layout
 
     slots = funnel_slot_layout(result.dimensions.functional) or [180.0]
@@ -137,8 +137,8 @@ def _render(result: PlanterResult, path: Path) -> RenderOutcome:
          f"{p.WICK_COLUMN_HEIGHT_MM:.0f} mm, stoi w wodzie;\n"
          "    ziemia w niej podciąga wodę kapilarnie",
          (-r_col_in / 2, f.z_column_bottom_mm + 8), (-big_r - 10, -22))
-    note(f"3. Lejek: od góry gładki stożek {f.funnel_top_slope_deg:.0f}° do knota;\n"
-         "    od spodu fałdy 45° (druk bez podpór); otwory napowietrzają",
+    note(f"3. Lejek: gładki stożek {f.funnel_slope_deg:.0f}° z obu stron do knota\n"
+         "    (spód drukowany na podporach); otwory napowietrzają",
          (-(f.insert_inner_radius_mm + f.wick_column_radius_mm) / 2, f.z_cup_bottom_mm + 8),
          (-big_r - 10, 70))
     note(f"Nominalny poziom wody ({result.water_capacity_ml:.0f} ml)",
@@ -154,7 +154,7 @@ def _render(result: PlanterResult, path: Path) -> RenderOutcome:
         loc="upper left", fontsize=9, frameon=False)
     ax.set_title(
         f"{p.PROJECT_NAME} {result.dimensions.variant.id} v{p.SPEC_VERSION} — przekrój: "
-        "prawa połowa przez rurkę, lewa przez dolinę fałdy z otworem",
+        "prawa połowa przez rurkę, lewa przez otwór w lejku",
         fontsize=11,
     )
     ax.set_aspect("equal")

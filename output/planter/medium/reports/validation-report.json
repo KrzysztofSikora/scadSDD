@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "spec_version": "4.0.0",
+  "spec_version": "5.0.0",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "medium",
@@ -14,11 +14,11 @@
       "twist_deg": 60.0
     }
   },
-  "generated_at": "2026-12-02T21:03:33.560972+00:00",
+  "generated_at": "2026-12-02T21:11:12.500977+00:00",
   "volumes": {
     "nominal_water_level_z_mm": 14.0,
-    "water_capacity_ml": 147.74299572595098,
-    "soil_volume_ml": 1371.0598578881556
+    "water_capacity_ml": 147.7428313030368,
+    "soil_volume_ml": 1398.3580385739874
   },
   "functional": {
     "wick_column_centers_mm": [
@@ -27,23 +27,23 @@
         0.0
       ]
     ],
-    "floor_outer_rise_mm": 13.541138721589961,
-    "floor_inner_rise_mm": 15.069862757302793,
-    "soil_depth_mm": 100.93013724269721
+    "floor_outer_rise_mm": 10.98591688967603,
+    "floor_inner_rise_mm": 12.520570865633951,
+    "soil_depth_mm": 103.47942913436606
   },
   "parts": {
     "reservoir": {
       "model": {
         "solid_count": 1,
         "is_valid": true,
-        "volume_mm3": 169578.6658014669,
-        "surface_area_mm2": 140898.045259867,
+        "volume_mm3": 169581.23012207498,
+        "surface_area_mm2": 140899.68953784974,
         "bounding_box_mm": {
           "x": 140.0000002,
           "y": 140.0000002,
           "z": 127.0
         },
-        "mass_kg": 0.21536490556786295
+        "mass_kg": 0.21536816225503522
       },
       "features": {
         "outer_diameter_mm": 140.0,
@@ -62,7 +62,7 @@
         },
         "pattern_band_height_mm": 4.0,
         "pattern_helix_angle_deg": 31.892913354679898,
-        "label_text": "medium v4.0.0"
+        "label_text": "medium v5.0.0"
       },
       "print_orientation": "upright"
     },
@@ -70,14 +70,14 @@
       "model": {
         "solid_count": 1,
         "is_valid": true,
-        "volume_mm3": 146816.92291634623,
-        "surface_area_mm2": 129935.5858836749,
+        "volume_mm3": 122972.43361912064,
+        "surface_area_mm2": 124718.34512196184,
         "bounding_box_mm": {
           "x": 135.0000002,
           "y": 135.0000002,
           "z": 126.00000010003285
         },
-        "mass_kg": 0.1864574921037597
+        "mass_kg": 0.1561749906962832
       },
       "features": {
         "outer_diameter_mm": 132.0,
@@ -92,9 +92,8 @@
         "wick_bottom_slot_count": 11,
         "wick_bottom_slot_width_mm": 1.2,
         "cup_bottom_z_mm": 14.0,
-        "floor_top_max_z_mm": 29.069862757302793,
-        "funnel_slope_deg": 10.0,
-        "funnel_pleat_count": 32,
+        "floor_top_max_z_mm": 26.52057086563395,
+        "funnel_slope_deg": 15.0,
         "funnel_slot_count": 16,
         "fill_tube_inner_diameter_mm": 12.0,
         "fill_tube_center_radius_mm": 57.0,
@@ -128,7 +127,7 @@
       "id": "reservoir_volume_positive",
       "description": "Bry\u0142a 'reservoir' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
       "expected": true,
-      "actual": 169578.6658014669,
+      "actual": 169581.23012207498,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -155,7 +154,7 @@
       "id": "insert_volume_positive",
       "description": "Bry\u0142a 'insert' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
       "expected": true,
-      "actual": 146816.92291634623,
+      "actual": 122972.43361912064,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -209,7 +208,7 @@
       "id": "soil_depth",
       "description": "G\u0142\u0119boko\u015b\u0107 ziemi nad najwy\u017cszym punktem dna nie mniejsza ni\u017c min_soil_depth.",
       "expected": ">= 40.0",
-      "actual": 100.93013724269721,
+      "actual": 103.47942913436606,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -252,7 +251,7 @@
     },
     {
       "id": "funnel_slot_count",
-      "description": "Lejek ma otwory poprzeczne w dolinach fa\u0142d (co najmniej po\u0142owa docelowej liczby).",
+      "description": "Lejek ma otwory poprzeczne (co najmniej po\u0142owa docelowej liczby).",
       "expected": ">= 8",
       "actual": 16,
       "tolerance": null,
@@ -261,9 +260,9 @@
     },
     {
       "id": "funnel_radial_slope",
-      "description": "Zmierzony na bryle spadek dolin lejka ku kolumnie zgodny ze specyfikacj\u0105.",
-      "expected": 10.0,
-      "actual": 10.00000000000053,
+      "description": "Zmierzony na bryle spadek g\u0142adkiego lejka (sp\u00f3d) zgodny ze specyfikacj\u0105.",
+      "expected": 15.0,
+      "actual": 15.000000000000018,
       "tolerance": 0.5,
       "status": "passed",
       "message": ""
@@ -294,7 +293,7 @@
       "id": "water_capacity_positive",
       "description": "Zbiornik ma dodatni\u0105 pojemno\u015b\u0107 wody do poziomu nominalnego (zmierzone na geometrii).",
       "expected": "> 0 ml",
-      "actual": 147.74299572595098,
+      "actual": 147.7428313030368,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -345,11 +344,14 @@
       "message": ""
     },
     {
-      "id": "insert_printable_without_supports",
-      "description": "\u017badna powierzchnia 'insert' skierowana w d\u00f3\u0142 (poza sto\u0142em) nie przekracza 45.0 deg od pionu.",
-      "expected": "<= 45.0",
-      "actual": 45.0,
-      "tolerance": 0.5,
+      "id": "insert_supports_only_under_funnel",
+      "description": "Wk\u0142ad: jedyne nawisy > limitu to g\u0142adki sp\u00f3d lejka (podpory w slicerze, REQ-021); poza nim brak nawis\u00f3w.",
+      "expected": "overhangs only on the funnel underside",
+      "actual": {
+        "funnel_underside_area_mm2": 11520.7,
+        "other_overhangs": []
+      },
+      "tolerance": null,
       "status": "passed",
       "message": ""
     },

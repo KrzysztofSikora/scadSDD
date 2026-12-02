@@ -8,17 +8,18 @@ Exactly **two** printed parts, both returned in their assembled position
   (pattern module from :mod:`cad_project.planter.patterns`, clipped to the
   decor zone outside the functional wall) − 45 deg edge chamfers.
 * **Insert** (removable soil pot) with an **integrated funnel floor**:
-  smooth gentle cone on the soil side towards ONE central slotted wick
-  column (scaled with the pot) that reaches down into the water; radial
-  pleats only underneath, with facets at the overhang limit (support-free);
-  cross slots along the valleys. Built-in fill tube with a
+  a smooth gentle cone on both sides towards ONE central wick column
+  (scaled with the pot, closed by a slotted bottom plate) that reaches down
+  into the water; radial slots in the funnel. The funnel underside needs
+  slicer supports (user's choice, REQ-021) — the only supported surface. Built-in fill tube with a
   chamfered mouth, two finger notches in the rim.
 
 Functional geometry never depends on the pattern (see
 ``FunctionalDimensions``); swapping the pattern only changes the relief.
 
-Both parts print upright without supports — the insert stands on its wick
-column, and every downward-facing surface is inclined at most
+Both parts print upright; the reservoir without supports, the insert
+standing on its wick column with supports only under the smooth funnel —
+every other downward-facing surface is inclined at most
 ``max_overhang_angle_deg`` (checked on the built solids by
 ``cad_project.planter.validation``). Building never exports or writes any
 file. See ``specs/planter/spec.md`` ("Geometria") and ``decisions.md``.
@@ -46,7 +47,7 @@ from build123d import (
     extrude,
 )
 
-from cad_project.geom_utils import convex_hull_solid, revolve_profile, safe_fuse
+from cad_project.geom_utils import revolve_profile
 from cad_project.parameters import SpecificationError
 from cad_project.planter import parameters as p
 from cad_project.planter.parameters import FunctionalDimensions, PlanterDimensions
@@ -93,7 +94,6 @@ class InsertFeatures:
     cup_bottom_z_mm: float
     floor_top_max_z_mm: float
     funnel_slope_deg: float
-    funnel_pleat_count: int
     funnel_slot_count: int
     fill_tube_inner_diameter_mm: float
     fill_tube_center_radius_mm: float
@@ -265,40 +265,23 @@ def build_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
 # --------------------------------------------------------------------------
 
 
-def below_pleated_surface(f: FunctionalDimensions, lift_mm: float = 0.0) -> Part:
-    """Solid region *below* the pleated funnel surface (lifted by ``lift_mm``).
-
-    The surface is made of 2N planar triangles through an apex on the axis:
-    valley rays at angles 2πj/N rise with the radial slope, ridge rays
-    (half-way between) rise k·r higher. Below one pleat (valley → ridge →
-    valley) the region is the intersection of two half-spaces and a wedge,
-    i.e. convex, so each sector is an exact convex hull; the sectors are
-    fused sequentially.
-    """
-    n = f.pleat_count
-    s = math.tan(math.radians(f.funnel_slope_deg))
-    k = f.pleat_amplitude_per_mm
+def below_smooth_funnel_underside(f: FunctionalDimensions) -> Part:
+    """Solid region below the funnel underside: a smooth cone rising from the
+    wick column top (``z_cup_bottom``) with ``funnel_slope`` (REQ-021)."""
+    m = math.tan(math.radians(f.funnel_slope_deg))
     r_c = f.wick_column_radius_mm
-    z_apex = f.z_cup_bottom_mm - s * r_c + lift_mm
-    # Polygon chord valley-ridge-valley at r_out must enclose the whole insert.
-    r_out = (f.seat_radius_mm + 5.0) / math.cos(math.pi / n)
+    z0 = f.z_cup_bottom_mm
+    r_big = f.seat_radius_mm + 5.0
     z_bot = f.z_column_bottom_mm - 5.0
-    sectors = []
-    for j in range(n):
-        points = [(0.0, 0.0, z_apex), (0.0, 0.0, z_bot)]
-        for step, ridge in ((0, False), (1, True), (2, False)):
-            a = 2 * math.pi * j / n + step * math.pi / n
-            z_top = z_apex + (s + (k if ridge else 0.0)) * r_out
-            x, y = r_out * math.cos(a), r_out * math.sin(a)
-            points += [(x, y, z_top), (x, y, z_bot)]
-        sectors.append(convex_hull_solid(points))
-    return safe_fuse(sectors)
+    return revolve_profile(
+        [(0, z_bot), (r_big, z_bot), (r_big, z0 + m * (r_big - r_c)), (0, z0 - m * r_c)]
+    )
 
 
 def below_smooth_funnel_top(f: FunctionalDimensions) -> Part:
-    """Solid region below the smooth soil-side funnel cone (REQ-018): a cone
+    """Solid region below the smooth soil-side funnel cone (REQ-018/021): a cone
     through ``z_funnel_top_at_column`` at the column radius, rising with
-    ``funnel_top_slope`` — parallel to the pleat ridges underneath."""
+    ``funnel_top_slope`` — parallel to the funnel underside."""
     m = math.tan(math.radians(f.funnel_top_slope_deg))
     r_c = f.wick_column_radius_mm
     z0 = f.z_funnel_top_at_column_mm
@@ -321,15 +304,15 @@ def wick_bottom_slot_offsets(f: FunctionalDimensions) -> list[float]:
 
 
 def funnel_slot_layout(f: FunctionalDimensions) -> list[float]:
-    """Angles (deg) of the valleys that get a cross slot (every n-th valley,
-    skipping valleys whose slot would cut the fill tube)."""
-    n = f.pleat_count
+    """Angles (deg) of the radial funnel slots: ``floor_slot_count`` evenly
+    spaced from 0°, skipping slots that would cut the fill tube."""
+    n = p.FLOOR_SLOT_COUNT
     r1 = f.wick_column_radius_mm + p.FLOOR_SLOT_INNER_OFFSET_MM
     r2 = r1 + p.FLOOR_SLOT_LENGTH_MM
     tube_x = f.fill_tube_center_radius_mm
     keep = f.fill_tube_outer_radius_mm + p.FLOOR_SLOT_WIDTH_MM / 2 + p.WALL_THICKNESS_MM
     angles = []
-    for j in range(0, n, p.FLOOR_SLOT_VALLEY_STEP):
+    for j in range(n):
         a = 360.0 * j / n
         ux, uy = math.cos(math.radians(a)), math.sin(math.radians(a))
         t = min(max(tube_x * ux, r1), r2)
@@ -349,7 +332,7 @@ def build_insert(dims: PlanterDimensions) -> InsertPartResult:
     centers = f.wick_column_centers_mm
 
     # Outer body: cylinder/seat/rim envelope minus everything below the
-    # pleated funnel surface, plus the single central wick column (clipped
+    # smooth funnel underside, plus the single central wick column (clipped
     # by the soil-side surface so it ends flush with the funnel).
     envelope = revolve_profile(
         [
@@ -361,7 +344,7 @@ def build_insert(dims: PlanterDimensions) -> InsertPartResult:
             (0, z_top),
         ]
     )
-    below_outer = below_pleated_surface(f)
+    below_outer = below_smooth_funnel_underside(f)
     below_inner = below_smooth_funnel_top(f)
     outer = envelope - below_outer
     col_top = f.z_funnel_top_at_column_mm + 1.0
@@ -427,8 +410,8 @@ def build_insert(dims: PlanterDimensions) -> InsertPartResult:
         for y in bottom_slots
     ]
 
-    # Cross slots along the funnel valleys (drainage/aeration): vertical
-    # radial prisms through the floor only.
+    # Radial funnel slots (drainage/aeration): vertical prisms through the
+    # funnel only.
     funnel_slots = funnel_slot_layout(f)
     r1 = r_col + p.FLOOR_SLOT_INNER_OFFSET_MM
     length = p.FLOOR_SLOT_LENGTH_MM
@@ -460,7 +443,6 @@ def build_insert(dims: PlanterDimensions) -> InsertPartResult:
         cup_bottom_z_mm=z_cup,
         floor_top_max_z_mm=f.z_floor_top_max_mm,
         funnel_slope_deg=f.funnel_slope_deg,
-        funnel_pleat_count=f.pleat_count,
         funnel_slot_count=len(funnel_slots),
         fill_tube_inner_diameter_mm=p.FILL_TUBE_INNER_DIAMETER_MM,
         fill_tube_center_radius_mm=tube_x,

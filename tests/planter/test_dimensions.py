@@ -28,12 +28,12 @@ def test_medium_functional_dimensions_match_spec():
     assert f.z_column_bottom_mm == pytest.approx(4.0)
     assert f.wick_column_centers_mm == ((0.0, 0.0),)
     assert f.wick_column_radius_mm == pytest.approx(25.0)
-    assert f.funnel_slope_deg == pytest.approx(10.0)
-    assert f.pleat_count == 32
+    assert f.funnel_slope_deg == pytest.approx(15.0)
+    assert f.funnel_top_slope_deg == pytest.approx(f.funnel_slope_deg)
     assert f.z_cup_bottom_mm == pytest.approx(14.0)
-    assert f.funnel_top_slope_deg == pytest.approx(15.21, abs=0.05)
-    assert f.floor_outer_rise_mm == pytest.approx(13.54, abs=0.05)
-    assert f.soil_depth_mm == pytest.approx(100.93, abs=0.05)
+    # tan(15 deg) * (R_ins 66.0 - R_col 25.0)
+    assert f.floor_outer_rise_mm == pytest.approx(10.986, abs=0.005)
+    assert f.soil_depth_mm == pytest.approx(103.48, abs=0.01)
 
 
 def test_functional_geometry_is_identical_for_every_pattern():
@@ -58,16 +58,6 @@ def test_single_wick_column_fits_and_clears_the_tube():
     assert f.fill_tube_center_radius_mm - f.fill_tube_outer_radius_mm > (
         f.wick_column_radius_mm + p.WICK_COLUMN_WALL_MARGIN_MM
     )
-
-
-def test_pleat_facets_are_exactly_at_the_overhang_limit():
-    f = p.check_engineering_preconditions().functional
-    assert f.pleat_facet_angle_deg == pytest.approx(90.0 - p.MAX_OVERHANG_ANGLE_DEG, abs=1e-6)
-    k = p.pleat_amplitude_coefficient(f.pleat_count, f.funnel_slope_deg, f.pleat_facet_angle_deg)
-    assert k == pytest.approx(f.pleat_amplitude_per_mm)
-    # Steeper overall slope needs smaller pleats; >= 45 deg needs none.
-    assert p.pleat_amplitude_coefficient(32, 20.0, 45.0) < k
-    assert p.pleat_amplitude_coefficient(32, 45.0, 45.0) == 0.0
 
 
 def test_floor_is_much_lower_than_a_plain_45_degree_funnel():

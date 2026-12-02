@@ -23,7 +23,7 @@ dowolne pliki) i są reużywane przez wszystkie modele — nie duplikuj ich
 przy dodawaniu kolejnego modelu.
 
 Doniczka jest **systemem z wariantami** z dokładnie **dwóch** części
-(zbiornik + wkład ze zintegrowanym lejkiem — gładkim od góry, z fałdami pod spodem — i jednym knotem): stałe reguły w `parameters`,
+(zbiornik + wkład ze zintegrowanym lejkiem gładkim z obu stron i jednym knotem): stałe reguły w `parameters`,
 rozmiar i wzór w `variants` (`parameters.yaml`). Geometria funkcjonalna
 (`FunctionalDimensions`) nie może zależeć od wzoru; wzory to moduły w
 `src/cad_project/planter/patterns.py`, działające tylko w strefie

@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from build123d import Part, Shape
+from build123d import Face, Part, Shape
 
 # Samples per face direction for the overhang scan (N x N normals per face).
 OVERHANG_SAMPLES = 7
@@ -44,6 +44,25 @@ def max_overhang_angle_deg(part: Shape) -> tuple[float, float | None]:
                     worst = angle
                     worst_z = face.position_at(u, v).Z
     return worst, worst_z
+
+
+def overhang_faces(part: Shape, limit_deg: float) -> list[tuple[float, Face]]:
+    """(worst angle, face) of every face (not on the bed) whose sampled
+    downward-facing normals exceed ``limit_deg`` from vertical (+0.5 deg)."""
+    z_bed = part.bounding_box().min.Z
+    found = []
+    for face in part.faces():
+        if face.bounding_box().max.Z - z_bed <= _ON_BED_EPS_MM:
+            continue
+        worst = 0.0
+        for i in range(OVERHANG_SAMPLES):
+            for j in range(OVERHANG_SAMPLES):
+                normal = face.normal_at((i + 0.5) / OVERHANG_SAMPLES, (j + 0.5) / OVERHANG_SAMPLES)
+                if normal.Z < 0:
+                    worst = max(worst, math.degrees(math.asin(min(1.0, -normal.Z / normal.length))))
+        if worst > limit_deg + 0.5:
+            found.append((worst, face))
+    return found
 
 
 def horizontal_ceilings(part: Shape, *, min_area_mm2: float = 0.5) -> list[tuple[float, float]]:

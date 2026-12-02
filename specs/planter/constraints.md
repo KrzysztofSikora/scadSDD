@@ -11,18 +11,19 @@
   wysokości); lejek rośnie z kolumny (dla D = 80 mm kolumna Ø36). **Zalecany
   brim 5–8 mm** w slicerze (i ewentualnie
   wolniejsze pierwsze warstwy).
-* **Lejek**: od strony ziemi gładki stożek ~15° — sam w sobie byłby
-  nawisem ~75°; drukowalność daje spód z fałdami, których boczne ścianki
-  są nachylone dokładnie 45° (amplituda fałdy rośnie liniowo z
-  promieniem). Lejek jest przez to grubszy przy ściance (do ~8 mm nad
-  dolinami) — świadomy koszt plastiku za gładką podłogę bez podpór.
+* **Lejek (v5)**: gładki stożek 15° z obu stron — spód jest nawisem 75° i
+  **wymaga podpór w slicerze** (np. podpory drzewiaste tylko „touching
+  buildplate”/pod lejkiem; dostęp do nich od spodu wkładu, po druku do
+  wyłamania). Świadomy wybór użytkownika (REQ-021); jedyne podpory w
+  systemie — walidacja (`insert_supports_only_under_funnel`) pilnuje, by
+  nigdzie indziej nie było nawisów > 45°.
 * **Kolumna knotowa skaluje się z doniczką** (`Ø = min(50, D − 44)`),
   żeby rurka do dolewania zawsze się zmieściła; małe doniczki mają węższy
   knot (Ø36 dla D = 80 mm). Krótki knot (10 mm) = płytki zbiornik
   (~147 ml dla `medium`) — częstsze dolewanie. Pliki STL są eksportowane od razu w
   orientacji druku; pliki STEP — w pozycji złożonej.
 * **Kąt nawisu ≤ 45° od pionu** dla każdej powierzchni skierowanej w
-  dół, w orientacji druku. Stąd: dno z wielu płytkich miseczek 45°
+  dół, w orientacji druku — poza gładkim spodem lejka (v5, podpory). Stąd: dno z wielu płytkich miseczek 45°
   (v3; w v4 zastąpione lejkiem plisowanym), stożkowe gniazdo kołnierza,
   rombowe szczeliny w kolumnach, stożek 45° na początku górnego pasa
   wzoru, ograniczenie skrętu wzorów (kąt helisy).
