@@ -1,0 +1,57 @@
+{
+  "model_id": "self-watering-planter-001",
+  "spec_version": "4.0.0",
+  "variant": "medium",
+  "released_at": "2026-12-02T21:03:33.601628+00:00",
+  "git": {
+    "commit": "752558842026e1dcd7e95ec3a1f81ff09a9ec11d",
+    "dirty": true
+  },
+  "validation_status": "passed",
+  "files": {
+    "previews/assembly-exploded.png": {
+      "sha256": "6c73716f8caf76d81b34f95e21b16047bb246c6216376391a5d464a599ad8349",
+      "size_bytes": 687748
+    },
+    "previews/assembly-section.png": {
+      "sha256": "0fca26761016a8aea01e5ebfe11c9472db87f383924f2e1d522cf7df91ab840e",
+      "size_bytes": 775934
+    },
+    "previews/assembly.png": {
+      "sha256": "c19afe544572b059536861f956b7869c91841f447c6a4fdd216fc6767acf129b",
+      "size_bytes": 931090
+    },
+    "previews/insert.png": {
+      "sha256": "ef0bbd28ee7480b1a56a5dec8158aa79d75385252516f560a7706895a8d745dc",
+      "size_bytes": 684666
+    },
+    "previews/reservoir.png": {
+      "sha256": "31bf131bb8857b49382f874828e2a7bfb84dd3e9a2f46fd9bfc3d7afb734af15",
+      "size_bytes": 809163
+    },
+    "previews/section-diagram.png": {
+      "sha256": "4f641f043435f61b4b912b329c1eabe0369f188e8c6e41977d524e57fd135a52",
+      "size_bytes": 180270
+    },
+    "reports/validation-report.json": {
+      "sha256": "8f924f73e79c1f4ec5682c38fa36b4bacd9eb9aa2557bb85750d3e84a634ef85",
+      "size_bytes": 13925
+    },
+    "step/insert.step": {
+      "sha256": "7d79847f220a0e44f3133948d199842ad0b7775e76ad96d6676dcdab119b8888",
+      "size_bytes": 1228780
+    },
+    "step/reservoir.step": {
+      "sha256": "e8e4047cad87a042308f91fcd98928e83ac7bf278fd685cb6a782e7a90cea5b4",
+      "size_bytes": 1039381
+    },
+    "stl/insert.stl": {
+      "sha256": "278da90287b029cfa72622021843416cf69c1c0bf4b051410c428b47a213dea5",
+      "size_bytes": 354584
+    },
+    "stl/reservoir.stl": {
+      "sha256": "7b289d3562112dd3225b4f14614ffab59cf2a9583a80be22ebd0e403a43ff2a9",
+      "size_bytes": 7828584
+    }
+  }
+}

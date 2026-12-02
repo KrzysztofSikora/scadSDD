@@ -1,0 +1,459 @@
+{
+  "status": "passed",
+  "spec_version": "4.0.0",
+  "model_id": "self-watering-planter-001",
+  "variant": {
+    "id": "medium",
+    "description": "\u015arednia doniczka, spiralne \u017ceberka.",
+    "outer_diameter_mm": 140.0,
+    "height_mm": 130.0,
+    "pattern": {
+      "type": "spiral_ribs",
+      "depth_mm": 1.2,
+      "count": 24,
+      "twist_deg": 60.0
+    }
+  },
+  "generated_at": "2026-12-02T21:03:33.560972+00:00",
+  "volumes": {
+    "nominal_water_level_z_mm": 14.0,
+    "water_capacity_ml": 147.74299572595098,
+    "soil_volume_ml": 1371.0598578881556
+  },
+  "functional": {
+    "wick_column_centers_mm": [
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "floor_outer_rise_mm": 13.541138721589961,
+    "floor_inner_rise_mm": 15.069862757302793,
+    "soil_depth_mm": 100.93013724269721
+  },
+  "parts": {
+    "reservoir": {
+      "model": {
+        "solid_count": 1,
+        "is_valid": true,
+        "volume_mm3": 169578.6658014669,
+        "surface_area_mm2": 140898.045259867,
+        "bounding_box_mm": {
+          "x": 140.0000002,
+          "y": 140.0000002,
+          "z": 127.0
+        },
+        "mass_kg": 0.21536490556786295
+      },
+      "features": {
+        "outer_diameter_mm": 140.0,
+        "functional_wall_outer_diameter_mm": 137.0,
+        "inner_diameter_mm": 133.0,
+        "height_mm": 127.0,
+        "wall_thickness_mm": 2.0,
+        "floor_thickness_mm": 2.0,
+        "seat_chamfer_mm": 1.0,
+        "edge_chamfer_mm": 0.6,
+        "pattern": {
+          "type": "spiral_ribs",
+          "depth_mm": 1.2,
+          "count": 24,
+          "twist_deg": 60.0
+        },
+        "pattern_band_height_mm": 4.0,
+        "pattern_helix_angle_deg": 31.892913354679898,
+        "label_text": "medium v4.0.0"
+      },
+      "print_orientation": "upright"
+    },
+    "insert": {
+      "model": {
+        "solid_count": 1,
+        "is_valid": true,
+        "volume_mm3": 146816.92291634623,
+        "surface_area_mm2": 129935.5858836749,
+        "bounding_box_mm": {
+          "x": 135.0000002,
+          "y": 135.0000002,
+          "z": 126.00000010003285
+        },
+        "mass_kg": 0.1864574921037597
+      },
+      "features": {
+        "outer_diameter_mm": 132.0,
+        "inner_diameter_mm": 128.0,
+        "seat_diameter_mm": 135.0,
+        "top_z_mm": 130.0,
+        "wick_column_count": 1,
+        "wick_column_outer_diameter_mm": 50.0,
+        "wick_column_bottom_z_mm": 4.0,
+        "wick_slot_count": 8,
+        "wick_bottom_thickness_mm": 1.2,
+        "wick_bottom_slot_count": 11,
+        "wick_bottom_slot_width_mm": 1.2,
+        "cup_bottom_z_mm": 14.0,
+        "floor_top_max_z_mm": 29.069862757302793,
+        "funnel_slope_deg": 10.0,
+        "funnel_pleat_count": 32,
+        "funnel_slot_count": 16,
+        "fill_tube_inner_diameter_mm": 12.0,
+        "fill_tube_center_radius_mm": 57.0,
+        "fill_tube_mouth_chamfer_mm": 1.2,
+        "grip_notch_count": 2,
+        "grip_notch_depth_mm": 2.0
+      },
+      "print_orientation": "upright (insert stands on its wick columns)"
+    }
+  },
+  "checks": [
+    {
+      "id": "reservoir_solid_count",
+      "description": "Cz\u0119\u015b\u0107 'reservoir' sk\u0142ada si\u0119 z dok\u0142adnie jednej bry\u0142y.",
+      "expected": true,
+      "actual": 1,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "reservoir_geometry_valid",
+      "description": "Bry\u0142a 'reservoir' przechodzi test poprawno\u015bci OCCT.",
+      "expected": true,
+      "actual": true,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "reservoir_volume_positive",
+      "description": "Bry\u0142a 'reservoir' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
+      "expected": true,
+      "actual": 169578.6658014669,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "insert_solid_count",
+      "description": "Cz\u0119\u015b\u0107 'insert' sk\u0142ada si\u0119 z dok\u0142adnie jednej bry\u0142y.",
+      "expected": true,
+      "actual": 1,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "insert_geometry_valid",
+      "description": "Bry\u0142a 'insert' przechodzi test poprawno\u015bci OCCT.",
+      "expected": true,
+      "actual": true,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "insert_volume_positive",
+      "description": "Bry\u0142a 'insert' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
+      "expected": true,
+      "actual": 146816.92291634623,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "outer_diameter",
+      "description": "Zmierzona \u015brednica zewn\u0119trzna zbiornika (z wzorem) zgodna z wariantem.",
+      "expected": 140.0,
+      "actual": 140.00000000000003,
+      "tolerance": 0.3,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "assembled_height",
+      "description": "Zmierzona wysoko\u015b\u0107 po z\u0142o\u017ceniu (dno zbiornika -> g\u00f3ra wk\u0142adu) zgodna z wariantem.",
+      "expected": 130.0,
+      "actual": 130.00000010003285,
+      "tolerance": 0.2,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "reservoir_wall_thickness",
+      "description": "Grubo\u015b\u0107 \u015bcianki funkcjonalnej zbiornika zgodna ze specyfikacj\u0105.",
+      "expected": 2.0,
+      "actual": 2.0,
+      "tolerance": 0.1,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "fit_clearance",
+      "description": "Luz promieniowy wk\u0142ad/zbiornik zgodny ze specyfikacj\u0105.",
+      "expected": 0.5,
+      "actual": 0.5,
+      "tolerance": 0.05,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "wick_column_floor_gap",
+      "description": "Zmierzony prze\u015bwit kolumn knotowych nad dnem zbiornika.",
+      "expected": 2.0,
+      "actual": 2.0,
+      "tolerance": 0.2,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "soil_depth",
+      "description": "G\u0142\u0119boko\u015b\u0107 ziemi nad najwy\u017cszym punktem dna nie mniejsza ni\u017c min_soil_depth.",
+      "expected": ">= 40.0",
+      "actual": 100.93013724269721,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "fill_tube_inner_diameter",
+      "description": "\u015arednica rurki do dolewania zgodna ze specyfikacj\u0105.",
+      "expected": 12.0,
+      "actual": 12.0,
+      "tolerance": 0.2,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "fill_tube_unobstructed",
+      "description": "Otw\u00f3r rurki do dolewania jest dro\u017cny na ca\u0142ej wysoko\u015bci wk\u0142adu, do zbiornika.",
+      "expected": "0 mm^3",
+      "actual": 0.0,
+      "tolerance": 1e-06,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "wick_column_count",
+      "description": "Dok\u0142adnie jedna kolumna knotowa (jeden knot).",
+      "expected": 1,
+      "actual": 1,
+      "tolerance": 0,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "wick_slot_count",
+      "description": "Liczba szczelin na kolumn\u0119 zgodna ze specyfikacj\u0105.",
+      "expected": 8,
+      "actual": 8,
+      "tolerance": 0,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "funnel_slot_count",
+      "description": "Lejek ma otwory poprzeczne w dolinach fa\u0142d (co najmniej po\u0142owa docelowej liczby).",
+      "expected": ">= 8",
+      "actual": 16,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "funnel_radial_slope",
+      "description": "Zmierzony na bryle spadek dolin lejka ku kolumnie zgodny ze specyfikacj\u0105.",
+      "expected": 10.0,
+      "actual": 10.00000000000053,
+      "tolerance": 0.5,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "wick_column_bottom_closed",
+      "description": "Kolumna knotowa zamkni\u0119ta od do\u0142u dnem z w\u0105skimi szczelinami (\u2264 1.2 mm); udzia\u0142 otwor\u00f3w mierzony na bryle.",
+      "expected": "0 < open fraction < 0.6, slots <= 1.2 mm",
+      "actual": {
+        "open_fraction": 0.298,
+        "slot_count": 11,
+        "slot_width_mm": 1.2
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "grip_notch_count",
+      "description": "Ko\u0142nierz wk\u0142adu ma dwa wyci\u0119cia na palce.",
+      "expected": 2,
+      "actual": 2,
+      "tolerance": 0,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "water_capacity_positive",
+      "description": "Zbiornik ma dodatni\u0105 pojemno\u015b\u0107 wody do poziomu nominalnego (zmierzone na geometrii).",
+      "expected": "> 0 ml",
+      "actual": 147.74299572595098,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "fits_printer_bed",
+      "description": "Obrys ka\u017cdej cz\u0119\u015bci mie\u015bci si\u0119 na stole drukarki.",
+      "expected": "<= 220.0",
+      "actual": 140.0000002,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "exactly_two_parts",
+      "description": "Doniczka sk\u0142ada si\u0119 dok\u0142adnie z dw\u00f3ch drukowanych cz\u0119\u015bci.",
+      "expected": 2,
+      "actual": 2,
+      "tolerance": 0,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "pattern_confined_to_decor_zone",
+      "description": "Wz\u00f3r dekoracyjny nie zmienia geometrii funkcjonalnej: zbiornik wewn\u0105trz \u015bcianki funkcjonalnej jest identyczny z pow\u0142ok\u0105 funkcjonaln\u0105.",
+      "expected": 0.0,
+      "actual": 0.0,
+      "tolerance": 0.001,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "no_interference_reservoir_insert",
+      "description": "Cz\u0119\u015bci 'reservoir' i 'insert' w pozycji z\u0142o\u017conej nie przenikaj\u0105 si\u0119.",
+      "expected": "< 1.0 mm^3",
+      "actual": 0,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "reservoir_printable_without_supports",
+      "description": "\u017badna powierzchnia 'reservoir' skierowana w d\u00f3\u0142 (poza sto\u0142em) nie przekracza 45.0 deg od pionu.",
+      "expected": "<= 45.0",
+      "actual": 45.0,
+      "tolerance": 0.5,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "insert_printable_without_supports",
+      "description": "\u017badna powierzchnia 'insert' skierowana w d\u00f3\u0142 (poza sto\u0142em) nie przekracza 45.0 deg od pionu.",
+      "expected": "<= 45.0",
+      "actual": 45.0,
+      "tolerance": 0.5,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "rebuild_succeeds",
+      "description": "Wszystkie cz\u0119\u015bci daj\u0105 si\u0119 odbudowa\u0107 bez b\u0142\u0119du.",
+      "expected": "no exception",
+      "actual": "no exception",
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "rebuild_deterministic",
+      "description": "Dwa niezale\u017cne budowania daj\u0105 identyczne pomiary i cechy wszystkich cz\u0119\u015bci.",
+      "expected": "identical",
+      "actual": "identical",
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "reservoir_export_step_exists",
+      "description": "reservoir export step exists succeeded and produced a non-empty file.",
+      "expected": "passed",
+      "actual": "passed",
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "reservoir_export_stl_exists",
+      "description": "reservoir export stl exists succeeded and produced a non-empty file.",
+      "expected": "passed",
+      "actual": "passed",
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "insert_export_step_exists",
+      "description": "insert export step exists succeeded and produced a non-empty file.",
+      "expected": "passed",
+      "actual": "passed",
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "insert_export_stl_exists",
+      "description": "insert export stl exists succeeded and produced a non-empty file.",
+      "expected": "passed",
+      "actual": "passed",
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    }
+  ],
+  "exports": {
+    "reservoir": {
+      "step": {
+        "status": "passed",
+        "path": "/home/user/scadSDD/output/planter/medium/step/reservoir.step"
+      },
+      "stl": {
+        "status": "passed",
+        "path": "/home/user/scadSDD/output/planter/medium/stl/reservoir.stl"
+      },
+      "preview": {
+        "status": "passed",
+        "path": "/home/user/scadSDD/output/planter/medium/previews/reservoir.png"
+      }
+    },
+    "insert": {
+      "step": {
+        "status": "passed",
+        "path": "/home/user/scadSDD/output/planter/medium/step/insert.step"
+      },
+      "stl": {
+        "status": "passed",
+        "path": "/home/user/scadSDD/output/planter/medium/stl/insert.stl"
+      },
+      "preview": {
+        "status": "passed",
+        "path": "/home/user/scadSDD/output/planter/medium/previews/insert.png"
+      }
+    },
+    "previews": {
+      "assembly": {
+        "status": "passed",
+        "path": "/home/user/scadSDD/output/planter/medium/previews/assembly.png"
+      },
+      "assembly-exploded": {
+        "status": "passed",
+        "path": "/home/user/scadSDD/output/planter/medium/previews/assembly-exploded.png"
+      },
+      "assembly-section": {
+        "status": "passed",
+        "path": "/home/user/scadSDD/output/planter/medium/previews/assembly-section.png"
+      },
+      "section-diagram": {
+        "status": "passed",
+        "path": "/home/user/scadSDD/output/planter/medium/previews/section-diagram.png"
+      }
+    }
+  }
+}
