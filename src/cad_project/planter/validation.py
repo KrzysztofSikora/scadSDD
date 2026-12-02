@@ -1,0 +1,548 @@
+"""Explicit, rule-based validation for the two-part self-watering planter.
+
+Same report shape as the other models (``status``, ``checks``, ``exports``,
+...), plus a ``variant`` section and the water/soil volumes, for the two
+printed parts (reservoir, insert). The support-free check runs on each part
+in its print orientation (``model.print_oriented``); a dedicated check
+proves the decorative pattern never touches the functional geometry. Values come
+from measuring the built solids (``cad_project.measurements`` and direct
+OCCT queries in this module) — never from the expected values.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from build123d import Align, Cylinder, Part, Pos
+
+from cad_project.exports import ExportOutcome
+from cad_project.measurements import Measurements, measure
+from cad_project.planter import parameters as p
+from cad_project.planter.model import (
+    INSERT,
+    PART_NAMES,
+    RESERVOIR,
+    PlanterResult,
+    build_model,
+    print_oriented,
+    reservoir_functional_shell,
+)
+from cad_project.printability import max_overhang_angle_deg
+from cad_project.rendering import RenderOutcome
+
+PASSED = "passed"
+FAILED = "failed"
+
+OUTPUT_ROOT: Path = p.REPO_ROOT / "output" / "planter"
+
+__all__ = ["build_report", "error_report", "max_overhang_angle_deg", "report_path"]
+
+
+def output_dir(variant_id: str) -> Path:
+    return OUTPUT_ROOT / variant_id
+
+
+def report_path(variant_id: str) -> Path:
+    return output_dir(variant_id) / "reports" / "validation-report.json"
+
+
+@dataclass(frozen=True)
+class ValidationCheck:
+    id: str
+    description: str
+    expected: Any
+    actual: Any
+    tolerance: Any
+    status: str
+    message: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def _dimension_check(
+    check_id: str, description: str, expected: float, actual: float, tolerance: float
+) -> ValidationCheck:
+    ok = abs(actual - expected) <= tolerance
+    return ValidationCheck(
+        id=check_id,
+        description=description,
+        expected=expected,
+        actual=actual,
+        tolerance=tolerance,
+        status=PASSED if ok else FAILED,
+        message="" if ok else f"Expected {expected} +/- {tolerance}, got {actual}.",
+    )
+
+
+def _bool_check(check_id: str, description: str, ok: bool, actual: Any, message: str) -> ValidationCheck:
+    return ValidationCheck(
+        id=check_id,
+        description=description,
+        expected=True,
+        actual=actual,
+        tolerance=None,
+        status=PASSED if ok else FAILED,
+        message="" if ok else message,
+    )
+
+
+def _solid_checks(prefix: str, m: Measurements) -> list[ValidationCheck]:
+    return [
+        _bool_check(
+            f"{prefix}_solid_count",
+            f"Część '{prefix}' składa się z dokładnie jednej bryły.",
+            m.solid_count == 1,
+            m.solid_count,
+            f"Expected exactly 1 solid for '{prefix}', found {m.solid_count}.",
+        ),
+        _bool_check(
+            f"{prefix}_geometry_valid",
+            f"Bryła '{prefix}' przechodzi test poprawności OCCT.",
+            m.is_valid,
+            m.is_valid,
+            f"'{prefix}' failed OCCT validity test.",
+        ),
+        _bool_check(
+            f"{prefix}_volume_positive",
+            f"Bryła '{prefix}' ma dodatnią objętość.",
+            m.volume_mm3 > 0,
+            m.volume_mm3,
+            f"'{prefix}' volume is zero or negative.",
+        ),
+    ]
+
+
+def _overhang_check(prefix: str, part: Part) -> ValidationCheck:
+    angle, z = max_overhang_angle_deg(part)
+    limit = p.MAX_OVERHANG_ANGLE_DEG
+    # 0.5 deg numerical allowance for sampled normals on exactly-45 deg cones.
+    ok = angle <= limit + 0.5
+    return ValidationCheck(
+        id=f"{prefix}_printable_without_supports",
+        description=(
+            f"Żadna powierzchnia '{prefix}' skierowana w dół (poza stołem) nie przekracza "
+            f"{limit} deg od pionu."
+        ),
+        expected=f"<= {limit}",
+        actual=round(angle, 3),
+        tolerance=0.5,
+        status=PASSED if ok else FAILED,
+        message="" if ok else f"Worst overhang {angle:.1f} deg at Z={z} mm.",
+    )
+
+
+def _radial_extent_mm(part: Part) -> float:
+    """Max distance of the solid from the Z axis, measured on its vertices
+    and on sampled edge points (rib tips are curved edges, not vertices)."""
+    best = 0.0
+    for edge in part.edges():
+        for k in range(17):
+            pt = edge.position_at(k / 16)
+            best = max(best, math.hypot(pt.X, pt.Y))
+    return best
+
+
+def _interference_check(name_a: str, a: Part, name_b: str, b: Part) -> ValidationCheck:
+    overlap = (a & b).volume
+    return ValidationCheck(
+        id=f"no_interference_{name_a}_{name_b}",
+        description=f"Części '{name_a}' i '{name_b}' w pozycji złożonej nie przenikają się.",
+        expected="< 1.0 mm^3",
+        actual=overlap,
+        tolerance=None,
+        status=PASSED if overlap < 1.0 else FAILED,
+        message="" if overlap < 1.0 else f"Parts overlap by {overlap:.2f} mm^3.",
+    )
+
+
+def _min_check(check_id: str, description: str, minimum: float, actual: float) -> ValidationCheck:
+    ok = actual >= minimum
+    return ValidationCheck(
+        id=check_id,
+        description=description,
+        expected=f">= {minimum}",
+        actual=actual,
+        tolerance=None,
+        status=PASSED if ok else FAILED,
+        message="" if ok else f"Expected >= {minimum}, got {actual}.",
+    )
+
+
+def _pattern_confinement_check(result: PlanterResult) -> ValidationCheck:
+    """Everything inside the functional wall's outer surface must be exactly
+    the functional shell (+ label): the pattern lives only in the decor zone."""
+    f = result.dimensions.functional
+    inner = Pos(0, 0, -1) * Cylinder(
+        f.wall_outer_radius_mm - 0.6, f.reservoir_height_mm + 2,
+        align=(Align.CENTER, Align.CENTER, Align.MIN),
+    )
+    actual = (result.reservoir.part & inner).volume
+    expected = (reservoir_functional_shell(result.dimensions) & inner).volume
+    diff = abs(actual - expected)
+    return ValidationCheck(
+        id="pattern_confined_to_decor_zone",
+        description=(
+            "Wzór dekoracyjny nie zmienia geometrii funkcjonalnej: zbiornik wewnątrz "
+            "ścianki funkcjonalnej jest identyczny z powłoką funkcjonalną."
+        ),
+        expected=0.0,
+        actual=diff,
+        tolerance=1e-3,
+        status=PASSED if diff <= 1e-3 else FAILED,
+        message="" if diff <= 1e-3 else f"Pattern changes functional geometry by {diff:.4f} mm^3.",
+    )
+
+
+def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements]) -> list[ValidationCheck]:
+    f = result.dimensions.functional
+    res, ins = result.reservoir, result.insert
+    parts = result.parts()
+
+    res_bb = res.part.bounding_box()
+    ins_bb = ins.part.bounding_box()
+    measured_outer_d = 2 * _radial_extent_mm(res.part)
+    assembled_height = ins_bb.max.Z - res_bb.min.Z
+    column_gap = ins_bb.min.Z - p.FLOOR_THICKNESS_MM
+    measured_clearance = res.features.inner_diameter_mm / 2 - ins.features.outer_diameter_mm / 2
+    soil_depth = ins.features.top_z_mm - ins.features.floor_top_max_z_mm
+    max_footprint = max(
+        max(m.bounding_box_mm.x_mm, m.bounding_box_mm.y_mm) for m in measurements.values()
+    )
+    fi = ins.features
+    probe = Pos(fi.fill_tube_center_radius_mm, 0, 0) * Cylinder(
+        fi.fill_tube_inner_diameter_mm / 2 - 0.1, 2 * f.height_mm,
+        align=(Align.CENTER, Align.CENTER, Align.MIN),
+    )
+    tube_hit = ins.part & probe
+    tube_blockage = tube_hit.volume if tube_hit is not None else 0.0
+
+    checks = [
+        _dimension_check(
+            "outer_diameter",
+            "Zmierzona średnica zewnętrzna zbiornika (z wzorem) zgodna z wariantem.",
+            f.outer_diameter_mm,
+            measured_outer_d,
+            p.tolerance_for("outer_diameter_tolerance"),
+        ),
+        _dimension_check(
+            "assembled_height",
+            "Zmierzona wysokość po złożeniu (dno zbiornika -> góra wkładu) zgodna z wariantem.",
+            f.height_mm,
+            assembled_height,
+            p.tolerance_for("height_tolerance"),
+        ),
+        _dimension_check(
+            "reservoir_wall_thickness",
+            "Grubość ścianki funkcjonalnej zbiornika zgodna ze specyfikacją.",
+            p.WALL_THICKNESS_MM,
+            (res.features.functional_wall_outer_diameter_mm - res.features.inner_diameter_mm) / 2,
+            p.tolerance_for("wall_thickness"),
+        ),
+        _dimension_check(
+            "fit_clearance",
+            "Luz promieniowy wkład/zbiornik zgodny ze specyfikacją.",
+            p.FIT_CLEARANCE_MM,
+            measured_clearance,
+            p.tolerance_for("fit_clearance"),
+        ),
+        _dimension_check(
+            "wick_column_floor_gap",
+            "Zmierzony prześwit kolumn knotowych nad dnem zbiornika.",
+            p.WICK_COLUMN_FLOOR_GAP_MM,
+            column_gap,
+            p.tolerance_for("wick_column_floor_gap"),
+        ),
+        _min_check(
+            "soil_depth",
+            "Głębokość ziemi nad najwyższym punktem dna nie mniejsza niż min_soil_depth.",
+            p.MIN_SOIL_DEPTH_MM,
+            soil_depth,
+        ),
+        _dimension_check(
+            "fill_tube_inner_diameter",
+            "Średnica rurki do dolewania zgodna ze specyfikacją.",
+            p.FILL_TUBE_INNER_DIAMETER_MM,
+            fi.fill_tube_inner_diameter_mm,
+            p.tolerance_for("fill_tube_inner_diameter"),
+        ),
+        ValidationCheck(
+            id="fill_tube_unobstructed",
+            description="Otwór rurki do dolewania jest drożny na całej wysokości wkładu, do zbiornika.",
+            expected="0 mm^3",
+            actual=tube_blockage,
+            tolerance=1e-6,
+            status=PASSED if tube_blockage <= 1e-6 else FAILED,
+            message="" if tube_blockage <= 1e-6 else "Material inside the fill-tube bore.",
+        ),
+        ValidationCheck(
+            id="wick_column_count",
+            description="Liczba kolumn knotowych zgodna z wyprowadzonym układem (co najmniej 1).",
+            expected=len(f.wick_column_centers_mm),
+            actual=fi.wick_column_count,
+            tolerance=0,
+            status=PASSED
+            if fi.wick_column_count == len(f.wick_column_centers_mm) >= 1
+            else FAILED,
+        ),
+        ValidationCheck(
+            id="wick_slot_count",
+            description="Liczba szczelin na kolumnę zgodna ze specyfikacją.",
+            expected=p.WICK_SLOT_COUNT,
+            actual=fi.wick_slot_count,
+            tolerance=0,
+            status=PASSED if fi.wick_slot_count == p.WICK_SLOT_COUNT else FAILED,
+        ),
+        _min_check(
+            "cup_slot_count",
+            "Miseczki dna mają szczeliny napowietrzające (co najmniej jedna na kolumnę).",
+            fi.wick_column_count,
+            fi.cup_slot_count,
+        ),
+        ValidationCheck(
+            id="grip_notch_count",
+            description="Kołnierz wkładu ma dwa wycięcia na palce.",
+            expected=2,
+            actual=fi.grip_notch_count,
+            tolerance=0,
+            status=PASSED if fi.grip_notch_count == 2 else FAILED,
+        ),
+        ValidationCheck(
+            id="water_capacity_positive",
+            description="Zbiornik ma dodatnią pojemność wody do poziomu nominalnego (zmierzone na geometrii).",
+            expected="> 0 ml",
+            actual=result.water_capacity_ml,
+            tolerance=None,
+            status=PASSED if result.water_capacity_ml > 0 else FAILED,
+        ),
+        ValidationCheck(
+            id="fits_printer_bed",
+            description="Obrys każdej części mieści się na stole drukarki.",
+            expected=f"<= {p.PRINTER_BED_SIZE_MM}",
+            actual=max_footprint,
+            tolerance=None,
+            status=PASSED if max_footprint <= p.PRINTER_BED_SIZE_MM else FAILED,
+        ),
+        ValidationCheck(
+            id="exactly_two_parts",
+            description="Doniczka składa się dokładnie z dwóch drukowanych części.",
+            expected=2,
+            actual=len(parts),
+            tolerance=0,
+            status=PASSED if len(parts) == 2 else FAILED,
+        ),
+        _pattern_confinement_check(result),
+        _interference_check(RESERVOIR, parts[RESERVOIR], INSERT, parts[INSERT]),
+    ]
+    for name, part in parts.items():
+        checks.append(_overhang_check(name, print_oriented(name, part)))
+    return checks
+
+
+def rebuild_and_determinism_checks(first: PlanterResult) -> list[ValidationCheck]:
+    try:
+        second = build_model(first.dimensions.variant.id)
+    except Exception as exc:  # noqa: BLE001 - deliberately captured for the report
+        return [
+            ValidationCheck(
+                id="rebuild_succeeds",
+                description="Wszystkie części dają się odbudować bez błędu.",
+                expected="no exception",
+                actual=f"{type(exc).__name__}: {exc}",
+                tolerance=None,
+                status=FAILED,
+                message="Rebuilding raised an unhandled exception.",
+            )
+        ]
+
+    def same(a: Part, b: Part) -> bool:
+        ma, mb = measure(a, density_kg_mm3=p.MATERIAL_DENSITY_KG_MM3), measure(
+            b, density_kg_mm3=p.MATERIAL_DENSITY_KG_MM3
+        )
+        return (
+            ma.solid_count == mb.solid_count
+            and abs(ma.volume_mm3 - mb.volume_mm3) < 1e-6
+            and abs(ma.surface_area_mm2 - mb.surface_area_mm2) < 1e-6
+            and ma.bounding_box_mm == mb.bounding_box_mm
+        )
+
+    identical = (
+        all(same(first.parts()[n], second.parts()[n]) for n in PART_NAMES)
+        and first.reservoir.features == second.reservoir.features
+        and first.insert.features == second.insert.features
+    )
+    return [
+        ValidationCheck(
+            id="rebuild_succeeds",
+            description="Wszystkie części dają się odbudować bez błędu.",
+            expected="no exception",
+            actual="no exception",
+            tolerance=None,
+            status=PASSED,
+        ),
+        ValidationCheck(
+            id="rebuild_deterministic",
+            description="Dwa niezależne budowania dają identyczne pomiary i cechy wszystkich części.",
+            expected="identical",
+            actual="identical" if identical else "differs",
+            tolerance=None,
+            status=PASSED if identical else FAILED,
+            message="" if identical else "Rebuilt parts differ from the first build.",
+        ),
+    ]
+
+
+def _measurements_dict(m: Measurements) -> dict[str, Any]:
+    return {
+        "solid_count": m.solid_count,
+        "is_valid": m.is_valid,
+        "volume_mm3": m.volume_mm3,
+        "surface_area_mm2": m.surface_area_mm2,
+        "bounding_box_mm": {
+            "x": m.bounding_box_mm.x_mm,
+            "y": m.bounding_box_mm.y_mm,
+            "z": m.bounding_box_mm.z_mm,
+        },
+        "mass_kg": m.mass_kg,
+    }
+
+
+def _outcome_dict(outcome: ExportOutcome | RenderOutcome) -> dict[str, Any]:
+    d: dict[str, Any] = {"status": outcome.status, "path": outcome.path}
+    if outcome.error:
+        d["error"] = outcome.error
+    return d
+
+
+PartExports = tuple[ExportOutcome, ExportOutcome, RenderOutcome]
+
+
+def build_report(
+    result: PlanterResult,
+    measurements: dict[str, Measurements],
+    exports: dict[str, PartExports],
+    extra_previews: dict[str, RenderOutcome],
+    *,
+    include_rebuild_checks: bool = True,
+) -> dict[str, Any]:
+    """``measurements``/``exports`` keyed by part name (PART_NAMES);
+    ``extra_previews`` = assembly / exploded / section renders."""
+    checks: list[ValidationCheck] = []
+    for name in PART_NAMES:
+        checks.extend(_solid_checks(name, measurements[name]))
+    checks.extend(_geometry_checks(result, measurements))
+    if include_rebuild_checks:
+        checks.extend(rebuild_and_determinism_checks(result))
+
+    for name in PART_NAMES:
+        step, stl, _preview = exports[name]
+        for kind, outcome in (("step", step), ("stl", stl)):
+            label = f"{name}_export_{kind}_exists"
+            checks.append(
+                ValidationCheck(
+                    id=label,
+                    description=f"{label.replace('_', ' ')} succeeded and produced a non-empty file.",
+                    expected=PASSED,
+                    actual=outcome.status,
+                    tolerance=None,
+                    status=outcome.status,
+                    message=outcome.error or "",
+                )
+            )
+
+    overall = PASSED if all(c.status == PASSED for c in checks) else FAILED
+    variant = result.dimensions.variant
+    f = result.dimensions.functional
+    features: dict[str, dict[str, Any]] = {
+        RESERVOIR: asdict(result.reservoir.features),
+        INSERT: asdict(result.insert.features),
+    }
+    report: dict[str, Any] = {
+        "status": overall,
+        "spec_version": p.SPEC_VERSION,
+        "model_id": p.MODEL_ID,
+        "variant": {
+            "id": variant.id,
+            "description": variant.description,
+            "outer_diameter_mm": variant.outer_diameter_mm,
+            "height_mm": variant.height_mm,
+            "pattern": asdict(variant.texture),
+        },
+        "generated_at": datetime.now(UTC).isoformat(),
+        "volumes": {
+            "nominal_water_level_z_mm": result.nominal_water_level_z_mm,
+            "water_capacity_ml": result.water_capacity_ml,
+            "soil_volume_ml": result.soil_volume_ml,
+        },
+        "functional": {
+            "wick_column_centers_mm": [list(c) for c in f.wick_column_centers_mm],
+            "floor_outer_rise_mm": f.floor_outer_rise_mm,
+            "floor_inner_rise_mm": f.floor_inner_rise_mm,
+            "soil_depth_mm": f.soil_depth_mm,
+        },
+        "parts": {
+            name: {
+                "model": _measurements_dict(measurements[name]),
+                "features": features[name],
+                "print_orientation": "upright (insert stands on its wick columns)"
+                if name == INSERT
+                else "upright",
+            }
+            for name in PART_NAMES
+        },
+        "checks": [c.as_dict() for c in checks],
+        "exports": {
+            **{
+                name: {
+                    "step": _outcome_dict(exports[name][0]),
+                    "stl": _outcome_dict(exports[name][1]),
+                    "preview": _outcome_dict(exports[name][2]),
+                }
+                for name in PART_NAMES
+            },
+            "previews": {k: _outcome_dict(v) for k, v in extra_previews.items()},
+        },
+    }
+    warnings = [
+        f"{name} preview rendering failed (reported independently): {exports[name][2].error}"
+        for name in PART_NAMES
+        if exports[name][2].status != PASSED
+    ] + [
+        f"{k} preview rendering failed (reported independently): {v.error}"
+        for k, v in extra_previews.items()
+        if v.status != PASSED
+    ]
+    if warnings:
+        report["warnings"] = warnings
+    return report
+
+
+def error_report(exc: Exception, stage: str, variant_id: str) -> dict[str, Any]:
+    skipped = {"status": "skipped", "path": ""}
+    return {
+        "status": FAILED,
+        "spec_version": p.SPEC_VERSION,
+        "model_id": p.MODEL_ID,
+        "variant": {"id": variant_id},
+        "generated_at": datetime.now(UTC).isoformat(),
+        "parts": None,
+        "checks": [
+            ValidationCheck(
+                id="no_unhandled_exceptions",
+                description=f"Pipeline stage '{stage}' completes without raising.",
+                expected="no exception",
+                actual=f"{type(exc).__name__}: {exc}",
+                tolerance=None,
+                status=FAILED,
+                message=f"Unhandled exception during '{stage}': {exc}",
+            ).as_dict()
+        ],
+        "exports": {
+            **{name: {"step": skipped, "stl": skipped, "preview": skipped} for name in PART_NAMES},
+            "previews": {},
+        },
+    }

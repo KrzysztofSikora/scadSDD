@@ -1,0 +1,69 @@
+# Ograniczenia — Self-Watering Planter
+
+## Inżynieryjne / procesowe
+
+* **Dokładnie dwie drukowane części** (zbiornik, wkład). Żadna funkcja
+  systemu nie może wymagać trzeciego elementu (v2 miała osobną płytę dna
+  — usunięta w v3.0.0 na polecenie użytkownika).
+* **Druk FDM bez podpór**, PETG, dysza 0.4 mm. Zbiornik drukuje się na
+  dnie. Wkład drukuje się pionowo, **stojąc na dolnych krawędziach kolumn
+  knotowych** (19 pierścieni Ø14 dla `medium`); miseczki 45° rosną z
+  kolumn, a ścianka wkładu zaczyna się na ich obrzeżach. Mała
+  powierzchnia styku ze stołem → **zalecany brim 5–8 mm** w slicerze
+  (zwłaszcza dla wysokich wariantów). Pliki STL są eksportowane od razu w
+  orientacji druku; pliki STEP — w pozycji złożonej.
+* **Kąt nawisu ≤ 45° od pionu** dla każdej powierzchni skierowanej w
+  dół, w orientacji druku. Stąd: dno z wielu płytkich miseczek 45°
+  zamiast płaskiego dna (płaskie dno nad kolumnami wymagałoby podpór,
+  pojedynczy lejek zabierał ~50 mm wysokości), stożkowe gniazdo kołnierza,
+  rombowe szczeliny w kolumnach, stożek 45° na początku górnego pasa
+  wzoru, ograniczenie skrętu wzorów (kąt helisy).
+* Otwór rurki do dolewania przechodzi przez nachyloną (45°) ściankę
+  miseczki — eliptyczny otwór z lekkim mostkiem u góry; przy Ø12 drukuje
+  się bez podpór (ścianka otworu jest pionowa, skan tego nie ocenia).
+* Dolne fazowanie zbiornika kompensuje „stopę słonia”.
+* **Geometria funkcjonalna nie zależy od wzoru.** Ścianka funkcjonalna
+  zbiornika ma stały promień `D/2 − decor_zone_depth`; wzór żyje tylko w
+  strefie dekoracyjnej (1.5 mm na zewnątrz). Głębszy wzór wymaga zmiany
+  `decor_zone_depth` — a to zmienia wnętrze dla **wszystkich** wzorów
+  (nowa wersja specyfikacji), nigdy dla jednego.
+* Oznaczenie na dnie zbiornika jest wytłoczone do góry (bez nawisu),
+  pod kolumnami (2 mm prześwitu > 0.6 mm wytłoczenia). Krój pisma to
+  domyślna czcionka systemowa Build123d/OCCT.
+* Stół 220×220 mm, z marginesem → średnica wariantu ≤ 200 mm.
+* Doniczka nie jest pojemnikiem ciśnieniowym ani na wodę pitną. PETG
+  drukowany warstwowo może przeciekać: zalecane 3+ obrysy (ścianka 2 mm
+  = 5 obrysów) i ewentualne uszczelnienie wnętrza zbiornika.
+
+## Ograniczenia walidacji automatycznej
+
+* **Skan nawisów** (`max_overhang_angle_deg` w
+  `src/cad_project/planter/validation.py`) próbkuje normalne na siatce
+  7×7 parametrów (u, v) każdej ściany; to próbkowanie, nie analiza
+  dokładna. Ściany leżące na stole (najniższe Z) są pomijane. Skan działa
+  na części w orientacji druku (`print_oriented()` w `model.py`).
+* **Średnica zewnętrzna** jest mierzona jako maksymalna odległość od osi
+  punktów próbkowanych na krawędziach bryły (17 punktów na krawędź) —
+  wierzchołki żeberek to krzywe krawędzie, nie wierzchołki.
+* **Pojemność wody / objętość ziemi** są liczone operacjami boolowskimi
+  na zbudowanej geometrii, nie ze wzoru. Pojemność dotyczy poziomu
+  nominalnego (dno miseczek, `Z_cup`), nie maksymalnego napełnienia.
+* **Wzniesienie dna miseczkowego** (i głębokość ziemi) jest liczone
+  próbkowaniem odległości do najbliższej kolumny na siatce 0.5 mm, nie
+  analitycznie — błąd < 0.5 mm.
+* Liczby kolumn, szczelin i wycięć pochodzą z jawnych metadanych cech
+  (`InsertFeatures`),
+  nie z analizy topologii — analogicznie do liczby otworów w
+  `bracket-001`.
+* Rendery planter używają `render_scene_png` (`src/cad_project/rendering.py`):
+  sortowanie malarskie po trójkątach (długie trójkąty dzielone do 5 mm)
+  wzdłuż kierunku widoku. To przybliżenie (brak z-bufora) — przy bardzo
+  gęstych, przecinających się powierzchniach mogą zdarzyć się drobne
+  błędy kolejności. Rendery są informacyjne i nie wpływają na STEP/STL
+  ani na walidację. `render_preview_png` (pozostałe modele) bez zmian.
+* Znane ograniczenie OCCT obchodzone w kodzie: jednorazowe `fuse` wielu
+  stykających się stożków gubi objętość (−6%), więc stożki są łączone
+  sekwencyjnie; dwie przeciwnie skręcone kopie tej samej powierzchni
+  walcowej (romby) albo pokrywające się walce obrotowe i skręcone
+  psują operacje boolowskie, więc drugi zestaw żeberek nie ma rdzenia, a
+  pasy cofają się 0.3 mm pod rdzeń reliefu.

@@ -1,0 +1,45 @@
+{
+  "model_id": "self-watering-planter-001",
+  "spec_version": "1.0.0",
+  "variant": "medium",
+  "released_at": "2026-12-02T19:07:48.559227+00:00",
+  "git": {
+    "commit": "d0e47421d6631e60479ced4ffcd1b98af34815a1",
+    "dirty": true
+  },
+  "validation_status": "passed",
+  "files": {
+    "previews/assembly-section.png": {
+      "sha256": "a58cd7e6b34015177878e9e4b37239355d96ed25f4ab6b9b602c2b7e3a910313",
+      "size_bytes": 280884
+    },
+    "previews/insert.png": {
+      "sha256": "987731d58c1db804c9e37f86bb114e6e664174aaae29953fc09200a4d1c4fc0e",
+      "size_bytes": 219499
+    },
+    "previews/reservoir.png": {
+      "sha256": "767651b9531129df8125405e062fdc9ee5242e55606d60f3e8eb8f458623c6e2",
+      "size_bytes": 412981
+    },
+    "reports/validation-report.json": {
+      "sha256": "89782970a1fa8190833fabb8a03446d148b21ec405037459619cdf9e71730547",
+      "size_bytes": 10657
+    },
+    "step/insert.step": {
+      "sha256": "b4a3d0b69cde935703edc684655d54afcedd85ee2b6196f305088e57316e96f0",
+      "size_bytes": 534780
+    },
+    "step/reservoir.step": {
+      "sha256": "3ca9747330abec8b72e152ece972cd99ff0c58abdae384d5d69a65c246e2e942",
+      "size_bytes": 615243
+    },
+    "stl/insert.stl": {
+      "sha256": "7f05beb2d56f265f21bfaad966206f2883ccc3d701c3b568a5af8dc42d593286",
+      "size_bytes": 309384
+    },
+    "stl/reservoir.stl": {
+      "sha256": "5272fdc856c96d8f2c88c4dedfcc6943edcc19f4851e7ba8f6a1ad78b9bed60c",
+      "size_bytes": 6894084
+    }
+  }
+}

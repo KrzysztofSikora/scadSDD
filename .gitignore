@@ -28,6 +28,12 @@ output/logs/*
 output/rifle-mount/logs/*
 !output/rifle-mount/logs/.gitkeep
 
+output/planter/*/logs/
+output/**/review/
+
+# Half-written release (renamed to its final name only when complete)
+output/**/releases/**/*.tmp/
+
 # Local Claude Code settings (machine-specific permissions) and runtime state
 .claude/settings.local.json
 .claude/settings.local.json.tmp*

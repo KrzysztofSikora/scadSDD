@@ -5,7 +5,7 @@ Lokalnie działający system Spec-Driven Development dla CAD: specyfikacja w
 [Build123d](https://build123d.readthedocs.io/), a automatyczna walidacja
 porównuje wynikowy model z wymaganiami i zapisuje raport JSON.
 
-To repozytorium hostuje **dwa niezależne modele**, każdy ze swoją
+To repozytorium hostuje **trzy niezależne modele**, każdy ze swoją
 specyfikacją, kodem, testami i CLI:
 
 1. **Uchwyt montażowy** (`bracket-001`) — prosta płyta z czterema otworami
@@ -14,6 +14,14 @@ specyfikacją, kodem, testami i CLI:
    (`magnetic-rifle-mount-001`) — dwuczęściowy, regulowany uchwyt z
    prawdziwym, drukowalnym gwintem. Zobacz
    [„Drugi model: magnetyczny uchwyt na lufę"](#drugi-model-magnetyczny-uchwyt-na-lufę-karabinu) niżej.
+3. **Doniczka samonawadniająca** (`self-watering-planter-001`) — generyczny
+   system z dwóch części (zbiornik + wkład ze zintegrowanym dnem i
+   kolumnami knotowymi), w którym wariant zmienia tylko rozmiar i wymienny
+   wzór dekoracyjny. Zobacz
+   [„Trzeci model: doniczka samonawadniająca"](#trzeci-model-doniczka-samonawadniająca) niżej.
+
+Każdy model można **wersjonować**: komenda `release` archiwizuje
+zwalidowane pliki — patrz [„Wersjonowanie (wydania)"](#wersjonowanie-wydania).
 
 ## Dlaczego specyfikacja jest źródłem prawdy
 
@@ -279,6 +287,58 @@ pytest tests/rifle_mount/ -v
   łuk dopasowany do lufy) — decyzja opisana w `decisions.md`, nie zmienia
   wyprowadzenia zakresu regulacji.
 
+## Trzeci model: doniczka samonawadniająca
+
+Specyfikacja: `specs/planter/` (`spec.md`, `parameters.yaml`,
+`constraints.md`, `decisions.md`), kod: `src/cad_project/planter/`, testy:
+`tests/planter/`, wyjście: `output/planter/<wariant>/`.
+
+Dwie części drukowane bez podpór (PETG, stół 220×220): **zbiornik**
+(zewnętrzna doniczka na wodę; wzór dekoracyjny między gładkimi pasami,
+oznaczenie wydania na dnie) i wyjmowany **wkład** na ziemię ze
+zintegrowanym dnem: płytkie miseczki 45° nad kolumnami knotowymi, które
+stoją w wodzie (ziemia podciąga ją kapilarnie), wbudowana rurka do
+dolewania, wycięcia na palce. Konstrukcja jest stała; **wariant** wybiera
+tylko średnicę, wysokość i **wzór** — wymienny moduł
+(`src/cad_project/planter/patterns.py`: `smooth`, `spiral_ribs`, `waves`,
+`diamonds`), który żyje wyłącznie w strefie dekoracyjnej i nie zmienia
+wnętrza zbiornika ani dopasowania wkładu.
+
+```bash
+python -m cad_project.planter.cli variants                 # lista wariantów
+python -m cad_project.planter.cli all --variant medium     # pełny pipeline
+# albo: make planter-all VARIANT=medium
+```
+
+Pliki: `output/planter/<wariant>/step/{reservoir,insert}.step`
+(pozycja złożona), `stl/…` (od razu w orientacji druku),
+`previews/{reservoir,insert,assembly,assembly-exploded,assembly-section,section-diagram}.png`,
+`reports/validation-report.json` (w tym zmierzona pojemność wody i
+objętość ziemi w ml).
+
+Nowy rozmiar/faktura: dopisz wariant w `specs/planter/parameters.yaml`
+**i** w kopii YAML w `specs/planter/spec.md` (test sprawdza zgodność), a
+potem `make planter-all VARIANT=<id>`.
+
+## Wersjonowanie (wydania)
+
+Bieżący build zawsze nadpisuje `output/<model>/…`. Żeby zamrozić wersję:
+
+```bash
+python -m cad_project.cli release                              # -> output/releases/v<wersja>/
+python -m cad_project.rifle_mount.cli release                  # -> output/rifle-mount/releases/v<wersja>/
+python -m cad_project.planter.cli release --variant medium     # -> output/planter/releases/v<wersja>/medium/
+# albo: make release | make rifle-release | make planter-release VARIANT=medium
+# lista: ... releases   (make releases | rifle-releases | planter-releases)
+```
+
+`release` uruchamia pełny pipeline i archiwizuje pliki **tylko** gdy
+walidacja ma `status: passed`. Obok plików powstaje `manifest.json`
+(SHA-256 każdego pliku, commit git, flaga niezacommitowanych zmian).
+Wydanie jest niezmienne — ponowne wydanie tej samej wersji jest odrzucane;
+zmiana geometrii wymaga podbicia `spec_version` w `parameters.yaml` modelu
+(i wpisu w jego `decisions.md`). `clean` nigdy nie usuwa wydań.
+
 ## Struktura katalogów
 
 ```text
@@ -292,7 +352,8 @@ pytest tests/rifle_mount/ -v
 │   ├── parameters.yaml       #   maszynowe źródło wartości (jedyne)
 │   ├── constraints.md        #   ograniczenia inżynieryjne/procesowe
 │   ├── decisions.md          #   log decyzji technicznych
-│   └── rifle-mount/          #   ŹRÓDŁO PRAWDY dla uchwytu na lufę (ten sam wzorzec 4 plików)
+│   ├── rifle-mount/          #   ŹRÓDŁO PRAWDY dla uchwytu na lufę (ten sam wzorzec 4 plików)
+│   └── planter/              #   ŹRÓDŁO PRAWDY dla doniczki (+ sekcja variants w YAML)
 ├── src/cad_project/        # Kod
 │   ├── parameters.py          #   wczytuje parameters.yaml, jedno źródło stałych
 │   ├── model.py               #   geometria Build123d, build_model() -> ModelResult
@@ -300,13 +361,17 @@ pytest tests/rifle_mount/ -v
 │   ├── validation.py          #   reguły walidacji + raport JSON
 │   ├── exports.py             #   eksport STEP/STL (generyczne, współdzielone)
 │   ├── rendering.py           #   podgląd PNG, headless matplotlib (generyczne, współdzielone)
-│   ├── cli.py                 #   build/export/render/validate/all/clean
-│   └── rifle_mount/           #   drugi model: parameters.py, model.py, validation.py, cli.py
-├── tests/                  # pytest (+ tests/rifle_mount/ dla drugiego modelu)
+│   ├── releases.py            #   archiwum wydań (generyczne, współdzielone)
+│   ├── cli.py                 #   build/export/render/validate/all/clean/release/releases
+│   ├── rifle_mount/           #   drugi model: parameters.py, model.py, validation.py, cli.py
+│   └── planter/               #   trzeci model: parameters.py, model.py, validation.py, cli.py
+├── tests/                  # pytest (+ tests/rifle_mount/, tests/planter/)
 ├── scripts/                # setup.sh, build.sh, validate.sh, render.sh, view.sh, clean.sh
 ├── output/                 # Wyniki generowane automatycznie (ignorowane przez git poza .gitkeep)
 │   ├── step/ stl/ previews/ reports/ logs/       (uchwyt montażowy)
-│   └── rifle-mount/{step,stl,previews,reports,logs}/  (uchwyt na lufę)
+│   ├── rifle-mount/{step,stl,previews,reports,logs}/  (uchwyt na lufę)
+│   ├── planter/<wariant>/{step,stl,previews,reports,logs}/  (doniczka)
+│   └── **/releases/v<wersja>/   zamrożone wydania z manifest.json
 ├── docs/mcp-roadmap.md      # Plan na przyszłość dla serwera MCP
 ├── pyproject.toml, Makefile, .gitignore
 └── README.md, CHANGELOG.md

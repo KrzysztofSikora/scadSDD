@@ -176,3 +176,144 @@ def existing_preview_outcome(path: Path = PREVIEW_PATH) -> RenderOutcome:
         path=str(path),
         error=f"Preview file not found at {path}. Run `render` or `all` first.",
     )
+
+
+# ---------------------------------------------------------------------------
+# Multi-part presentation renders (opt-in; render_preview_png is unchanged).
+# ---------------------------------------------------------------------------
+
+_SCENE_TESSELLATION_TOLERANCE_MM = 0.15
+# Painter's sorting by triangle centroid is only reliable for small
+# triangles; long slivers (e.g. full-height strips of a cylinder wall) are
+# bisected along their longest edge until no edge exceeds this length.
+_SCENE_MAX_EDGE_MM = 5.0
+
+
+def _bisect_long_triangles(tris: np.ndarray, max_edge: float) -> np.ndarray:
+    for _ in range(12):
+        e = np.stack(
+            [
+                np.linalg.norm(tris[:, 1] - tris[:, 0], axis=1),
+                np.linalg.norm(tris[:, 2] - tris[:, 1], axis=1),
+                np.linalg.norm(tris[:, 0] - tris[:, 2], axis=1),
+            ],
+            axis=1,
+        )
+        longest = e.argmax(axis=1)
+        too_long = e.max(axis=1) > max_edge
+        if not too_long.any():
+            break
+        keep, split = tris[~too_long], tris[too_long]
+        k = longest[too_long]
+        # Rotate vertices so the longest edge is (v0, v1), then split at its midpoint.
+        idx = np.stack([k, (k + 1) % 3, (k + 2) % 3], axis=1)
+        r = np.take_along_axis(split, idx[:, :, None].repeat(3, axis=2), axis=1)
+        mid = (r[:, 0] + r[:, 1]) / 2
+        a = np.stack([r[:, 0], mid, r[:, 2]], axis=1)
+        b = np.stack([mid, r[:, 1], r[:, 2]], axis=1)
+        tris = np.concatenate([keep, a, b])
+    return tris
+
+
+def render_scene_png(
+    items: list[tuple[Part, tuple[float, float, float]]],
+    path: Path,
+    *,
+    elevation_deg: float = 25.0,
+    azimuth_deg: float = 45.0,
+    size_px: int = 1400,
+    edge_alpha: float = 0.0,
+) -> RenderOutcome:
+    """Render several solids, each in its own colour, into one PNG.
+
+    Unlike :func:`render_preview_png` (which keeps the bracket-specific
+    per-face Z ordering, see the module docstring), all triangles of the
+    scene go into one collection that matplotlib depth-sorts per triangle
+    along the actual view direction. With a fine tessellation this hides
+    back faces correctly on curved, textured and multi-part geometry.
+    Never raises; failures are returned as a failed :class:`RenderOutcome`.
+    """
+    try:
+        return _render_scene(items, path, elevation_deg, azimuth_deg, size_px, edge_alpha)
+    except Exception as exc:  # noqa: BLE001 - deliberately captured for the report
+        return RenderOutcome(status="failed", path=str(path), error=str(exc))
+
+
+def _scene_face_mesh(face) -> np.ndarray | None:  # noqa: ANN001
+    """Tessellate finely; retry coarser for faces OCCT cannot mesh finely
+    (seen on small text glyph faces)."""
+    for tolerance in (_SCENE_TESSELLATION_TOLERANCE_MM, 0.5, 1.0):
+        try:
+            return _face_mesh(face, tolerance)
+        except AttributeError:
+            continue
+    return None
+
+
+def _render_scene(items, path, elevation_deg, azimuth_deg, size_px, edge_alpha) -> RenderOutcome:  # noqa: ANN001
+    import matplotlib
+
+    matplotlib.use("Agg", force=True)
+    import matplotlib.pyplot as plt
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    meshes: list[np.ndarray] = []
+    colors: list[np.ndarray] = []
+    lo = np.full(3, np.inf)
+    hi = np.full(3, -np.inf)
+    elev, azim = np.radians(elevation_deg), np.radians(azimuth_deg)
+    eye = np.array([np.cos(elev) * np.cos(azim), np.cos(elev) * np.sin(azim), np.sin(elev)])
+    light = 0.55 * eye + 0.45 * np.array([0.0, 0.0, 1.0])
+    light = light / np.linalg.norm(light)
+    for part, rgb in items:
+        base = np.asarray(rgb, dtype=float)
+        for face in part.faces():
+            mesh = _scene_face_mesh(face)
+            if mesh is None:
+                continue
+            mesh = _bisect_long_triangles(mesh, _SCENE_MAX_EDGE_MM)
+            v0, v1, v2 = mesh[:, 0], mesh[:, 1], mesh[:, 2]
+            normals = np.cross(v1 - v0, v2 - v0)
+            lengths = np.linalg.norm(normals, axis=1, keepdims=True)
+            lengths[lengths == 0] = 1.0
+            normals = normals / lengths
+            shade = 0.35 + 0.65 * np.abs(normals @ light)
+            meshes.append(mesh)
+            colors.append(np.clip(base[None, :] * shade[:, None], 0.0, 1.0))
+            lo = np.minimum(lo, mesh.reshape(-1, 3).min(axis=0))
+            hi = np.maximum(hi, mesh.reshape(-1, 3).max(axis=0))
+    if not meshes:
+        return RenderOutcome(status="failed", path=str(path), error="Nothing to render.")
+
+    all_tris = np.concatenate(meshes)
+    all_colors = np.concatenate(colors)
+    # Painter's order (far -> near) along the view direction.
+    order = np.argsort(all_tris.mean(axis=1) @ eye)
+    all_tris, all_colors = all_tris[order], all_colors[order]
+
+    dpi = 200
+    fig = plt.figure(figsize=(size_px / dpi, size_px / dpi), dpi=dpi, facecolor="white")
+    ax = fig.add_subplot(111, projection="3d")
+    ax.computed_zorder = False
+    collection = Poly3DCollection(
+        all_tris,
+        facecolors=all_colors,
+        edgecolors=(0.1, 0.1, 0.1, edge_alpha),
+        linewidths=0.1 if edge_alpha > 0 else 0.0,
+        zsort="average",
+    )
+    ax.add_collection3d(collection)
+    size = hi - lo
+    ax.set_xlim(lo[0], hi[0])
+    ax.set_ylim(lo[1], hi[1])
+    ax.set_zlim(lo[2], hi[2])
+    ax.set_box_aspect(tuple(np.maximum(size, size.max() * 0.05)))
+    ax.view_init(elev=elevation_deg, azim=azimuth_deg)
+    ax.set_axis_off()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.subplots_adjust(0, 0, 1, 1)
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+    if not path.exists() or path.stat().st_size == 0:
+        return RenderOutcome(status="failed", path=str(path), error="Empty render file.")
+    return RenderOutcome(status="passed", path=str(path))

@@ -1,0 +1,269 @@
+# Log decyzji projektowych — Self-Watering Planter
+
+## 2026-12-02 — Trzeci, niezależny model
+
+**Decyzja**: nowa specyfikacja `specs/planter/`, kod
+`src/cad_project/planter/`, testy `tests/planter/`, wyjście
+`output/planter/<wariant>/`. Reużyte współdzielone moduły
+`measurements.py`, `exports.py`, `rendering.py`; modele `bracket-001` i
+`magnetic-rifle-mount-001` nie są modyfikowane (poza dodaniem komendy
+`release`, patrz niżej).
+
+## 2026-12-02 — Generyczny system zamiast jednej doniczki
+
+**Decyzja**: konstrukcja jest stała, wariant wybiera tylko
+`outer_diameter`, `height` i fakturę. Wszystkie inne wymiary wylicza
+`derive_dimensions()`.
+
+**Uzasadnienie**: wyraźne życzenie użytkownika („system ten sam, zmieniać
+tylko rozmiar i fakturę”). Dzięki temu nowy wariant to kilka linii YAML,
+a reguły drukowalności i dopasowania są sprawdzane raz dla wszystkich.
+
+**Konsekwencja**: `parameters.yaml` ma dodatkowe sekcje `variants` i
+`default_variant`; wariant niewykonalny (np. za niski dla swojej
+średnicy) jest odrzucany `SpecificationError`, nigdy „naprawiany”.
+
+## 2026-12-02 — Reguły systemu (zatwierdzone przez użytkownika)
+
+Zatwierdzone wprost: ścianka 2.0 mm, luz promieniowy 0.5 mm, lejek 45° +
+kolumna knotowa (średnica 25% wkładu, min. 25 mm, 2 mm nad dnem),
+szczeliny 2 mm w lejku, rombowe szczeliny 2×10 mm w kolumnie, rurka do
+dolewania Ø12 mm wbudowana w ściankę, PETG, stół 220×220, zakresy
+D 80–200 mm i H 80–250 mm, tylko przekrój okrągły, faktury `smooth` (baza)
+i `spiral_ribs` (domyślna głębokość 1.2 mm), wariant startowy `medium`
+Ø140×130.
+
+**Wartości dobrane przy implementacji — do potwierdzenia przez
+użytkownika** (nie były częścią zatwierdzonej listy):
+
+| Parametr | Wartość | Uzasadnienie |
+|---|---|---|
+| `wick_column_height` | 20 mm | nominalna głębokość wody 22 mm → ~290 ml dla `medium` |
+| `insert_rim_height` | 3 mm | kołnierz wystarczająco wysoki, by chwycić wkład palcami |
+| `min_soil_wall_height` | 10 mm | wkład musi mieć choć krótką pionową ściankę nad lejkiem |
+| `texture_depth_max` | 3 mm | powyżej żeberka stają się kruche i łapią brud |
+| `funnel_slot_length` / `count` / `inner_offset` | 15 mm / 12 / 3 mm | wentylacja lejka bez osłabienia go |
+| `wick_slot_count` | 8 | równomierny dopływ wody do kolumny |
+| `fill_tube_wall_margin` | 1 mm | unika stycznych (zdegenerowanych) operacji boolowskich |
+| żeberka `count` / `twist_deg` (`medium`) | 24 / 60° | podziałka ~18 mm; kąt helisy ~30° (< 45°) |
+
+## 2026-12-02 — Wyprowadzenie wymiarów
+
+Oznaczenia jak w `spec.md` („Geometria”).
+
+```
+R_core = D/2 − t                 R_in   = R_core − w
+R_seat = R_in + w/2              R_ins  = R_in − fit_clearance
+H_res  = H − insert_rim_height
+R_col  = max(ratio · 2·R_ins, wick_column_min_diameter) / 2
+Z_cb   = floor_thickness + wick_column_floor_gap
+Z_fb   = Z_cb + wick_column_height
+Z_ft   = Z_fb + (R_ins − R_col) / tan(45°)
+Z_seat = H_res − (R_seat − R_ins)
+soil_wall = Z_seat − Z_ft  ≥ min_soil_wall_height
+```
+
+`medium` (D=140, H=130, t=1.2): R_core=68.8, R_in=66.8, R_seat=67.8,
+R_ins=66.3, H_res=127, R_col=16.575, Z_cb=4, Z_fb=24, Z_ft=73.725,
+Z_seat=125.5, soil_wall=51.775 mm.
+
+Wynika z tego minimalna wysokość wariantu dla danej średnicy (lejek 45°
+„zjada” wysokość proporcjonalnie do średnicy), np. dla D=200 (gładka)
+H ≥ ~111 mm. Komunikat `SpecificationError` podaje dokładną minimalną
+wysokość.
+
+## 2026-12-02 — Gniazdo wkładu: stożek 45° zamiast płaskiego kołnierza
+
+**Problem**: płaski kołnierz wystający poza ściankę wkładu (o luz +
+ściankę zbiornika, 2.5 mm) to poziomy nawis — wymagałby podpór.
+
+**Decyzja**: wewnętrzna krawędź zbiornika ma fazowanie 45° o szerokości
+`w/2`; wkład rozszerza się stożkiem 45° od `R_ins` do `R_seat` dokładnie
+po tej samej płaszczyźnie stożkowej i powyżej ma pionowy kołnierz
+`R_seat`. Wkład opiera się na stożku (samocentrowanie), nie ma żadnej
+poziomej powierzchni skierowanej w dół. Na górze zbiornika zostaje
+widoczny pierścień `R_seat…R_core` (1 mm).
+
+## 2026-12-02 — Ścianka lejka: przesunięcie o w·√2
+
+Wnętrze lejka jest równoległe do zewnętrza i odsunięte prostopadle o
+`w`, czyli poziomo o `w·√2`; punkty przecięcia z pionowymi ściankami
+(kolumna, ścianka wkładu) są przez to podniesione o `w·(√2 − 1)`. Dzięki
+temu lejek ma tę samą grubość (2 mm) co reszta wkładu.
+
+## 2026-12-02 — Rurka do dolewania przycięta obwiednią
+
+Rurka jest walcem przyciętym obwiednią wkładu: kończy się dokładnie na
+zewnętrznej powierzchni lejka, więc stoi na lejku i nie ma „wiszącego”
+dolnego końca. Otwór Ø12 przechodzi przez lejek do zbiornika. Oś rurki
+jest odsunięta tak, by otwór był 1 mm (`fill_tube_wall_margin`) od
+wewnętrznej powierzchni ścianki — styczność dawała w prototypie ryzyko
+zdegenerowanych operacji boolowskich.
+
+## 2026-12-02 — Faktura spiralna: wyciągnięcie ze skrętem
+
+`Solid.extrude_linear_with_rotation` przekroju „rdzeń + koła żeberek”.
+Kąt helisy na zewnętrznym promieniu musi być ≤ 45° (warunek wstępny);
+zmierzony najgorszy nawis zbiornika `medium` to ~18° (boki żeberek).
+Skręt liczony na całej wysokości zbiornika, żeberka zaczynają się na
+stole.
+
+## 2026-12-02 — Wersjonowanie: archiwum plików
+
+**Decyzja** (wybór użytkownika: „tylko archiwum plików”, bez tagów git):
+wspólny moduł `src/cad_project/releases.py` i komenda `release` w CLI
+każdego modelu. `release` uruchamia pełny pipeline i — tylko przy
+`status: passed` — kopiuje STEP/STL/PNG/raport do
+`<output modelu>/releases/v<spec_version>[/<wariant>]/` z
+`manifest.json` (SHA-256 plików, commit git i flaga „dirty”, data).
+Wydanie jest niezmienne: istniejący katalog wersji nigdy nie jest
+nadpisywany, nowa geometria wymaga podbicia `spec_version`. `clean` nie
+usuwa wydań.
+
+Lokalizacje: `output/releases/` (bracket — jego wyjście jest w korzeniu
+`output/`), `output/rifle-mount/releases/`, `output/planter/releases/`.
+
+## 2026-12-02 — v2.0.0 — płaskie dno (opcja A) i detale „premium”
+
+**Problem** (zgłoszony przez użytkownika): lejek 45° z v1 zabierał
+~50 mm wysokości (⅓ doniczki `medium`) — pod nim powstawała pusta
+przestrzeń, ani ziemia, ani woda.
+
+**Rozważone** (przekroje porównawcze pokazane użytkownikowi): A — osobna
+płaska płyta dna (3 części), B — kilka płytkich mini-lejków (2 części),
+C — wyższy poziom wody pod lejkiem. **Wybór użytkownika: A**, z
+poleceniem „zadbaj o detale, to ma być produkt premium”.
+
+**Decyzja konstrukcyjna**:
+* Wkład staje się tuleją z otwartym dnem i pierścieniową półką na dole
+  (półka leży na stole przy druku — zero nawisów).
+* Płyta dna drukowana płasko (do góry nogami) jest wkładana od góry,
+  zanim nasypie się ziemię, i opiera się na półce. Kolumna knotowa i
+  żebra są pod płytą — w druku rosną pionowo do góry.
+* Kolumna nadal kończy się 2 mm nad dnem zbiornika (zatwierdzone w v1).
+  Spód płyty leży na `Z_cb + wick_column_height`, więc kolumna ma tę samą
+  wysokość co w v1; nominalny poziom wody to spód wkładu (2 mm szczeliny
+  powietrznej pod płytą). Woda `medium`: ~263 ml (v1: ~291 ml — o 2 mm
+  niższy poziom), ziemia: ~1340 ml (v1: ~997 ml, **+34%**).
+* Usunięto parametry lejka (`funnel_slot_*`) i `min_soil_wall_height`;
+  zastąpiono je `floor_*` i `min_soil_depth`.
+
+**Wyprowadzenie wymiarów (v2)**:
+
+```
+R_core = D/2 − t           R_in   = R_core − w        R_seat = R_in + w/2
+R_ins  = R_in − fit_clearance                         R_ins_in = R_ins − w
+R_ledge = R_ins_in − floor_ledge_width
+R_plate = R_ins_in − floor_plate_clearance
+R_rib   = R_ledge − floor_plate_clearance   (żebra przechodzą przez otwór półki)
+R_col   = max(ratio · 2·R_ins, wick_column_min_diameter) / 2
+H_res = H − insert_rim_height
+Z_cb = floor_thickness + wick_column_floor_gap
+Z_pb = Z_cb + wick_column_height         Z_ib = Z_pb − floor_ledge_thickness
+Z_pt = Z_pb + floor_plate_thickness      soil_depth = H − Z_pt ≥ min_soil_depth
+żeberka faktury: od b do z1 = H_res − b − t
+```
+
+`medium`: R_ins_in=64.3, R_ledge=60.3, R_plate=64.0, R_rib=60.0,
+Z_ib=22, Z_pb=24, Z_pt=26.4, soil_depth=103.6, żeberka 4.0…121.8 mm
+(kąt helisy 31.9°).
+
+Skutek uboczny: v1 odrzucała szerokie, niskie warianty (lejek „zjadał”
+wysokość proporcjonalnie do średnicy, np. Ø200 wymagało H ≥ ~111 mm).
+W v2 minimalna wysokość nie zależy od średnicy (≈ 26.4 + 40 mm ziemi).
+
+**Detale „premium”** — wartości dobrane przy implementacji, **do
+potwierdzenia przez użytkownika**:
+
+| Detal | Parametr(y) | Wartość | Po co |
+|---|---|---|---|
+| Fazowania 45° krawędzi widocznych | `edge_chamfer` | 0.6 mm | estetyka, brak ostrych krawędzi, kompensacja „stopy słonia” (części pasują bez obróbki) |
+| Gładkie pasy pełnej średnicy na dole i górze | `texture_band_height` | 4 mm | „oprawienie” faktury, równa krawędź stawiania i trzymania; górny pas zaczyna się stożkiem 45° |
+| Płyta dna | `floor_plate_thickness` / `floor_plate_clearance` | 2.4 / 0.3 mm | sztywność, łatwe włożenie |
+| Półka wkładu | `floor_ledge_width` / `floor_ledge_thickness` | 4 / 2 mm | obwodowe podparcie płyty; szczelina powietrzna nad wodą |
+| Żebra pod płytą | `floor_rib_count` / `_thickness` / `_height` | 6 / 2 / 5 mm | przenoszą ciężar mokrej ziemi (~1.5 kg dla `medium`) |
+| Szczeliny w płycie | `floor_slot_*` | 2×15 mm, pierścienie co 4 mm, co 15° | drenaż i napowietrzenie; omijają żebra i rurkę |
+| Kluczowanie płyty | `fill_tube_clearance` | 0.5 mm | wycięcie wokół rurki — płyta wchodzi tylko w jednej orientacji i nie obraca się |
+| Fazowany wlot rurki | `fill_tube_mouth_chamfer` | 1.2 mm | łatwiejsze trafienie strumieniem wody |
+| Wycięcia na palce w kołnierzu | `grip_notch_width` / `_depth` | 20 / 2 mm | wygodne wyjęcie wkładu; gniazdo stożkowe nienaruszone |
+| Oznaczenie wydania na dnie zbiornika | `label_text_height` / `label_emboss_height` | 6 / 0.6 mm | identyfikowalność: `medium v2.0.0` łączy wydruk z wydaniem w `releases/` |
+| Min. głębokość ziemi | `min_soil_depth` | 40 mm | minimum dla ziół/sukulentów |
+
+**Orientacja druku i eksport**: STL od razu w orientacji druku (płyta
+dna odwrócona), STEP w pozycji złożonej — otwarcie trzech plików STEP
+razem daje złożenie. Skan nawisów działa na częściach w orientacji druku;
+test pilnuje, że płyta w pozycji złożonej **nie** przeszłaby skanu (czyli
+że orientacja ma znaczenie i jest sprawdzana).
+
+## 2026-12-02 — v3.0.0 — dokładnie dwie części, dno miseczkowe, moduły wzorów
+
+**Wymaganie** (polecenie użytkownika): model ma składać się z dokładnie
+dwóch części — zewnętrznej doniczki (zbiornik) i wyjmowanego wkładu ze
+**zintegrowanym** dnem i mechanizmem pobierania wody; płyta dna nie może
+być trzecim elementem. Zachować jeden system samonawadniania, oddzielić
+geometrię funkcjonalną od dekoracyjnej, wzory (żebra, fale, romby) jako
+wymienne moduły bez wpływu na działanie i dopasowanie, zachować wymiary,
+tolerancje i możliwie dużą pojemność ziemi, druk bez zbędnych podpór.
+
+**Problem**: dno zintegrowane z wkładem drukowanym pionowo musi „wyrosnąć”
+z tego, co stoi na stole (kolumny knotowe). Płaskie dno = poziomy nawis
+(podpory); pojedynczy lejek 45° (v1) = ~50 mm straconej wysokości.
+
+**Decyzja — dno miseczkowe**: wiele kolumn knotowych (Ø14, rozstaw
+~25 mm, 19 dla `medium`), każda zakończona płytką miseczką 45°. Dno jest
+dolną obwiednią tych stożków: wznosi się tylko o odległość do najbliższej
+kolumny minus jej promień — **~13 mm** zamiast ~50 mm. Wkład stoi przy
+druku na kolumnach, wszystkie powierzchnie skierowane w dół mają 45°.
+Wynik dla `medium`: ziemia **~1.30 l** (v1: ~1.00 l, v2 z osobną płytą:
+~1.34 l), woda ~249 ml, głębokość ziemi ~90 mm.
+
+**Rozważone i odrzucone**: druk wkładu do góry nogami z płaskim dnem
+(dno byłoby mostem Ø128 mm); płaskie dno z wewnętrznymi żebrami od stołu
+(żebra przez całą wysokość ziemi); klik/zatrzask płyty (nadal dwa
+elementy dna).
+
+**Układ kolumn**: kolumna na osi + koncentryczne pierścienie (skrajny
+przy ściance), liczba na pierścieniu z obwodu/rozstawu, przesunięcie o
+pół podziałki i redukcja liczby, aż rurka do dolewania zmieści się
+między kolumnami. Rozważono siatkę heksagonalną — przy ściance i rurce
+zostawiała luki z wzniesieniem do ~37 mm; pierścienie dają ~13 mm.
+
+**Geometria funkcjonalna vs dekoracyjna**:
+* `FunctionalDimensions` zależy tylko od `outer_diameter` i `height`
+  (test: identyczne dla wszystkich wariantów `medium*`).
+* Ścianka funkcjonalna ma stały promień `D/2 − decor_zone_depth`
+  (1.5 mm strefy). W v1/v2 wnętrze zależało od głębokości wzoru (`R_core =
+  D/2 − t`), więc zmiana wzoru zmieniała wkład — naruszałoby to nowe
+  wymaganie. Koszt: wnętrze `medium` mniejsze o 0.3 mm w promieniu niż
+  w v2 (głębokość wzoru była 1.2 mm).
+* Wzory to moduły (`patterns.py`, interfejs `DecorPattern`: `check()` +
+  `relief()`); framework przycina relief do strefy i dokleja gładkie pasy.
+  Walidacja sprawdza na bryle, że wnętrze zbiornika jest identyczne z
+  samą powłoką funkcjonalną (`pattern_confined_to_decor_zone`).
+* Dodano wzory `waves` i `diamonds` oraz warianty `medium-waves`,
+  `medium-diamonds` (ten sam rozmiar co `medium`) jako dowód
+  wymienności.
+
+**Parametry** — usunięte (płyta dna v2): `floor_plate_*`, `floor_ledge_*`,
+`floor_rib_*`, `floor_slot_ring_gap`, `floor_slot_angular_pitch_deg`,
+`fill_tube_clearance`, `wick_column_diameter_ratio`,
+`wick_column_min_diameter`, `texture_depth_max`. Dodane:
+`wick_column_diameter`, `wick_column_pitch`, `wick_column_wall_margin`,
+`floor_slot_count_per_cup`, `decor_zone_depth`. Zmienione:
+`wick_slot_count` 8 → 4 (na kolumnę Ø14), `floor_slot_length` 15 → 5 i
+`floor_slot_inner_offset` 3 → 1.5 (szczeliny w małych miseczkach).
+Zachowane bez zmian: ścianka, dno, luzy, gniazdo, kołnierz, rurka,
+prześwit i wysokość kolumn, fazowania, wycięcia, oznaczenie, zakresy.
+
+**Wartości dobrane przy implementacji — do potwierdzenia przez
+użytkownika**: `wick_column_diameter` 14 mm (otwór Ø10 na ziemię),
+`wick_column_pitch` 25 mm, `wick_column_wall_margin` 1 mm,
+`decor_zone_depth` 1.5 mm, szczeliny miseczek 2×5 mm ×6, warianty
+`medium-waves` (1.5 mm, 18 fal) i `medium-diamonds` (1.0 mm, 16+16,
+±50°).
+
+**Rendery**: dodano wspólną, opcjonalną funkcję `render_scene_png`
+(`rendering.py`) — wiele części w kolorach, sortowanie po trójkątach;
+`render_preview_png` bez zmian (pozostałe modele nienaruszone). Przekrój
+mechanizmu (`planter/diagrams.py`) jest cięty z rzeczywistych brył (woda,
+ziemia, obie części), nie rysowany ręcznie.

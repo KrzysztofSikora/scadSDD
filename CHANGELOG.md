@@ -3,6 +3,85 @@
 Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] — 2026-12-02
+
+### Dodano — uporządkowany, deterministyczny proces
+
+- Skille (`.claude/skills/`): `requirements-ledger`, `design-options`,
+  `spec-bump`, `new-model-scaffold`, `printability-check`,
+  `occt-pitfalls`, `render-review`, `release-and-commit`; polecenie
+  `/change-request` łączące je w jedną kolejność.
+- Narzędzia (`tools/`, exit code = wynik): `spec_sync.py` (kopia YAML w
+  spec.md), `spec_bump.py` (semver + szablon decyzji), `check_requirements.py`
+  (rejestr wymagań, blokada przy konflikcie), `scaffold_model.py`
+  (szkielet modelu bez wymyślonych wartości), `render_compare.py`
+  (porównanie renderów z wydaniem); `make process-check`.
+- Wspólne moduły: `geom_utils.py` (bezpieczne `safe_fuse`, `as_part`,
+  `revolve_profile`, `check_single_valid_solid`) i `printability.py`
+  (nawisy, poziome sufity, powierzchnia na stole) — doniczka korzysta z nich.
+- `specs/planter/requirements.yaml` — 15 wymagań doniczki z
+  powiązaniem do testów/kontroli; REQ-015 („jeden knot”) oznaczone jako
+  otwarty konflikt z v3.0.0 (do decyzji użytkownika).
+- Testy: `tests/test_geom_utils.py`, `tests/test_process_tools.py`.
+
+## [0.5.0] — 2026-12-02
+
+### Zmieniono
+
+- **Doniczka v3.0.0**: dokładnie **dwie** drukowane części. Osobna płyta
+  dna (v2) usunięta — dno zintegrowane z wkładem jako zespół płytkich
+  miseczek 45° nad 19 kolumnami knotowymi (druk bez podpór, wkład stoi
+  na kolumnach; dno wznosi się ~13 mm). Ziemia ~1.30 l.
+- Geometria funkcjonalna oddzielona od dekoracyjnej: stała ścianka
+  funkcjonalna, wzór tylko w strefie dekoracyjnej 1.5 mm; walidacja
+  sprawdza na bryle, że wzór nie zmienia wnętrza.
+
+### Dodano
+
+- Moduły wzorów `src/cad_project/planter/patterns.py`: `smooth`,
+  `spiral_ribs`, `waves`, `diamonds`; warianty `medium-waves`,
+  `medium-diamonds`.
+- Rendery: obie części osobno, złożenie, widok rozstrzelony, przekrój 3D
+  oraz przekrój 2D mechanizmu samonawadniania cięty z rzeczywistej
+  geometrii (`planter/diagrams.py`); wspólna funkcja `render_scene_png`.
+
+## [0.4.0] — 2026-12-02
+
+### Zmieniono
+
+- **Doniczka v2.0.0** (`specs/planter/`, zmiana konstrukcji): lejek 45°
+  zastąpiony osobną, płaską **płytą dna** z kolumną knotową i żebrami
+  usztywniającymi — 3 części (zbiornik, wkład, płyta dna). Ziemi ~1.34 l
+  zamiast ~1.0 l (+34%) przy tej samej wysokości.
+- Detale wykończenia: fazowania 45° krawędzi (kompensacja „stopy słonia”),
+  gładkie pasy faktury na dole i górze, wycięcia na palce w kołnierzu,
+  fazowany wlot rurki do dolewania, kluczowanie płyty dna wycięciem na
+  rurkę, wytłoczone oznaczenie `<wariant> v<wersja>` na dnie zbiornika.
+- STL eksportowane w orientacji druku (płyta dna odwrócona), STEP w
+  pozycji złożonej; skan nawisów działa na orientacji druku.
+
+## [0.3.0] — 2026-12-02
+
+### Dodano
+
+- Trzeci, niezależny model: **doniczka samonawadniająca**
+  (`self-watering-planter-001`) jako generyczny system — stałe reguły
+  konstrukcji, warianty zmieniają tylko rozmiar i fakturę.
+  - Dwie części drukowane bez podpór: zbiornik (faktura `smooth` /
+    `spiral_ribs`, gniazdo 45°) i wkład (lejek 45°, kolumna knotowa z
+    rombowymi szczelinami, szczeliny wentylacyjne, rurka do dolewania Ø12).
+  - Specyfikacja `specs/planter/`, kod `src/cad_project/planter/`, testy
+    `tests/planter/` (42 testy), wyjście `output/planter/<wariant>/`.
+  - Walidacja mierzy na bryle: brak nawisów > 45°, brak kolizji części,
+    średnicę, wysokość, pojemność wody i objętość ziemi.
+  - Wariant startowy `medium` (Ø140×130, spiralne żeberka).
+- **Wersjonowanie**: wspólny moduł `src/cad_project/releases.py` i komendy
+  `release` / `releases` w CLI wszystkich trzech modeli — niezmienne
+  archiwum zwalidowanych plików w `…/releases/v<spec_version>/` z
+  `manifest.json` (SHA-256, commit git).
+- Makefile: `release`, `releases`, `rifle-release`, `rifle-releases`,
+  `planter-*` (z `VARIANT=`).
+
 ## [0.2.0] — 2026-07-28
 
 ### Dodano

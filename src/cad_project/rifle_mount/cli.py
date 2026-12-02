@@ -15,6 +15,7 @@ import sys
 
 from cad_project.exports import existing_export_outcome, export_step_file, export_stl_file
 from cad_project.measurements import measure
+from cad_project.releases import ReleaseError, create_release, list_releases
 from cad_project.rendering import existing_preview_outcome, render_preview_png
 from cad_project.rifle_mount import parameters as p
 from cad_project.rifle_mount.model import build_model
@@ -179,12 +180,51 @@ def cmd_clean(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_release(args: argparse.Namespace) -> int:
+    rc = cmd_all(args)
+    if rc != 0:
+        logger.error("Full pipeline did not pass — nothing released.")
+        return rc
+    report = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
+    try:
+        outcome = create_release(
+            output_root=OUTPUT_ROOT,
+            model_id=p.MODEL_ID,
+            spec_version=p.SPEC_VERSION,
+            report=report,
+            files={
+                "step/base.step": BASE_STEP_PATH,
+                "step/arm.step": ARM_STEP_PATH,
+                "stl/base.stl": BASE_STL_PATH,
+                "stl/arm.stl": ARM_STL_PATH,
+                "previews/base.png": BASE_PREVIEW_PATH,
+                "previews/arm.png": ARM_PREVIEW_PATH,
+                "reports/validation-report.json": REPORT_PATH,
+            },
+        )
+    except ReleaseError as exc:
+        logger.error("Release refused: %s", exc)
+        return 1
+    logger.info("Released %s v%s -> %s", p.MODEL_ID, p.SPEC_VERSION, outcome.path)
+    return 0
+
+
+def cmd_releases(_args: argparse.Namespace) -> int:
+    manifests = list_releases(OUTPUT_ROOT)
+    if not manifests:
+        print(f"No releases under {OUTPUT_ROOT / 'releases'}.")
+    for m in manifests:
+        git = m.get("git") or {}
+        print(f"v{m['spec_version']} {m['released_at']} commit={git.get('commit')} -> {m['path']}")
+    return 0
+
+
 def _run_with_error_report(stage: str, fn, args: argparse.Namespace) -> int:
     try:
         return fn(args)
     except Exception as exc:  # noqa: BLE001 - surfaced to the user and the report
         logger.exception("Unhandled exception during stage '%s'", stage)
-        if stage in ("validate", "all"):
+        if stage in ("validate", "all", "release"):
             _write_report(error_report(exc, stage))
         return 1
 
@@ -201,6 +241,10 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("validate", help="Validate against the spec and write the JSON report.")
     subparsers.add_parser("all", help="Run the full pipeline end to end.")
     subparsers.add_parser("clean", help="Remove generated files under output/rifle-mount/.")
+    subparsers.add_parser(
+        "release", help="Run the full pipeline and archive it as an immutable release."
+    )
+    subparsers.add_parser("releases", help="List archived releases.")
     return parser
 
 
@@ -211,6 +255,8 @@ _COMMANDS = {
     "validate": cmd_validate,
     "all": cmd_all,
     "clean": cmd_clean,
+    "release": cmd_release,
+    "releases": cmd_releases,
 }
 
 

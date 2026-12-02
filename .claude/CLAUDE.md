@@ -14,15 +14,56 @@ plików drugiego:
 |---|---|---|---|
 | Uchwyt montażowy (`bracket-001`) | `specs/spec.md`, `specs/parameters.yaml` | `src/cad_project/{parameters,model}.py` | `python -m cad_project.cli` |
 | Magnetyczny uchwyt na lufę (`magnetic-rifle-mount-001`) | `specs/rifle-mount/spec.md`, `specs/rifle-mount/parameters.yaml` | `src/cad_project/rifle_mount/{parameters,model}.py` | `python -m cad_project.rifle_mount.cli` |
+| Doniczka samonawadniająca (`self-watering-planter-001`) | `specs/planter/spec.md`, `specs/planter/parameters.yaml` | `src/cad_project/planter/{parameters,model}.py` | `python -m cad_project.planter.cli <cmd> --variant <id>` |
 
-Moduły `measurements.py`, `exports.py`, `rendering.py` w
-`src/cad_project/` są **generyczne** (biorą dowolny Build123d `Part`) i są
-reużywane przez oba modele — nie duplikuj ich przy dodawaniu kolejnego
-modelu.
+Moduły `measurements.py`, `exports.py`, `rendering.py`, `releases.py`,
+`geom_utils.py`, `printability.py` w
+`src/cad_project/` są **generyczne** (biorą dowolny Build123d `Part` /
+dowolne pliki) i są reużywane przez wszystkie modele — nie duplikuj ich
+przy dodawaniu kolejnego modelu.
+
+Doniczka jest **systemem z wariantami** z dokładnie **dwóch** części
+(zbiornik + wkład ze zintegrowanym dnem): stałe reguły w `parameters`,
+rozmiar i wzór w `variants` (`parameters.yaml`). Geometria funkcjonalna
+(`FunctionalDimensions`) nie może zależeć od wzoru; wzory to moduły w
+`src/cad_project/planter/patterns.py`, działające tylko w strefie
+dekoracyjnej. Nowy wariant to nowy
+wpis YAML (i w kopii w `spec.md`), nie zmiana kodu. Wariant niewykonalny
+ma być odrzucony przez `derive_dimensions()` (`SpecificationError`), nigdy
+"dopasowany".
+
+## Wersjonowanie (wydania)
+
+Każde CLI ma `release` (pełny pipeline + niezmienne archiwum w
+`<output modelu>/releases/v<spec_version>[/<wariant>]/` z
+`manifest.json`) i `releases` (lista). Wydanie powstaje tylko przy
+`status: passed`; istniejącej wersji nie wolno nadpisywać ani ręcznie
+edytować — zmiana geometrii wymaga podbicia `spec_version` (zmiana w
+`specs/`, więc tylko na polecenie użytkownika) i wpisu w `decisions.md`.
+`release` nie robi commitów ani tagów git.
 
 Gdy pracujesz nad jednym modelem, zawsze najpierw ustal, którego dotyczy
 zadanie, i czytaj **tylko jego** `specs/` — nie mieszaj wymagań między
 modelami.
+
+## Proces zmian (skille — obowiązkowa kolejność)
+
+Każdą prośbę o zmianę modelu prowadź poleceniem `/change-request`
+(`.claude/commands/change-request.md`), czyli kolejno skillami:
+`requirements-ledger` → `design-options` (gdy zmienia się konstrukcja) →
+`spec-reader` → `spec-bump` → `cad-generator` + `occt-pitfalls` →
+`printability-check` → `cad-validator` → `render-review` → `cad-reviewer`
+→ `release-and-commit`.
+
+* Każdy model ma rejestr wymagań `specs/<model>/requirements.yaml`
+  (doniczka: istnieje; pozostałe modele: utwórz przy pierwszej zmianie).
+  `python tools/check_requirements.py <model>` z `BLOCKED` = **STOP** i
+  pytanie do użytkownika — nigdy samodzielne rozwiązanie konfliktu.
+* Kopię YAML w `spec.md` zmieniaj tylko `tools/spec_sync.py <model> --write`;
+  wersję specyfikacji tylko `tools/spec_bump.py`.
+* Geometrię pisz z `src/cad_project/geom_utils.py` (`safe_fuse`, `as_part`,
+  `revolve_profile`), drukowalność mierz `src/cad_project/printability.py`.
+* `make process-check` sprawdza kopie YAML i rejestry wymagań.
 
 ## Źródło prawdy
 
@@ -95,6 +136,7 @@ parametry.
 | Geometria (Build123d)     | `src/cad_project/model.py`                 | `src/cad_project/rifle_mount/model.py`              |
 | Walidacja                 | `src/cad_project/validation.py`            | `src/cad_project/rifle_mount/validation.py`         |
 | CLI                       | `src/cad_project/cli.py`                   | `src/cad_project/rifle_mount/cli.py`                |
+| (doniczka)                | `src/cad_project/planter/{parameters,model,validation,cli}.py` — ten sam podział warstw ||
 | Pomiary/Eksport/Podgląd   | `measurements.py`/`exports.py`/`rendering.py` (generyczne, **współdzielone** przez oba modele) |||
 
 `build_model()` w każdym `model.py` **nigdy** nie eksportuje ani nie
@@ -129,8 +171,9 @@ ruff check src tests
 mypy src
 ```
 
-Albo równoważnie `make build|validate|test|lint|typecheck|render|all|clean`
-oraz `make rifle-build|rifle-validate|rifle-render|rifle-all|rifle-clean`.
+Albo równoważnie `make build|validate|test|lint|typecheck|render|all|clean|release`,
+`make rifle-build|rifle-validate|rifle-render|rifle-all|rifle-clean|rifle-release`
+oraz `make planter-variants|planter-all|planter-release|... VARIANT=<id>`.
 
 **Uwaga o wydajności**: model uchwytu na lufę używa prawdziwego,
 drukowalnego gwintu (`bd_warehouse`, sweep helikalny w OCCT) — pełne

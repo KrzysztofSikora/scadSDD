@@ -1,0 +1,396 @@
+# Machine-readable parameter source for the "Self-Watering Planter" system.
+#
+# THIS FILE IS THE AUTHORITATIVE SOURCE OF TRUTH FOR ALL NUMERIC VALUES.
+#
+# v3.0.0: exactly TWO printed parts. The insert has an integrated floor
+# made of many shallow 45 deg cups, each draining into its own short wick
+# column (support-free, ~13 mm floor rise instead of v1's ~50 mm funnel and
+# without v2's separate floor plate). Outer patterns are interchangeable
+# decorative modules confined to a fixed decor zone (decor_zone_depth) and
+# never change functional geometry. See specs/planter/decisions.md
+# ("v3.0.0").
+#
+# The planter is a *generic system*: the construction rules below
+# (`parameters`) are fixed for every planter, and each named entry in
+# `variants` only chooses the size (outer diameter, height) and the outer
+# texture (decorative pattern module). All other dimensions are derived from these rules in
+# src/cad_project/planter/parameters.py (`derive_dimensions`) — see
+# specs/planter/decisions.md for the derivation.
+#
+# specs/planter/spec.md contains a fenced ```yaml block that must mirror
+# this file exactly (checked by tests/planter/test_spec_compliance.py with
+# a real YAML parser).
+
+project:
+  name: "Self-Watering Planter"
+  model_id: "self-watering-planter-001"
+  spec_version: "3.0.0"
+  units: "mm"
+
+parameters:
+  - id: wall_thickness
+    name: "Grubość ścianki"
+    value: 2.0
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Grubość ścianek zbiornika i wkładu (5 obrysów przy dyszy 0.4mm).
+      Faktura jest dodawana na zewnątrz tej ścianki, nigdy jej nie
+      pocienia.
+
+  - id: floor_thickness
+    name: "Grubość dna zbiornika"
+    value: 2.0
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Grubość dna zbiornika na wodę.
+
+  - id: fit_clearance
+    name: "Luz promieniowy wkład/zbiornik"
+    value: 0.5
+    unit: mm
+    tolerance: 0.05
+    description: >
+      Luz promieniowy między zewnętrzną ścianką wkładu a wewnętrzną
+      ścianką zbiornika (na stronę).
+
+  - id: insert_rim_height
+    name: "Wysokość kołnierza wkładu ponad zbiornikiem"
+    value: 3.0
+    unit: mm
+    tolerance: 0.2
+    description: >
+      O ile górna krawędź wkładu wystaje ponad górną krawędź zbiornika po
+      złożeniu. Wysokość zbiornika = height (wariantu) - insert_rim_height.
+
+  - id: max_overhang_angle_deg
+    name: "Maksymalny kąt nawisu"
+    value: 45.0
+    unit: deg
+    tolerance: 0
+    description: >
+      Maksymalny kąt powierzchni skierowanej w dół, mierzony od pionu,
+      drukowalny bez podpór (FDM), w orientacji druku każdej części.
+      Gniazdo kołnierza, fazowania i skręt faktury muszą go spełniać.
+
+  - id: wick_column_diameter
+    name: "Średnica zewnętrzna kolumn knotowych"
+    value: 14.0
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Zewnętrzna średnica każdej z kolumn knotowych pod dnem wkładu
+      (ścianka wall_thickness, wnętrze Ø10 mm wypełnione ziemią).
+
+  - id: wick_column_pitch
+    name: "Docelowy rozstaw kolumn knotowych"
+    value: 25.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Docelowa odległość między sąsiednimi kolumnami. Kolumny leżą na
+      środku i na koncentrycznych pierścieniach (skrajny pierścień przy
+      ściance); liczba kolumn na pierścieniu = round(obwód / rozstaw),
+      zmniejszana, aż kolumny ominą rurkę do dolewania.
+
+  - id: wick_column_wall_margin
+    name: "Odstęp kolumn od ścianki wkładu"
+    value: 1.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Odległość zewnętrznej powierzchni skrajnych kolumn od wewnętrznej
+      powierzchni ścianki wkładu.
+
+  - id: wick_column_floor_gap
+    name: "Prześwit kolumny nad dnem zbiornika"
+    value: 2.0
+    unit: mm
+    tolerance: 0.2
+    description: >
+      Odległość dolnych krawędzi kolumn knotowych od wewnętrznej
+      powierzchni dna zbiornika.
+
+  - id: wick_column_height
+    name: "Wysokość pionowej części kolumny knotowej"
+    value: 20.0
+    unit: mm
+    tolerance: 0.2
+    description: >
+      Wysokość pionowej części kolumn knotowych, od ich dolnej krawędzi do
+      początku miseczek dna. Nominalny poziom wody = góra kolumn
+      (wick_column_floor_gap + wick_column_height nad dnem zbiornika).
+
+  - id: wick_slot_width
+    name: "Szerokość szczelin kolumny knotowej"
+    value: 2.0
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Szerokość (w najszerszym miejscu) rombowych szczelin w ściankach
+      kolumn knotowych. Romb zamiast prostokąta: brak poziomego nawisu
+      nad szczeliną.
+
+  - id: wick_slot_height
+    name: "Wysokość szczelin kolumny knotowej"
+    value: 10.0
+    unit: mm
+    tolerance: 0.2
+    description: >
+      Wysokość rombowych szczelin w ściance kolumny knotowej.
+
+  - id: wick_slot_count
+    name: "Liczba szczelin kolumny knotowej"
+    value: 4
+    unit: szt.
+    tolerance: 0
+    description: >
+      Liczba szczelin rozmieszczonych równomiernie na obwodzie każdej
+      kolumny.
+
+  - id: fill_tube_inner_diameter
+    name: "Średnica wewnętrzna rurki do dolewania"
+    value: 12.0
+    unit: mm
+    tolerance: 0.2
+    description: >
+      Wewnętrzna średnica pionowej rurki do dolewania wody, wbudowanej w
+      ściankę wkładu (od górnej krawędzi do dna, przez miseczki do
+      zbiornika).
+      Ścianka rurki = wall_thickness.
+
+  - id: fill_tube_wall_margin
+    name: "Odsunięcie otworu rurki od ścianki wkładu"
+    value: 1.0
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Odległość otworu rurki do dolewania od wewnętrznej powierzchni
+      ścianki wkładu (rurka zachodzi na ściankę, ale nie styka się z nią
+      stycznie — unika zdegenerowanych operacji boolowskich w OCCT).
+
+  - id: fill_tube_mouth_chamfer
+    name: "Fazowanie wlotu rurki do dolewania"
+    value: 1.2
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Fazowanie 45 deg górnej krawędzi otworu rurki — ułatwia celowanie
+      strumieniem wody.
+
+  - id: floor_slot_width
+    name: "Szerokość szczelin w miseczkach dna"
+    value: 2.0
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Szerokość promieniowych szczelin w ściankach miseczek dna (woda i
+      powietrze przechodzą, ziemia nie wysypuje się).
+
+  - id: floor_slot_length
+    name: "Długość szczelin w miseczkach dna"
+    value: 5.0
+    unit: mm
+    tolerance: 0.2
+    description: >
+      Promieniowa długość (w rzucie z góry) szczelin w miseczce, liczona
+      od jej kolumny.
+
+  - id: floor_slot_inner_offset
+    name: "Odsunięcie szczelin miseczki od kolumny"
+    value: 1.5
+    unit: mm
+    tolerance: 0.2
+    description: >
+      Odległość wewnętrznego końca szczeliny od zewnętrznej powierzchni
+      kolumny, nad którą leży miseczka.
+
+  - id: floor_slot_count_per_cup
+    name: "Liczba szczelin na miseczkę"
+    value: 6
+    unit: szt.
+    tolerance: 0
+    description: >
+      Docelowa liczba promieniowych szczelin w każdej miseczce. Szczeliny,
+      które wyszłyby poza obszar własnej miseczki, w ściankę wkładu lub w
+      rurkę do dolewania, są pomijane.
+
+  - id: edge_chamfer
+    name: "Fazowanie krawędzi widocznych"
+    value: 0.6
+    unit: mm
+    tolerance: 0.05
+    description: >
+      Fazowanie 45 deg: dolna i górna zewnętrzna krawędź zbiornika (dolna
+      kompensuje też "stopę słonia") i górna wewnętrzna krawędź wkładu.
+
+  - id: texture_band_height
+    name: "Wysokość gładkich pasów faktury"
+    value: 4.0
+    unit: mm
+    tolerance: 0.2
+    description: >
+      Gładki pas pełnej średnicy na dole i na górze zbiornika, oprawiający
+      wzór (wzór kończy się na pasach; górny pas zaczyna się stożkiem 45
+      deg, bez nawisu). Dotyczy każdego wzoru z reliefem.
+
+  - id: grip_notch_width
+    name: "Szerokość wycięć na palce w kołnierzu"
+    value: 20.0
+    unit: mm
+    tolerance: 0.5
+    description: >
+      Cięciwa dwóch łukowych wycięć w kołnierzu wkładu (naprzeciw siebie,
+      90 deg od rurki), ułatwiających wyjęcie wkładu.
+
+  - id: grip_notch_depth
+    name: "Głębokość wycięć na palce"
+    value: 2.0
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Głębokość wycięć, mniejsza niż insert_rim_height — gniazdo
+      stożkowe pozostaje nienaruszone.
+
+  - id: label_text_height
+    name: "Wysokość znaków oznaczenia"
+    value: 6.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Wysokość tekstu "<wariant> v<spec_version>" wytłoczonego na
+      wewnętrznym dnie zbiornika (identyfikowalność wydania).
+
+  - id: label_emboss_height
+    name: "Wysokość wytłoczenia oznaczenia"
+    value: 0.6
+    unit: mm
+    tolerance: 0.05
+    description: >
+      Wysokość wytłoczenia tekstu ponad wewnętrzne dno zbiornika; mniejsza
+      niż wick_column_floor_gap.
+
+  - id: min_soil_depth
+    name: "Minimalna głębokość ziemi"
+    value: 40.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Minimalna odległość od najwyższego punktu dna (grzbietu między
+      miseczkami) do górnej krawędzi wkładu. Wariant, który jej nie
+      spełnia, jest odrzucany.
+
+  - id: outer_diameter_min
+    name: "Minimalna średnica zewnętrzna wariantu"
+    value: 80.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Dolna granica outer_diameter dowolnego wariantu.
+
+  - id: outer_diameter_max
+    name: "Maksymalna średnica zewnętrzna wariantu"
+    value: 200.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Górna granica outer_diameter dowolnego wariantu (stół 220mm minus
+      margines na skirt/brim).
+
+  - id: height_min
+    name: "Minimalna wysokość wariantu"
+    value: 80.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Dolna granica height (wysokość po złożeniu) dowolnego wariantu.
+
+  - id: height_max
+    name: "Maksymalna wysokość wariantu"
+    value: 250.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Górna granica height (wysokość po złożeniu) dowolnego wariantu.
+
+  - id: printer_bed_size
+    name: "Rozmiar stołu drukarki"
+    value: 220.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Bok kwadratowego stołu drukarki. Średnica zewnętrzna wariantu musi
+      się na nim mieścić.
+
+  - id: decor_zone_depth
+    name: "Głębokość strefy dekoracyjnej"
+    value: 1.5
+    unit: mm
+    tolerance: 0
+    description: >
+      Promieniowa grubość strefy na zewnątrz ścianki funkcjonalnej
+      zbiornika, w której żyje wzór dekoracyjny. Ścianka funkcjonalna ma
+      zewnętrzny promień outer_diameter/2 - decor_zone_depth niezależnie od
+      wzoru, więc zmiana wzoru nie zmienia wnętrza zbiornika ani wkładu.
+      Głębokość reliefu każdego wzoru <= decor_zone_depth.
+
+  - id: outer_diameter_tolerance
+    name: "Tolerancja średnicy zewnętrznej"
+    value: 0.0
+    unit: mm
+    tolerance: 0.3
+    description: >
+      Tolerancja walidacji zmierzonej średnicy zewnętrznej zbiornika
+      względem outer_diameter wariantu (pole value nieużywane).
+
+  - id: height_tolerance
+    name: "Tolerancja wysokości"
+    value: 0.0
+    unit: mm
+    tolerance: 0.2
+    description: >
+      Tolerancja walidacji zmierzonej wysokości po złożeniu względem
+      height wariantu (pole value nieużywane).
+
+  - id: material_density
+    name: "Gęstość materiału (PETG)"
+    value: 1.27e-6
+    unit: kg/mm^3
+    tolerance: 0
+    description: >
+      Gęstość PETG (1.27 g/cm^3), używana wyłącznie do szacunkowej masy
+      (przy 100% wypełnieniu).
+
+default_variant: medium
+
+variants:
+  - id: medium
+    description: "Średnia doniczka, spiralne żeberka."
+    outer_diameter: 140.0
+    height: 130.0
+    texture:
+      type: spiral_ribs
+      depth: 1.2
+      count: 24
+      twist_deg: 60.0
+
+  - id: medium-waves
+    description: "Średnia doniczka, pionowe fale."
+    outer_diameter: 140.0
+    height: 130.0
+    texture:
+      type: waves
+      depth: 1.5
+      count: 18
+      twist_deg: 0.0
+
+  - id: medium-diamonds
+    description: "Średnia doniczka, romby (dwa przeciwne skręty żeberek)."
+    outer_diameter: 140.0
+    height: 130.0
+    texture:
+      type: diamonds
+      depth: 1.0
+      count: 16
+      twist_deg: 50.0

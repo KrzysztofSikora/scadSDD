@@ -1,0 +1,135 @@
+# Requirements ledger for self-watering-planter-001.
+#
+# One entry per requirement the USER stated or approved (never inferred).
+# Checked by `python tools/check_requirements.py planter` and maintained with
+# the skill .claude/skills/requirements-ledger. Before any change: compare
+# the new request with every `active` entry; if it contradicts one, add or
+# mark an `open-conflict` and ask the user — do not resolve it yourself.
+#
+# status: active | superseded | open-conflict
+# verified_by: "test:<file>::<function>" | "check:<validation check id>"
+
+model_id: "self-watering-planter-001"
+
+requirements:
+  - id: REQ-001
+    text: "Doniczka samonawadniająca do druku 3D (zbiornik na wodę + pojemnik na ziemię)."
+    source: "użytkownik, 2026-12-02 (start projektu)"
+    status: active
+    verified_by:
+      - "check:water_capacity_positive"
+      - "test:tests/planter/test_geometry.py::test_volumes_are_plausible"
+
+  - id: REQ-002
+    text: "Generyczny system: konstrukcja wspólna, wariant zmienia tylko rozmiar i wzór/fakturę."
+    source: "użytkownik, 2026-12-02 („system ten sam, zmieniać tylko rozmiar i fakturę”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_dimensions.py::test_functional_geometry_is_identical_for_every_pattern"
+
+  - id: REQ-003
+    text: "Tylko przekrój okrągły."
+    source: "użytkownik, 2026-12-02 (wybór w ankiecie)"
+    status: active
+    verified_by:
+      - "check:outer_diameter"
+
+  - id: REQ-004
+    text: "Otwór/rurka do dolewania wody bez wyjmowania wkładu."
+    source: "użytkownik, 2026-12-02 (wybór dodatków)"
+    status: active
+    verified_by:
+      - "check:fill_tube_unobstructed"
+      - "test:tests/planter/test_geometry.py::test_fill_tube_opens_into_the_reservoir"
+
+  - id: REQ-005
+    text: "Druk FDM bez (zbędnych) podpór; PETG, stół 220×220 mm."
+    source: "użytkownik, 2026-12-02 (zatwierdzone reguły systemu; potwierdzone w v3)"
+    status: active
+    verified_by:
+      - "check:reservoir_printable_without_supports"
+      - "check:insert_printable_without_supports"
+      - "check:fits_printer_bed"
+
+  - id: REQ-006
+    text: "Wersjonowanie modeli jako niezmienne archiwum plików (bez tagów git)."
+    source: "użytkownik, 2026-12-02 (wybór „tylko archiwum plików”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_exports.py::test_release_is_immutable"
+      - "test:tests/planter/test_exports.py::test_release_refuses_failed_validation"
+
+  - id: REQ-007
+    text: "Produkt premium — dopracowane detale (fazowania, wycięcia na palce, oznaczenie wydania)."
+    source: "użytkownik, 2026-12-02 („zadbaj o detale, to ma być produkt premium”)"
+    status: active
+    verified_by:
+      - "check:grip_notch_count"
+      - "test:tests/planter/test_geometry.py::test_label_is_embossed_on_reservoir_floor"
+
+  - id: REQ-008
+    text: "Dno nie może zabierać dużo miejsca w doniczce — możliwie duża pojemność na ziemię."
+    source: "użytkownik, 2026-12-02 (uwaga o lejku v1) i v3 („możliwie dużą pojemność na ziemię”)"
+    status: active
+    verified_by:
+      - "check:soil_depth"
+      - "test:tests/planter/test_dimensions.py::test_floor_is_much_lower_than_a_single_funnel"
+
+  - id: REQ-009
+    text: "Osobna płaska płyta dna z jednym knotem — trzy części (opcja A, v2.0.0)."
+    source: "użytkownik, 2026-12-02 („zrób A”)"
+    status: superseded
+    superseded_by: REQ-010
+
+  - id: REQ-010
+    text: "Dokładnie dwie drukowane części: zbiornik (zewnętrzna doniczka) i wyjmowany wkład."
+    source: "użytkownik, 2026-12-02 (polecenie v3)"
+    status: active
+    verified_by:
+      - "check:exactly_two_parts"
+      - "test:tests/planter/test_geometry.py::test_exactly_two_parts"
+
+  - id: REQ-011
+    text: "Dno i mechanizm pobierania wody zintegrowane z wkładem (płyta dna nie jest osobnym elementem)."
+    source: "użytkownik, 2026-12-02 (polecenie v3)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_geometry.py::test_floor_is_integrated_and_closed_except_columns_and_slots"
+
+  - id: REQ-012
+    text: "Geometria funkcjonalna oddzielona od dekoracyjnej; wzory (żebra, fale, romby) jako wymienne moduły bez wpływu na działanie i dopasowanie wkładu."
+    source: "użytkownik, 2026-12-02 (polecenie v3)"
+    status: active
+    verified_by:
+      - "check:pattern_confined_to_decor_zone"
+      - "test:tests/planter/test_patterns.py::test_patterns_never_change_the_functional_interior"
+
+  - id: REQ-013
+    text: "Zachować dotychczasowe wymiary i tolerancje (Ø140×130 medium, luzy, gniazdo, rurka)."
+    source: "użytkownik, 2026-12-02 (polecenie v3)"
+    status: active
+    verified_by:
+      - "check:assembled_height"
+      - "check:fit_clearance"
+      - "test:tests/planter/test_dimensions.py::test_medium_functional_dimensions_match_spec"
+
+  - id: REQ-014
+    text: "Rendery obu elementów osobno, widok złożenia i przekrój pokazujący mechanizm samonawadniania."
+    source: "użytkownik, 2026-12-02 (polecenie v3)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_exports.py::test_render_scene_and_section_diagram"
+
+  - id: REQ-015
+    text: "Jeden knot (jedna kolumna knotowa), jak w opcji A."
+    source: "użytkownik, 2026-12-02 („miał być jeden knot a jest ich wiele, to miało być A”)"
+    status: open-conflict
+    conflicts_with: [REQ-005, REQ-010, REQ-011]
+    question: >
+      Jeden knot + płaskie dno zintegrowane z wkładem + dwie części + druk bez
+      podpór wzajemnie się wykluczają (płaskie dno wokół jednej kolumny to
+      poziomy nawis ~48 mm). Do wyboru: (a) jeden knot + zamknięte nóżki
+      podporowe pod miseczkami (nie knotują), 2 części, bez podpór;
+      (b) jeden knot + płaskie dno drukowane z podporami; (c) powrót do A,
+      3 części; (d) jeden knot + lejek 45° (v1). Obecny model v3.0.0 ma 19
+      knotów — niezgodnie z tym wymaganiem.

@@ -1,5 +1,8 @@
-.PHONY: setup build validate test lint typecheck render view all clean \
-	rifle-build rifle-validate rifle-render rifle-all rifle-clean rifle-view
+.PHONY: setup build validate test lint typecheck render view all clean release releases process-check \
+	rifle-build rifle-validate rifle-render rifle-all rifle-clean rifle-view \
+	rifle-release rifle-releases \
+	planter-variants planter-build planter-validate planter-render planter-all \
+	planter-clean planter-view planter-release planter-releases
 
 VENV_PYTHON := .venv/bin/python
 VENV_PYTEST := .venv/bin/pytest
@@ -36,6 +39,21 @@ all:
 clean:
 	bash scripts/clean.sh
 
+# Process checks (see .claude/commands/change-request.md): YAML mirrors in
+# sync + requirements ledgers verified. Exit != 0 = stop and ask the user.
+process-check:
+	$(VENV_PYTHON) tools/spec_sync.py bracket --check
+	$(VENV_PYTHON) tools/spec_sync.py rifle-mount --check
+	$(VENV_PYTHON) tools/spec_sync.py planter --check
+	$(VENV_PYTHON) tools/check_requirements.py planter
+
+# Frozen, versioned archive: output/releases/v<spec_version>/ (see src/cad_project/releases.py)
+release:
+	$(VENV_PYTHON) -m cad_project.cli release
+
+releases:
+	$(VENV_PYTHON) -m cad_project.cli releases
+
 # --- Magnetic rifle barrel mount (independent second model) -----------------
 
 rifle-build:
@@ -55,3 +73,41 @@ rifle-clean:
 
 rifle-view:
 	bash scripts/view.sh output/rifle-mount/step/base.step output/rifle-mount/step/arm.step
+
+rifle-release:
+	$(VENV_PYTHON) -m cad_project.rifle_mount.cli release
+
+rifle-releases:
+	$(VENV_PYTHON) -m cad_project.rifle_mount.cli releases
+
+# --- Self-watering planter (generic system, one build per variant) ----------
+# Usage: make planter-all VARIANT=medium   (variants: make planter-variants)
+
+VARIANT ?= medium
+
+planter-variants:
+	$(VENV_PYTHON) -m cad_project.planter.cli variants
+
+planter-build:
+	$(VENV_PYTHON) -m cad_project.planter.cli build --variant $(VARIANT)
+
+planter-validate:
+	$(VENV_PYTHON) -m cad_project.planter.cli validate --variant $(VARIANT)
+
+planter-render:
+	$(VENV_PYTHON) -m cad_project.planter.cli render --variant $(VARIANT)
+
+planter-all:
+	$(VENV_PYTHON) -m cad_project.planter.cli all --variant $(VARIANT)
+
+planter-clean:
+	$(VENV_PYTHON) -m cad_project.planter.cli clean --variant $(VARIANT)
+
+planter-view:
+	bash scripts/view.sh output/planter/$(VARIANT)/step/reservoir.step output/planter/$(VARIANT)/step/insert.step
+
+planter-release:
+	$(VENV_PYTHON) -m cad_project.planter.cli release --variant $(VARIANT)
+
+planter-releases:
+	$(VENV_PYTHON) -m cad_project.planter.cli releases

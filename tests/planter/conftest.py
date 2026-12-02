@@ -1,0 +1,12 @@
+"""Shared fixtures for planter tests: one session-scoped build of the default variant."""
+
+from __future__ import annotations
+
+import pytest
+
+from cad_project.planter.model import build_model
+
+
+@pytest.fixture(scope="session")
+def built_result():
+    return build_model()
