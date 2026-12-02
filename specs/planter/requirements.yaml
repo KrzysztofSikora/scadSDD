@@ -73,7 +73,7 @@ requirements:
     status: active
     verified_by:
       - "check:soil_depth"
-      - "test:tests/planter/test_dimensions.py::test_floor_is_much_lower_than_a_single_funnel"
+      - "test:tests/planter/test_dimensions.py::test_floor_is_much_lower_than_a_plain_45_degree_funnel"
 
   - id: REQ-009
     text: "Osobna płaska płyta dna z jednym knotem — trzy części (opcja A, v2.0.0)."
@@ -94,7 +94,7 @@ requirements:
     source: "użytkownik, 2026-12-02 (polecenie v3)"
     status: active
     verified_by:
-      - "test:tests/planter/test_geometry.py::test_floor_is_integrated_and_closed_except_columns_and_slots"
+      - "test:tests/planter/test_geometry.py::test_floor_is_integrated_into_the_insert"
 
   - id: REQ-012
     text: "Geometria funkcjonalna oddzielona od dekoracyjnej; wzory (żebra, fale, romby) jako wymienne moduły bez wpływu na działanie i dopasowanie wkładu."
@@ -122,14 +122,45 @@ requirements:
 
   - id: REQ-015
     text: "Jeden knot (jedna kolumna knotowa), jak w opcji A."
-    source: "użytkownik, 2026-12-02 („miał być jeden knot a jest ich wiele, to miało być A”)"
-    status: open-conflict
-    conflicts_with: [REQ-005, REQ-010, REQ-011]
-    question: >
-      Jeden knot + płaskie dno zintegrowane z wkładem + dwie części + druk bez
-      podpór wzajemnie się wykluczają (płaskie dno wokół jednej kolumny to
-      poziomy nawis ~48 mm). Do wyboru: (a) jeden knot + zamknięte nóżki
-      podporowe pod miseczkami (nie knotują), 2 części, bez podpór;
-      (b) jeden knot + płaskie dno drukowane z podporami; (c) powrót do A,
-      3 części; (d) jeden knot + lejek 45° (v1). Obecny model v3.0.0 ma 19
-      knotów — niezgodnie z tym wymaganiem.
+    source: "użytkownik, 2026-12-02 („miał być jeden knot a jest ich wiele, to miało być A”); konflikt rozwiązany wyborem lejka plisowanego (REQ-016)"
+    status: active
+    verified_by:
+      - "check:wick_column_count"
+      - "test:tests/planter/test_geometry.py::test_single_wick_column"
+
+  - id: REQ-016
+    text: "Jeden lejek o delikatnym kącie, który nie marnuje dużo przestrzeni — lejek plisowany (opcja A)."
+    source: "użytkownik, 2026-12-02 („zrób lejek ale nie marnuj dużo przestrzeni … delikatny kąt”; „A, zrób lejek plisowany”)"
+    status: active
+    verified_by:
+      - "check:funnel_radial_slope"
+      - "test:tests/planter/test_geometry.py::test_pleated_funnel_is_gentle_and_printable"
+
+  - id: REQ-017
+    text: "Zakres średnic wariantów 80–200 mm (i wysokości 80–250 mm); knot skaluje się z doniczką: Ø = min(Ø_max, D − 44)."
+    source: "użytkownik, 2026-12-02 (zakres z reguł v1; rozstrzygnięcie konfliktu: „Knot skaluje się”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_dimensions.py::test_wick_column_scales_down_for_small_pots"
+
+  - id: REQ-018
+    text: "Podłoga (lejek) gładka od strony ziemi; fałdy tylko od spodu jako żebrowanie do druku."
+    source: "użytkownik, 2026-12-02 („podłoga … jest pokarbowana, zrób gładką”; wybór „Gładka od góry”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_geometry.py::test_soil_side_of_the_funnel_is_smooth"
+
+  - id: REQ-019
+    text: "Krótszy knot: kolumna knotowa 10 mm (więcej ziemi, mniej wody)."
+    source: "użytkownik, 2026-12-02 („skróć … ten knot”; wybór „10 mm”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_geometry.py::test_wick_column_height"
+
+  - id: REQ-020
+    text: "Ziemia nie może wypadać z knota do zbiornika — kolumna knotowa zamknięta od dołu dnem z wąskimi szczelinami (~1.2 mm); szczeliny w lejku i ściankach kolumny zostają 2 mm."
+    source: "użytkownik, 2026-12-02 („czy ten knot jest zatkany? nie powinna ziemia wpaść do osłonki”; wybory: „Dno z wąskimi szczelinami”, „Zostawić 2 mm”)"
+    status: active
+    verified_by:
+      - "check:wick_column_bottom_closed"
+      - "test:tests/planter/test_geometry.py::test_wick_column_bottom_retains_soil"

@@ -11,6 +11,12 @@ from tools import check_requirements, scaffold_model, spec_bump, spec_sync
 from tools._models import REPO_ROOT
 
 
+def _version(root: Path) -> tuple[int, int, int]:
+    doc = yaml.safe_load((root / "specs/planter/parameters.yaml").read_text(encoding="utf-8"))
+    major, minor, patch = (int(x) for x in doc["project"]["spec_version"].split("."))
+    return major, minor, patch
+
+
 def _copy_planter_specs(tmp: Path) -> Path:
     dst = tmp / "specs" / "planter"
     shutil.copytree(REPO_ROOT / "specs" / "planter", dst)
@@ -26,8 +32,9 @@ def test_real_specs_are_in_sync():
 def test_spec_sync_detects_and_repairs_drift(tmp_path: Path):
     root = _copy_planter_specs(tmp_path)
     params = root / "specs" / "planter" / "parameters.yaml"
+    old = ".".join(map(str, _version(root)))
     params.write_text(params.read_text(encoding="utf-8").replace(
-        'spec_version: "3.0.0"', 'spec_version: "3.0.1"'), encoding="utf-8")
+        f'spec_version: "{old}"', f'spec_version: "{old}9"'), encoding="utf-8")
     assert spec_sync.main(["planter", "--check"], root=root) == 1
     assert spec_sync.main(["planter", "--write"], root=root) == 0
     assert spec_sync.main(["planter", "--check"], root=root) == 0
@@ -41,23 +48,25 @@ def test_bump_levels():
 
 def test_spec_bump_updates_version_mirror_and_decisions(tmp_path: Path):
     root = _copy_planter_specs(tmp_path)
+    major, minor, _ = _version(root)
+    new = f"{major}.{minor + 1}.0"
     rc = spec_bump.main(["planter", "minor", "--reason", "nowy wariant", "--req", "REQ-002"],
                         root=root, today=dt.date(2026, 12, 2))
     assert rc == 0
     doc = yaml.safe_load((root / "specs/planter/parameters.yaml").read_text(encoding="utf-8"))
-    assert doc["project"]["spec_version"] == "3.1.0"
+    assert doc["project"]["spec_version"] == new
     assert spec_sync.main(["planter", "--check"], root=root) == 0
     spec = (root / "specs/planter/spec.md").read_text(encoding="utf-8")
-    assert "`3.1.0`" in spec
+    assert f"`{new}`" in spec
     decisions = (root / "specs/planter/decisions.md").read_text(encoding="utf-8")
-    assert "## 2026-12-02 — v3.1.0 — nowy wariant" in decisions
+    assert f"## 2026-12-02 — v{new} — nowy wariant" in decisions
     assert "REQ-002" in decisions
 
 
 def test_spec_bump_requires_a_requirement_and_refuses_released_version(tmp_path: Path):
     root = _copy_planter_specs(tmp_path)
     assert spec_bump.main(["planter", "major", "--reason", "x"], root=root) == 1
-    (root / "output/planter/releases/v4.0.0").mkdir(parents=True)
+    (root / f"output/planter/releases/v{_version(root)[0] + 1}.0.0").mkdir(parents=True)
     assert spec_bump.main(["planter", "major", "--reason", "x", "--req", "REQ-1"], root=root) == 1
 
 

@@ -11,9 +11,16 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Self-Watering Planter             |
 | Identyfikator modelu  | `self-watering-planter-001`       |
-| Wersja specyfikacji   | `3.0.0`                           |
+| Wersja specyfikacji   | `4.0.0`                           |
 | Jednostki             | milimetry (mm)                    |
 | Materiał / proces     | PETG, FDM, dysza 0.4 mm, stół 220×220 mm, bez podpór |
+
+**v4.0.0** (wybory użytkownika): **jeden knot** (kolumna 10 mm wysoka,
+Ø skalowana z doniczką, maks. 50 mm) pod lejkiem o delikatnym kącie —
+**gładkim od strony ziemi** (stożek ~15°), z fałdami 45° tylko od spodu,
+więc drukuje się bez podpór i traci tylko kilka mm wysokości (v3 miała 19
+knotów). Patrz `decisions.md` („v4.0.0”) i `requirements.yaml`
+(REQ-015 – REQ-019).
 
 **v3.0.0** (polecenie użytkownika): doniczka składa się z **dokładnie
 dwóch** drukowanych części. Osobna płyta dna z v2 została usunięta; dno
@@ -43,13 +50,16 @@ Doniczka składa się z **dwóch części**:
    oznaczenie `<wariant> v<wersja>`) ∪ *warstwa dekoracyjna* (gładkie pasy
    + relief wzoru, wyłącznie w strefie dekoracyjnej na zewnątrz ścianki
    funkcjonalnej) − fazowania krawędzi.
-2. **Wkład** (wyjmowany, na ziemię i roślinę) z **zintegrowanym dnem**:
-   płytkie miseczki 45° nad kolumnami knotowymi Ø14 (ziemia w kolumnach
-   stoi w wodzie i podciąga ją kapilarnie), szczeliny napowietrzające w
-   miseczkach, rombowe szczeliny w kolumnach, wbudowana rurka do
-   dolewania (fazowany wlot), dwa wycięcia na palce w kołnierzu.
+2. **Wkład** (wyjmowany, na ziemię i roślinę) ze **zintegrowanym lejkiem**:
+   od strony ziemi gładki stożek o delikatnym spadku do **jednej**
+   centralnej kolumny knotowej (Ø50 dla `medium`, zamkniętej od dołu dnem
+   z wąskimi szczelinami 1.2 mm; ziemia w kolumnie stoi w wodzie i podciąga
+   ją kapilarnie, ale nie wypada do zbiornika), od spodu fałdy 45° do druku bez
+   podpór, otwory poprzeczne w dolinach fałd, rombowe szczeliny w
+   kolumnie, wbudowana rurka do dolewania (fazowany wlot), dwa wycięcia na
+   palce w kołnierzu.
 
-Wkład wisi na gnieździe zbiornika; kolumny kończą się 2 mm nad jego dnem.
+Wkład wisi na gnieździe zbiornika; kolumna kończy się 2 mm nad jego dnem.
 Kształt przekroju: wyłącznie okrągły.
 
 ## Parametry
@@ -65,13 +75,15 @@ Maszynowym źródłem prawdy jest [`specs/planter/parameters.yaml`](parameters.y
 | Luz promieniowy wkład/zbiornik | `fit_clearance` | 0.5 | mm | ±0.05 |
 | Kołnierz wkładu ponad zbiornikiem | `insert_rim_height` | 3.0 | mm | ±0.2 |
 | Maks. kąt nawisu (od pionu) | `max_overhang_angle_deg` | 45 | ° | 0 |
-| Średnica kolumn knotowych | `wick_column_diameter` | 14.0 | mm | ±0.1 |
-| Docelowy rozstaw kolumn | `wick_column_pitch` | 25.0 | mm | 0 |
-| Odstęp kolumn od ścianki (i rurki) | `wick_column_wall_margin` | 1.0 | mm | 0 |
-| Prześwit kolumn nad dnem | `wick_column_floor_gap` | 2.0 | mm | ±0.2 |
-| Wysokość kolumn (do miseczek) | `wick_column_height` | 20.0 | mm | ±0.2 |
-| Szczeliny kolumn (romb): szer. × wys. × liczba/kolumnę | `wick_slot_width` / `wick_slot_height` / `wick_slot_count` | 2.0 × 10.0 × 4 | mm / szt. | ±0.1 / ±0.2 / 0 |
-| Szczeliny miseczek: szer. × dł. × odsunięcie × liczba/miseczkę | `floor_slot_width` / `floor_slot_length` / `floor_slot_inner_offset` / `floor_slot_count_per_cup` | 2.0 × 5.0 × 1.5 × 6 | mm / szt. | ±0.1 / ±0.2 / ±0.2 / 0 |
+| Średnica kolumny knotowej (jedna): maks. / min. | `wick_column_diameter_max` / `wick_column_diameter_min` | 50.0 / 25.0 | mm | ±0.1 / 0 |
+| Odstęp kolumny od rurki | `wick_column_wall_margin` | 1.0 | mm | 0 |
+| Spadek dolin fałd (spód lejka) | `funnel_radial_slope_deg` | 10.0 | ° | ±0.5 |
+| Liczba fałd (spód lejka) | `funnel_pleat_count` | 32 | szt. | 0 |
+| Prześwit kolumny nad dnem | `wick_column_floor_gap` | 2.0 | mm | ±0.2 |
+| Wysokość kolumny (do dolin lejka) | `wick_column_height` | 10.0 | mm | ±0.2 |
+| Dno kolumny: grubość × szczeliny (szer., rozstaw) | `wick_bottom_thickness` / `wick_bottom_slot_width` / `wick_bottom_slot_pitch` | 1.2 × 1.2 co 4.0 | mm | ±0.1 / ±0.1 / 0 |
+| Szczeliny kolumny (romb): szer. × wys. × liczba | `wick_slot_width` / `wick_slot_height` / `wick_slot_count` | 2.0 × 6.0 × 8 | mm / szt. | ±0.1 / ±0.2 / 0 |
+| Otwory poprzeczne lejka: szer. × dł. × odsunięcie, co n-ta dolina | `floor_slot_width` / `floor_slot_length` / `floor_slot_inner_offset` / `floor_slot_valley_step` | 2.0 × 15.0 × 3.0, n = 2 | mm / szt. | ±0.1 / ±0.2 / ±0.2 / 0 |
 | Średnica wewnętrzna rurki do dolewania | `fill_tube_inner_diameter` | 12.0 | mm | ±0.2 |
 | Odsunięcie otworu rurki od ścianki | `fill_tube_wall_margin` | 1.0 | mm | ±0.1 |
 | Fazowanie wlotu rurki | `fill_tube_mouth_chamfer` | 1.2 | mm | ±0.1 |
@@ -101,6 +113,9 @@ Maszynowym źródłem prawdy jest [`specs/planter/parameters.yaml`](parameters.y
 | `medium-waves` | 140.0 mm | 130.0 mm | `waves`: głębokość 1.5 mm, 18 fal, bez skrętu |
 | `medium-diamonds` | 140.0 mm | 130.0 mm | `diamonds`: głębokość 1.0 mm, 16 + 16 żeberek, skręt ±50° |
 
+Cały zakres średnic 80–200 mm działa: kolumna knotowa skaluje się z
+doniczką, `Ø = min(50, D − 44)` (np. Ø36 dla D = 80 mm) — REQ-017.
+
 Trzy warianty `medium*` mają identyczną geometrię funkcjonalną — wkład
 każdego pasuje do zbiornika każdego (sprawdza to test). Nowy wariant =
 nowy wpis w `variants`; nowy wzór = nowy moduł w `patterns.py`.
@@ -114,7 +129,7 @@ Blok poniżej musi być identyczny z `parameters.yaml` (sprawdza to
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "3.0.0"
+  spec_version: "4.0.0"
   units: "mm"
 
 parameters:
@@ -164,25 +179,25 @@ parameters:
       drukowalny bez podpór (FDM), w orientacji druku każdej części.
       Gniazdo kołnierza, fazowania i skręt faktury muszą go spełniać.
 
-  - id: wick_column_diameter
-    name: "Średnica zewnętrzna kolumn knotowych"
-    value: 14.0
+  - id: wick_column_diameter_max
+    name: "Maksymalna średnica kolumny knotowej"
+    value: 50.0
     unit: mm
     tolerance: 0.1
     description: >
-      Zewnętrzna średnica każdej z kolumn knotowych pod dnem wkładu
-      (ścianka wall_thickness, wnętrze Ø10 mm wypełnione ziemią).
+      Górna granica zewnętrznej średnicy jedynej, centralnej kolumny
+      knotowej. Faktyczna średnica = min(ta wartość, największa średnica,
+      przy której rurka do dolewania mieści się obok kolumny z odstępem
+      wick_column_wall_margin) — dla D=140 mm to 50 mm, dla D=80 mm 36 mm.
 
-  - id: wick_column_pitch
-    name: "Docelowy rozstaw kolumn knotowych"
+  - id: wick_column_diameter_min
+    name: "Minimalna średnica kolumny knotowej"
     value: 25.0
     unit: mm
     tolerance: 0
     description: >
-      Docelowa odległość między sąsiednimi kolumnami. Kolumny leżą na
-      środku i na koncentrycznych pierścieniach (skrajny pierścień przy
-      ściance); liczba kolumn na pierścieniu = round(obwód / rozstaw),
-      zmniejszana, aż kolumny ominą rurkę do dolewania.
+      Dolna granica średnicy kolumny knotowej; wariant, w którym kolumna
+      musiałaby być węższa, jest odrzucany.
 
   - id: wick_column_wall_margin
     name: "Odstęp kolumn od ścianki wkładu"
@@ -190,8 +205,7 @@ parameters:
     unit: mm
     tolerance: 0
     description: >
-      Odległość zewnętrznej powierzchni skrajnych kolumn od wewnętrznej
-      powierzchni ścianki wkładu.
+      Minimalny odstęp między kolumną knotową a rurką do dolewania.
 
   - id: wick_column_floor_gap
     name: "Prześwit kolumny nad dnem zbiornika"
@@ -204,13 +218,42 @@ parameters:
 
   - id: wick_column_height
     name: "Wysokość pionowej części kolumny knotowej"
-    value: 20.0
+    value: 10.0
     unit: mm
     tolerance: 0.2
     description: >
-      Wysokość pionowej części kolumn knotowych, od ich dolnej krawędzi do
-      początku miseczek dna. Nominalny poziom wody = góra kolumn
+      Wysokość kolumny knotowej od jej dolnej krawędzi do dolin lejka (od
+      spodu) przy kolumnie. Nominalny poziom wody = góra kolumny
       (wick_column_floor_gap + wick_column_height nad dnem zbiornika).
+      Skrócona z 20 do 10 mm na polecenie użytkownika (REQ-019).
+
+  - id: wick_bottom_thickness
+    name: "Grubość dna kolumny knotowej"
+    value: 1.2
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Grubość dna zamykającego kolumnę knotową od dołu (6 warstw po
+      0.2 mm). Dno leży przy druku na stole — bez podpór — i zatrzymuje
+      ziemię w kolumnie (REQ-020).
+
+  - id: wick_bottom_slot_width
+    name: "Szerokość szczelin w dnie kolumny"
+    value: 1.2
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Szerokość równoległych szczelin w dnie kolumny knotowej (3 ścieżki
+      dyszy 0.4 mm): woda wpływa od dołu, ziemia nie wypada do zbiornika.
+
+  - id: wick_bottom_slot_pitch
+    name: "Rozstaw szczelin w dnie kolumny"
+    value: 4.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Odległość między osiami sąsiednich szczelin w dnie kolumny (żeberka
+      między szczelinami = rozstaw − szerokość).
 
   - id: wick_slot_width
     name: "Szerokość szczelin kolumny knotowej"
@@ -224,7 +267,7 @@ parameters:
 
   - id: wick_slot_height
     name: "Wysokość szczelin kolumny knotowej"
-    value: 10.0
+    value: 6.0
     unit: mm
     tolerance: 0.2
     description: >
@@ -232,7 +275,7 @@ parameters:
 
   - id: wick_slot_count
     name: "Liczba szczelin kolumny knotowej"
-    value: 4
+    value: 8
     unit: szt.
     tolerance: 0
     description: >
@@ -246,8 +289,7 @@ parameters:
     tolerance: 0.2
     description: >
       Wewnętrzna średnica pionowej rurki do dolewania wody, wbudowanej w
-      ściankę wkładu (od górnej krawędzi do dna, przez miseczki do
-      zbiornika).
+      ściankę wkładu (od górnej krawędzi przez lejek do zbiornika).
       Ścianka rurki = wall_thickness.
 
   - id: fill_tube_wall_margin
@@ -269,42 +311,61 @@ parameters:
       Fazowanie 45 deg górnej krawędzi otworu rurki — ułatwia celowanie
       strumieniem wody.
 
+  - id: funnel_radial_slope_deg
+    name: "Spadek lejka do środka"
+    value: 10.0
+    unit: deg
+    tolerance: 0.5
+    description: >
+      Kąt (od poziomu), pod jakim doliny fałd na SPODZIE lejka opadają ku
+      kolumnie knotowej. Powierzchnia od strony ziemi jest gładkim stożkiem
+      o spadku atan(tan(ten kąt) + k), równoległym do grzbietów fałd.
+
+  - id: funnel_pleat_count
+    name: "Liczba fałd lejka"
+    value: 32
+    unit: szt.
+    tolerance: 0
+    description: >
+      Liczba promieniowych fałd na spodzie lejka (żebrowanie do druku bez
+      podpór; od strony ziemi lejek jest gładki). Amplituda fałdy rośnie
+      liniowo z promieniem i jest dobierana tak, by każda płaska ścianka
+      była nachylona dokładnie max_overhang_angle_deg od pionu.
+
+  - id: floor_slot_valley_step
+    name: "Co która dolina ma otwór"
+    value: 2
+    unit: szt.
+    tolerance: 0
+    description: >
+      Otwór poprzeczny jest w co n-tej dolinie (n = ta wartość); otwory
+      kolidujące z rurką do dolewania są pomijane.
+
   - id: floor_slot_width
-    name: "Szerokość szczelin w miseczkach dna"
+    name: "Szerokość otworów poprzecznych w lejku"
     value: 2.0
     unit: mm
     tolerance: 0.1
     description: >
-      Szerokość promieniowych szczelin w ściankach miseczek dna (woda i
-      powietrze przechodzą, ziemia nie wysypuje się).
+      Szerokość promieniowych otworów (szczelin) wyciętych wzdłuż dolin
+      fałd lejka — woda i powietrze przechodzą, ziemia nie wysypuje się.
 
   - id: floor_slot_length
-    name: "Długość szczelin w miseczkach dna"
-    value: 5.0
+    name: "Długość otworów poprzecznych w lejku"
+    value: 15.0
     unit: mm
     tolerance: 0.2
     description: >
-      Promieniowa długość (w rzucie z góry) szczelin w miseczce, liczona
-      od jej kolumny.
+      Promieniowa długość (w rzucie z góry) otworu w dolinie fałdy.
 
   - id: floor_slot_inner_offset
-    name: "Odsunięcie szczelin miseczki od kolumny"
-    value: 1.5
+    name: "Odsunięcie otworów lejka od kolumny"
+    value: 3.0
     unit: mm
     tolerance: 0.2
     description: >
-      Odległość wewnętrznego końca szczeliny od zewnętrznej powierzchni
-      kolumny, nad którą leży miseczka.
-
-  - id: floor_slot_count_per_cup
-    name: "Liczba szczelin na miseczkę"
-    value: 6
-    unit: szt.
-    tolerance: 0
-    description: >
-      Docelowa liczba promieniowych szczelin w każdej miseczce. Szczeliny,
-      które wyszłyby poza obszar własnej miseczki, w ściankę wkładu lub w
-      rurkę do dolewania, są pomijane.
+      Odległość wewnętrznego końca otworu od zewnętrznej powierzchni
+      kolumny knotowej.
 
   - id: edge_chamfer
     name: "Fazowanie krawędzi widocznych"
@@ -367,9 +428,9 @@ parameters:
     unit: mm
     tolerance: 0
     description: >
-      Minimalna odległość od najwyższego punktu dna (grzbietu między
-      miseczkami) do górnej krawędzi wkładu. Wariant, który jej nie
-      spełnia, jest odrzucany.
+      Minimalna odległość od najwyższego punktu lejka (grzbiet fałdy przy
+      ściance) do górnej krawędzi wkładu. Wariant, który jej nie spełnia,
+      jest odrzucany.
 
   - id: outer_diameter_min
     name: "Minimalna średnica zewnętrzna wariantu"
@@ -502,22 +563,24 @@ głębokość wzoru, `z` = decor_zone_depth.
 3. Rurka do dolewania: promień zewn. `fill_tube_inner_diameter/2 + w`, oś
    na promieniu `R_ins_in − fill_tube_wall_margin −
    fill_tube_inner_diameter/2` (kąt 0°).
-4. **Układ kolumn** (`wick_column_layout`): kolumna na osi (jeśli nie
-   koliduje z rurką) + `K = round(r_lim / pitch)` koncentrycznych
-   pierścieni, `r_lim = R_ins_in − R_col − wick_column_wall_margin`;
-   pierścień k na promieniu `r_lim·k/K`, liczba kolumn
-   `round(2π·r_k / pitch)`, przesunięta o pół podziałki, zmniejszana, aż
-   kolumny ominą rurkę (odstęp `R_col + rurka + margin`).
+4. **Kolumna knotowa**: jedna, na osi, `R_col = min(wick_column_diameter_max/2,
+   rurka_oś − rurka_promień − wick_column_wall_margin)` (czyli
+   `Ø = min(50, D − 44)` mm); odrzucenie, gdy `2·R_col <
+   wick_column_diameter_min`.
 5. `Z_cb = floor_thickness + wick_column_floor_gap`,
-   `Z_cup = Z_cb + wick_column_height` (dno miseczek = nominalny poziom
-   wody).
-6. **Dno miseczkowe**: dolna powierzchnia = dolna obwiednia stożków 45°
-   startujących z promienia `R_col` nad każdą kolumną na `Z_cup`; górna
-   (od strony ziemi) = to samo dla stożków z promienia `R_col − w`,
-   podniesionych o `w·(√2 − 1)` (grubość normalna `w`). Maksymalne
-   wzniesienie liczone próbkowaniem odległości do najbliższej kolumny
-   (siatka 0.5 mm): `floor_outer_rise`, `floor_inner_rise`;
-   `Z_floor_top = Z_cup + floor_inner_rise`,
+   `Z_cup = Z_cb + wick_column_height` (dolina lejka przy kolumnie =
+   nominalny poziom wody).
+6. **Lejek plisowany**: `N = funnel_pleat_count` fałd; dolina pod kątem
+   `2πj/N` opada ku osi ze spadkiem `s = tan(funnel_radial_slope_deg)`:
+   `z_v(r) = Z_cup + s·(r − R_col)`; grzbiet (kąt `2πj/N + π/N`) jest
+   wyżej o `k·r`. Ścianki są płaskimi trójkątami przez wspólny wierzchołek
+   na osi; `k` = najmniejszy współczynnik, przy którym ścianka ma
+   nachylenie `90° − max_overhang_angle_deg` (bisekcja). To jest **spód**
+   lejka. **Od strony ziemi** lejek jest gładkim stożkiem równoległym do
+   grzbietów: spadek `m = s + k`, `t_v = w / cos(atan m)` nad grzbietami,
+   `Z_top(R_col) = Z_cup + k·R_col + t_v`.
+   `floor_outer_rise = s·(R_ins − R_col) + k·R_ins`,
+   `Z_floor_top = Z_top(R_col) + m·(R_ins_in − R_col)`,
    `soil_depth = H − Z_floor_top`.
 
 ### Zbiornik
@@ -535,33 +598,32 @@ głębokość wzoru, `z` = decor_zone_depth.
 ### Wkład
 
 1. Bryła zewnętrzna: obwiednia (ścianka `R_ins` od `Z_cup` do `Z_seat`,
-   stożek 45° do `R_seat` na `H_res`, kołnierz `R_seat` do `H`) przycięta
-   od dołu dnem miseczkowym, + kolumny `R_col` od `Z_cb`.
-2. Wnętrze: tuleja `R_ins_in` (fazowanie `c` górnej krawędzi) nad górną
-   powierzchnią dna miseczkowego + otwory kolumn `R_col − w` otwarte od
-   dołu.
-3. Rurka do dolewania przycięta bryłą zewnętrzną (opiera się na dnie),
+   stożek 45° do `R_seat` na `H_res`, kołnierz `R_seat` do `H`) minus
+   przestrzeń pod plisowaną dolną powierzchnią lejka (32 wypukłe sektory),
+   + kolumna `R_col` od `Z_cb`, przycięta gładkim stożkiem od strony ziemi.
+2. Wnętrze: tuleja `R_ins_in` (fazowanie `c` górnej krawędzi) nad gładkim
+   stożkiem od strony ziemi + otwór kolumny `R_col − w` od dna kolumny w górę.
+3. Rurka do dolewania przycięta bryłą zewnętrzną (opiera się na lejku),
    otwór na całej wysokości do zbiornika, wlot fazowany 45°.
-4. `wick_slot_count` rombowych szczelin w każdej kolumnie (środek na
+4. `wick_slot_count` rombowych szczelin w kolumnie (środek na
    `Z_cb + wick_column_height/2`).
-5. Szczeliny miseczek: `floor_slot_count_per_cup` promieniowych,
-   pionowych szczelin na miseczkę (od `R_col + floor_slot_inner_offset`,
-   długość `floor_slot_length`); pomijane, jeśli wyszłyby z obszaru
-   własnej miseczki, w ściankę albo w rurkę.
+5. Otwory poprzeczne: pionowe, promieniowe szczeliny wzdłuż co
+   `floor_slot_valley_step`-tej doliny, od `R_col + floor_slot_inner_offset`,
+   długość `floor_slot_length`; pomijane przy rurce.
 6. Dwa łukowe wycięcia na palce w kołnierzu (90° i 270°).
 
 ### Orientacja druku i eksport
 
-* Zbiornik drukuje się na dnie; wkład — pionowo, stojąc na dolnych
-  krawędziach kolumn knotowych (miseczki 45° rosną z kolumn).
+* Zbiornik drukuje się na dnie; wkład — pionowo, stojąc na pierścieniu
+  kolumny knotowej (lejek rośnie z kolumny; od spodu ścianki fałd 45°).
 * STEP: obie części w pozycji złożonej (otwarte razem = złożenie). STL:
   każda część w orientacji druku, leżąca na Z=0.
 
 ### Woda i ziemia
 
 Nominalny poziom wody = `Z_cup`. Pojemność wody = wnętrze zbiornika od dna
-do `Z_cup` minus kolumny (ścianki + ziemia) i oznaczenie. Objętość ziemi
-= wnętrze wkładu nad dnem miseczkowym (z otworami kolumn) minus rurka.
+do `Z_cup` minus kolumna (ścianka + ziemia) i oznaczenie. Objętość ziemi
+= wnętrze wkładu nad lejkiem (z otworem kolumny) minus rurka.
 Obie liczby są **mierzone na zbudowanej geometrii**.
 
 ## Reguły
@@ -572,8 +634,11 @@ Obie liczby są **mierzone na zbudowanej geometrii**.
    `count ≥ 3`, głębokość żeberka < jego promień, `diamonds` wymaga
    skrętu), kąt helisy na `D/2` liczony na wysokości reliefu
    `≤ max_overhang_angle_deg`.
-4. Co najmniej jedna kolumna; kolumny w ściance wkładu i z dala od rurki.
-5. `soil_depth ≥ min_soil_depth`; dno miseczkowe poniżej `Z_seat`.
+4. Dokładnie jedna kolumna knotowa, mieści się we wkładzie i omija rurkę;
+   `0 < funnel_radial_slope_deg < max_overhang_angle_deg`,
+   `funnel_pleat_count ≥ 6`; spadek lejka zmierzony na bryle
+   `= funnel_radial_slope_deg ± 0.5°`.
+5. `soil_depth ≥ min_soil_depth`; lejek poniżej `Z_seat`.
 6. `wick_slot_height < wick_column_height`; `label_emboss_height <
    wick_column_floor_gap`; `grip_notch_depth < insert_rim_height`;
    oznaczenie mieści się na dnie.
@@ -595,9 +660,10 @@ Obie liczby są **mierzone na zbudowanej geometrii**.
 | Wysokość zbiornika | 127.0 mm |
 | Średnica ścianki funkcjonalnej / wnętrza zbiornika | 137.0 / 133.0 mm |
 | Średnica zewn. / wewn. wkładu | 132.0 / 128.0 mm |
-| Kolumny knotowe | 19 × Ø14 mm, dół na Z=4.0, miseczki od Z=24.0 |
-| Wzniesienie dna (zewn.) | ~13.0 mm |
-| Głębokość ziemi | ~90.2 mm |
+| Kolumna knotowa | 1 × Ø50 mm, 10 mm: dół na Z=4.0, doliny lejka od Z=14.0 |
+| Lejek | od góry gładki stożek ~15.2°; od spodu spadek dolin 10.0°, 32 fałdy, ścianki 45° |
+| Głębokość ziemi (najwyższy punkt lejka) | ~100.9 mm |
+| Ziemia / woda (zmierzone) | ~1.37 l / ~147 ml |
 
 ## Wyjście
 
@@ -608,7 +674,8 @@ assembly-exploded,assembly-section,section-diagram}.png`,
 `reports/validation-report.json`, `logs/build.log`.
 
 `section-diagram.png` to przekrój 2D wycięty z rzeczywistej geometrii
-(prawa połowa przez rurkę, lewa przez kolumny), z wodą, ziemią i opisem
+(prawa połowa przez rurkę, lewa przez dolinę fałdy z otworem), z wodą,
+ziemią i opisem
 działania mechanizmu.
 
 `release` dodatkowo archiwizuje komplet plików w

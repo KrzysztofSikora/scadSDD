@@ -2,13 +2,15 @@
 #
 # THIS FILE IS THE AUTHORITATIVE SOURCE OF TRUTH FOR ALL NUMERIC VALUES.
 #
-# v3.0.0: exactly TWO printed parts. The insert has an integrated floor
-# made of many shallow 45 deg cups, each draining into its own short wick
-# column (support-free, ~13 mm floor rise instead of v1's ~50 mm funnel and
-# without v2's separate floor plate). Outer patterns are interchangeable
+# v4.0.0: exactly TWO printed parts. The insert has an integrated funnel
+# floor: SMOOTH on the soil side (gentle cone towards ONE central wick
+# column, which scales with the pot), with radial pleats only UNDERNEATH
+# whose facets are inclined exactly max_overhang_angle_deg — support-free
+# with only a few mm of floor height (v3 used 19 wick columns; v1 a steep
+# 45 deg funnel). Outer patterns are interchangeable
 # decorative modules confined to a fixed decor zone (decor_zone_depth) and
 # never change functional geometry. See specs/planter/decisions.md
-# ("v3.0.0").
+# ("v3.0.0", "v4.0.0").
 #
 # The planter is a *generic system*: the construction rules below
 # (`parameters`) are fixed for every planter, and each named entry in
@@ -24,7 +26,7 @@
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "3.0.0"
+  spec_version: "4.0.0"
   units: "mm"
 
 parameters:
@@ -74,25 +76,25 @@ parameters:
       drukowalny bez podpór (FDM), w orientacji druku każdej części.
       Gniazdo kołnierza, fazowania i skręt faktury muszą go spełniać.
 
-  - id: wick_column_diameter
-    name: "Średnica zewnętrzna kolumn knotowych"
-    value: 14.0
+  - id: wick_column_diameter_max
+    name: "Maksymalna średnica kolumny knotowej"
+    value: 50.0
     unit: mm
     tolerance: 0.1
     description: >
-      Zewnętrzna średnica każdej z kolumn knotowych pod dnem wkładu
-      (ścianka wall_thickness, wnętrze Ø10 mm wypełnione ziemią).
+      Górna granica zewnętrznej średnicy jedynej, centralnej kolumny
+      knotowej. Faktyczna średnica = min(ta wartość, największa średnica,
+      przy której rurka do dolewania mieści się obok kolumny z odstępem
+      wick_column_wall_margin) — dla D=140 mm to 50 mm, dla D=80 mm 36 mm.
 
-  - id: wick_column_pitch
-    name: "Docelowy rozstaw kolumn knotowych"
+  - id: wick_column_diameter_min
+    name: "Minimalna średnica kolumny knotowej"
     value: 25.0
     unit: mm
     tolerance: 0
     description: >
-      Docelowa odległość między sąsiednimi kolumnami. Kolumny leżą na
-      środku i na koncentrycznych pierścieniach (skrajny pierścień przy
-      ściance); liczba kolumn na pierścieniu = round(obwód / rozstaw),
-      zmniejszana, aż kolumny ominą rurkę do dolewania.
+      Dolna granica średnicy kolumny knotowej; wariant, w którym kolumna
+      musiałaby być węższa, jest odrzucany.
 
   - id: wick_column_wall_margin
     name: "Odstęp kolumn od ścianki wkładu"
@@ -100,8 +102,7 @@ parameters:
     unit: mm
     tolerance: 0
     description: >
-      Odległość zewnętrznej powierzchni skrajnych kolumn od wewnętrznej
-      powierzchni ścianki wkładu.
+      Minimalny odstęp między kolumną knotową a rurką do dolewania.
 
   - id: wick_column_floor_gap
     name: "Prześwit kolumny nad dnem zbiornika"
@@ -114,13 +115,42 @@ parameters:
 
   - id: wick_column_height
     name: "Wysokość pionowej części kolumny knotowej"
-    value: 20.0
+    value: 10.0
     unit: mm
     tolerance: 0.2
     description: >
-      Wysokość pionowej części kolumn knotowych, od ich dolnej krawędzi do
-      początku miseczek dna. Nominalny poziom wody = góra kolumn
+      Wysokość kolumny knotowej od jej dolnej krawędzi do dolin lejka (od
+      spodu) przy kolumnie. Nominalny poziom wody = góra kolumny
       (wick_column_floor_gap + wick_column_height nad dnem zbiornika).
+      Skrócona z 20 do 10 mm na polecenie użytkownika (REQ-019).
+
+  - id: wick_bottom_thickness
+    name: "Grubość dna kolumny knotowej"
+    value: 1.2
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Grubość dna zamykającego kolumnę knotową od dołu (6 warstw po
+      0.2 mm). Dno leży przy druku na stole — bez podpór — i zatrzymuje
+      ziemię w kolumnie (REQ-020).
+
+  - id: wick_bottom_slot_width
+    name: "Szerokość szczelin w dnie kolumny"
+    value: 1.2
+    unit: mm
+    tolerance: 0.1
+    description: >
+      Szerokość równoległych szczelin w dnie kolumny knotowej (3 ścieżki
+      dyszy 0.4 mm): woda wpływa od dołu, ziemia nie wypada do zbiornika.
+
+  - id: wick_bottom_slot_pitch
+    name: "Rozstaw szczelin w dnie kolumny"
+    value: 4.0
+    unit: mm
+    tolerance: 0
+    description: >
+      Odległość między osiami sąsiednich szczelin w dnie kolumny (żeberka
+      między szczelinami = rozstaw − szerokość).
 
   - id: wick_slot_width
     name: "Szerokość szczelin kolumny knotowej"
@@ -134,7 +164,7 @@ parameters:
 
   - id: wick_slot_height
     name: "Wysokość szczelin kolumny knotowej"
-    value: 10.0
+    value: 6.0
     unit: mm
     tolerance: 0.2
     description: >
@@ -142,7 +172,7 @@ parameters:
 
   - id: wick_slot_count
     name: "Liczba szczelin kolumny knotowej"
-    value: 4
+    value: 8
     unit: szt.
     tolerance: 0
     description: >
@@ -156,8 +186,7 @@ parameters:
     tolerance: 0.2
     description: >
       Wewnętrzna średnica pionowej rurki do dolewania wody, wbudowanej w
-      ściankę wkładu (od górnej krawędzi do dna, przez miseczki do
-      zbiornika).
+      ściankę wkładu (od górnej krawędzi przez lejek do zbiornika).
       Ścianka rurki = wall_thickness.
 
   - id: fill_tube_wall_margin
@@ -179,42 +208,61 @@ parameters:
       Fazowanie 45 deg górnej krawędzi otworu rurki — ułatwia celowanie
       strumieniem wody.
 
+  - id: funnel_radial_slope_deg
+    name: "Spadek lejka do środka"
+    value: 10.0
+    unit: deg
+    tolerance: 0.5
+    description: >
+      Kąt (od poziomu), pod jakim doliny fałd na SPODZIE lejka opadają ku
+      kolumnie knotowej. Powierzchnia od strony ziemi jest gładkim stożkiem
+      o spadku atan(tan(ten kąt) + k), równoległym do grzbietów fałd.
+
+  - id: funnel_pleat_count
+    name: "Liczba fałd lejka"
+    value: 32
+    unit: szt.
+    tolerance: 0
+    description: >
+      Liczba promieniowych fałd na spodzie lejka (żebrowanie do druku bez
+      podpór; od strony ziemi lejek jest gładki). Amplituda fałdy rośnie
+      liniowo z promieniem i jest dobierana tak, by każda płaska ścianka
+      była nachylona dokładnie max_overhang_angle_deg od pionu.
+
+  - id: floor_slot_valley_step
+    name: "Co która dolina ma otwór"
+    value: 2
+    unit: szt.
+    tolerance: 0
+    description: >
+      Otwór poprzeczny jest w co n-tej dolinie (n = ta wartość); otwory
+      kolidujące z rurką do dolewania są pomijane.
+
   - id: floor_slot_width
-    name: "Szerokość szczelin w miseczkach dna"
+    name: "Szerokość otworów poprzecznych w lejku"
     value: 2.0
     unit: mm
     tolerance: 0.1
     description: >
-      Szerokość promieniowych szczelin w ściankach miseczek dna (woda i
-      powietrze przechodzą, ziemia nie wysypuje się).
+      Szerokość promieniowych otworów (szczelin) wyciętych wzdłuż dolin
+      fałd lejka — woda i powietrze przechodzą, ziemia nie wysypuje się.
 
   - id: floor_slot_length
-    name: "Długość szczelin w miseczkach dna"
-    value: 5.0
+    name: "Długość otworów poprzecznych w lejku"
+    value: 15.0
     unit: mm
     tolerance: 0.2
     description: >
-      Promieniowa długość (w rzucie z góry) szczelin w miseczce, liczona
-      od jej kolumny.
+      Promieniowa długość (w rzucie z góry) otworu w dolinie fałdy.
 
   - id: floor_slot_inner_offset
-    name: "Odsunięcie szczelin miseczki od kolumny"
-    value: 1.5
+    name: "Odsunięcie otworów lejka od kolumny"
+    value: 3.0
     unit: mm
     tolerance: 0.2
     description: >
-      Odległość wewnętrznego końca szczeliny od zewnętrznej powierzchni
-      kolumny, nad którą leży miseczka.
-
-  - id: floor_slot_count_per_cup
-    name: "Liczba szczelin na miseczkę"
-    value: 6
-    unit: szt.
-    tolerance: 0
-    description: >
-      Docelowa liczba promieniowych szczelin w każdej miseczce. Szczeliny,
-      które wyszłyby poza obszar własnej miseczki, w ściankę wkładu lub w
-      rurkę do dolewania, są pomijane.
+      Odległość wewnętrznego końca otworu od zewnętrznej powierzchni
+      kolumny knotowej.
 
   - id: edge_chamfer
     name: "Fazowanie krawędzi widocznych"
@@ -277,9 +325,9 @@ parameters:
     unit: mm
     tolerance: 0
     description: >
-      Minimalna odległość od najwyższego punktu dna (grzbietu między
-      miseczkami) do górnej krawędzi wkładu. Wariant, który jej nie
-      spełnia, jest odrzucany.
+      Minimalna odległość od najwyższego punktu lejka (grzbiet fałdy przy
+      ściance) do górnej krawędzi wkładu. Wariant, który jej nie spełnia,
+      jest odrzucany.
 
   - id: outer_diameter_min
     name: "Minimalna średnica zewnętrzna wariantu"

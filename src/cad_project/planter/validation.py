@@ -198,6 +198,87 @@ def _pattern_confinement_check(result: PlanterResult) -> ValidationCheck:
     )
 
 
+def floor_underside_z(part: Part, x: float, y: float, z_from: float, z_to: float) -> float | None:
+    """Lowest Z of ``part`` material on a thin vertical probe at (x, y)."""
+    probe = Pos(x, y, z_from) * Cylinder(0.15, z_to - z_from, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    hit = part & probe
+    if hit is None or hit.volume <= 0:
+        return None
+    return hit.bounding_box().min.Z
+
+
+def measured_funnel_slope_deg(result: PlanterResult) -> float | None:
+    """Funnel slope measured on the solid along a valley without a slot (angle
+    2π/N·1, i.e. the first valley after the slotted one), between two radii
+    outside the slots and inside the wall."""
+    f = result.dimensions.functional
+    a = 2 * math.pi * 1 / f.pleat_count
+    r1 = f.wick_column_radius_mm + 4.0
+    r2 = f.insert_inner_radius_mm - 4.0
+    zs = []
+    for r in (r1, r2):
+        z = floor_underside_z(result.insert.part, r * math.cos(a), r * math.sin(a),
+                              f.z_column_bottom_mm, f.height_mm)
+        if z is None:
+            return None
+        zs.append(z)
+    return math.degrees(math.atan((zs[1] - zs[0]) / (r2 - r1)))
+
+
+def wick_bottom_open_fraction(result: PlanterResult) -> float:
+    """Open (slot) fraction of the wick column's bottom plate, measured on
+    the solid: 1 − material / disc volume over the bore and plate height."""
+    f = result.dimensions.functional
+    r_bore = f.wick_column_radius_mm - p.WALL_THICKNESS_MM
+    disc = Pos(0, 0, f.z_column_bottom_mm) * Cylinder(
+        r_bore, p.WICK_BOTTOM_THICKNESS_MM, align=(Align.CENTER, Align.CENTER, Align.MIN)
+    )
+    hit = result.insert.part & disc
+    material = hit.volume if hit is not None else 0.0
+    return 1.0 - material / disc.volume
+
+
+def _wick_bottom_check(result: PlanterResult) -> ValidationCheck:
+    """REQ-020: the wick column is closed by a plate whose openings are only
+    the narrow slots (soil stays in, water gets in)."""
+    fi = result.insert.features
+    open_fraction = wick_bottom_open_fraction(result)
+    ok = (
+        0.0 < open_fraction < 0.6
+        and fi.wick_bottom_slot_count >= 1
+        and fi.wick_bottom_slot_width_mm <= p.WICK_BOTTOM_SLOT_WIDTH_MM + 1e-9
+    )
+    return ValidationCheck(
+        id="wick_column_bottom_closed",
+        description=(
+            "Kolumna knotowa zamknięta od dołu dnem z wąskimi szczelinami "
+            f"(≤ {p.WICK_BOTTOM_SLOT_WIDTH_MM} mm); udział otworów mierzony na bryle."
+        ),
+        expected=f"0 < open fraction < 0.6, slots <= {p.WICK_BOTTOM_SLOT_WIDTH_MM} mm",
+        actual={"open_fraction": round(open_fraction, 3),
+                "slot_count": fi.wick_bottom_slot_count,
+                "slot_width_mm": fi.wick_bottom_slot_width_mm},
+        tolerance=None,
+        status=PASSED if ok else FAILED,
+        message="" if ok else "Wick column bottom is open or has too wide openings.",
+    )
+
+
+def _funnel_slope_check(result: PlanterResult) -> ValidationCheck:
+    measured = measured_funnel_slope_deg(result)
+    tol = p.tolerance_for("funnel_radial_slope_deg")
+    ok = measured is not None and abs(measured - p.FUNNEL_RADIAL_SLOPE_DEG) <= tol
+    return ValidationCheck(
+        id="funnel_radial_slope",
+        description="Zmierzony na bryle spadek dolin lejka ku kolumnie zgodny ze specyfikacją.",
+        expected=p.FUNNEL_RADIAL_SLOPE_DEG,
+        actual=measured,
+        tolerance=tol,
+        status=PASSED if ok else FAILED,
+        message="" if ok else f"Measured funnel slope {measured} deg.",
+    )
+
+
 def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements]) -> list[ValidationCheck]:
     f = result.dimensions.functional
     res, ins = result.reservoir, result.insert
@@ -281,13 +362,11 @@ def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements
         ),
         ValidationCheck(
             id="wick_column_count",
-            description="Liczba kolumn knotowych zgodna z wyprowadzonym układem (co najmniej 1).",
-            expected=len(f.wick_column_centers_mm),
+            description="Dokładnie jedna kolumna knotowa (jeden knot).",
+            expected=1,
             actual=fi.wick_column_count,
             tolerance=0,
-            status=PASSED
-            if fi.wick_column_count == len(f.wick_column_centers_mm) >= 1
-            else FAILED,
+            status=PASSED if fi.wick_column_count == len(f.wick_column_centers_mm) == 1 else FAILED,
         ),
         ValidationCheck(
             id="wick_slot_count",
@@ -298,11 +377,13 @@ def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements
             status=PASSED if fi.wick_slot_count == p.WICK_SLOT_COUNT else FAILED,
         ),
         _min_check(
-            "cup_slot_count",
-            "Miseczki dna mają szczeliny napowietrzające (co najmniej jedna na kolumnę).",
-            fi.wick_column_count,
-            fi.cup_slot_count,
+            "funnel_slot_count",
+            "Lejek ma otwory poprzeczne w dolinach fałd (co najmniej połowa docelowej liczby).",
+            math.ceil(fi.funnel_pleat_count / p.FLOOR_SLOT_VALLEY_STEP / 2),
+            fi.funnel_slot_count,
         ),
+        _funnel_slope_check(result),
+        _wick_bottom_check(result),
         ValidationCheck(
             id="grip_notch_count",
             description="Kołnierz wkładu ma dwa wycięcia na palce.",

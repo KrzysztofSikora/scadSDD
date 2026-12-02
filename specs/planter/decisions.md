@@ -267,3 +267,80 @@ użytkownika**: `wick_column_diameter` 14 mm (otwór Ø10 na ziemię),
 `render_preview_png` bez zmian (pozostałe modele nienaruszone). Przekrój
 mechanizmu (`planter/diagrams.py`) jest cięty z rzeczywistych brył (woda,
 ziemia, obie części), nie rysowany ręcznie.
+
+## 2026-12-02 — v4.0.0 — jeden knot pod plisowanym lejkiem o delikatnym kącie
+
+**Wymagania**: REQ-015, REQ-016 (`requirements.yaml`)
+
+**Problem**: v3.0.0 miała 19 kolumn knotowych, choć użytkownik wymagał
+jednego knota (REQ-015, z opcji A) — Claude rozwiązał wtedy konflikt sam,
+zamiast zapytać. Jednocześnie lejek 45° z v1 marnował ~50 mm wysokości, a
+gładki lejek o delikatnym kącie (o co prosił użytkownik) nie drukuje się
+bez podpór w żadnej orientacji (nawis 75–80° od pionu, REQ-005).
+
+**Rozważone opcje** (pokazane użytkownikowi z liczbami dla Ø140×130):
+A — lejek plisowany ~10° (bez podpór, ~1.25 l ziemi); B — gładki lejek 15°
+z podporami (~1.26 l); C — gładki lejek 45° z kolumną Ø50 (1.13 l).
+**Wybór użytkownika: A** („A, zrób lejek plisowany”).
+
+**Decyzja**: jedna centralna kolumna knotowa Ø50 + lejek plisowany. Doliny
+fałd opadają ku kolumnie pod `funnel_radial_slope_deg` = 10°; 32 fałdy;
+amplituda fałdy rośnie liniowo z promieniem (`k·r`), więc każda ścianka
+jest płaskim trójkątem przez wierzchołek na osi, nachylonym dokładnie
+`90° − max_overhang_angle_deg` = 45° (współczynnik `k` liczony bisekcją w
+`pleat_amplitude_coefficient()`). Przestrzeń pod lejkiem = suma 32
+wypukłych sektorów (`geom_utils.convex_hull_solid`), łączonych
+sekwencyjnie. Grubość lejka w pionie = `w / cos 45°`. Otwory poprzeczne
+(2×15 mm) w co drugiej dolinie, pomijane przy rurce. Wkład drukuje się
+pionowo, stojąc na pierścieniu kolumny (Ø50).
+
+Wynik `medium`: ziemia **1.28 l** (v1: 1.00, v2: 1.34, v3: 1.30), woda
+267 ml, lejek wznosi się 7.3 mm w dolinach i 13.5 mm na grzbietach przy
+ściance, spadek zmierzony na bryle 10.0°, nawisy ≤ 45°.
+
+**Zmienione parametry / konsekwencje**: usunięte `wick_column_pitch`,
+`floor_slot_count_per_cup`; dodane `funnel_radial_slope_deg` (10°, ±0.5),
+`funnel_pleat_count` (32), `floor_slot_valley_step` (2); zmienione
+`wick_column_diameter` 14 → 50, `wick_slot_count` 4 → 8,
+`floor_slot_length` 5 → 15, `floor_slot_inner_offset` 1.5 → 3. Geometria
+zbiornika i wzory dekoracyjne bez zmian. **Skutek uboczny**: stała
+kolumna Ø50 wymaga `D ≥ 2·(r_kolumny + 22)` = 94 mm — warianty 80–93 mm są
+odrzucane; zapisane jako otwarty konflikt REQ-017 z zatwierdzonym zakresem
+80–200 mm (decyzja użytkownika).
+
+**Wartości do potwierdzenia przez użytkownika**: `funnel_radial_slope_deg`
+10°, `funnel_pleat_count` 32, `floor_slot_valley_step` 2,
+`wick_column_diameter_max` 50 mm, `wick_column_diameter_min` 25 mm,
+`wick_slot_height` 6 mm.
+
+### v4.0.0 — uzupełnienie przed pierwszym wydaniem
+
+v4.0.0 nie zostało wydane (wstrzymane przez REQ-017), więc poniższe
+zmiany weszły do tej samej wersji zamiast do v5.0.0:
+
+* **Gładka podłoga od góry (REQ-018)** — użytkownik: „podłoga … jest
+  pokarbowana, zrób gładką”. Gładki lejek o delikatnym kącie nie drukuje
+  się bez podpór; opcje (gładka od góry z fałdami pod spodem / całkiem
+  gładka z podporami / gładka 45°) pokazane użytkownikowi, wybór: **gładka
+  od góry**. Od strony ziemi stożek równoległy do grzbietów fałd (spadek
+  `atan(tan 10° + k)` ≈ 15.2°), grubość normalna `w` nad grzbietami; fałdy
+  zostają tylko od spodu jako żebrowanie do druku.
+* **Krótszy knot (REQ-019)** — wybór użytkownika: 10 mm (było 20 mm).
+  Konsekwencja: woda ~147 ml (było ~267 ml), ziemia ~1.37 l (było
+  ~1.28 l). `wick_slot_height` 10 → 6 mm (szczelina musi zostawić
+  ściankę nad i pod sobą w 10 mm kolumny).
+* **REQ-017 rozstrzygnięte — knot skaluje się** (wybór użytkownika):
+  `wick_column_diameter` → `wick_column_diameter_max` (50 mm) +
+  `wick_column_diameter_min` (25 mm); faktyczna średnica = największa,
+  przy której rurka mieści się obok kolumny (`Ø = min(50, D − 44)`). Cały
+  zakres 80–200 mm znowu działa (Ø36 dla D = 80 mm).
+* **Dno knota (REQ-020)** — użytkownik: „czy ten knot jest zatkany? nie
+  powinna ziemia wpaść do osłonki”. Kolumna była otwarta od dołu (Ø46),
+  2 mm nad dnem zbiornika — ziemia wysypywałaby się do wody. Opcje: dno ze
+  szczelinami / dno pełne / bez zmian (włóknina). Wybór: **dno z wąskimi
+  szczelinami**; szczeliny w lejku i ściankach kolumny **zostają 2 mm**
+  (wybór użytkownika: lepsze napowietrzenie). Dno 1.2 mm z 11 szczelinami
+  1.2 mm co 4 mm (udział otworów ~27%), leży przy druku na stole —
+  powierzchnia styku wkładu ze stołem rośnie z ~300 do ~1470 mm².
+  Do potwierdzenia: `wick_bottom_thickness` 1.2 mm,
+  `wick_bottom_slot_width` 1.2 mm, `wick_bottom_slot_pitch` 4 mm.

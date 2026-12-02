@@ -10,10 +10,15 @@ from cad_project.planter.model import (
     INSERT,
     PART_NAMES,
     build_model,
-    cup_slot_layout,
+    funnel_slot_layout,
     print_oriented,
 )
-from cad_project.planter.validation import _radial_extent_mm, max_overhang_angle_deg
+from cad_project.planter.validation import (
+    _radial_extent_mm,
+    floor_underside_z,
+    max_overhang_angle_deg,
+    measured_funnel_slope_deg,
+)
 
 _BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
 
@@ -49,14 +54,88 @@ def test_wick_columns_hang_above_reservoir_floor(built_result):
     assert gap == pytest.approx(p.WICK_COLUMN_FLOOR_GAP_MM, abs=1e-6)
 
 
-def test_floor_is_integrated_and_closed_except_columns_and_slots(built_result):
-    """A horizontal probe just above the cup bottoms, inside the insert, between
-    two columns hits insert material (the cup floor) — the floor is part of
-    the insert, not a separate plate."""
+def test_floor_is_integrated_into_the_insert(built_result):
+    """A vertical probe through the funnel area (away from slots and tube) hits
+    insert material — the funnel is part of the insert, not a separate plate."""
     f = built_result.dimensions.functional
-    (x0, y0), (x1, y1) = f.wick_column_centers_mm[0], f.wick_column_centers_mm[1]
-    mid = Pos((x0 + x1) / 2, (y0 + y1) / 2, f.z_cup_bottom_mm) * Cylinder(0.5, 20, align=_BOTTOM)
-    assert (built_result.insert.part & mid).volume > 0
+    probe = Pos(0, -50, f.z_cup_bottom_mm) * Cylinder(0.5, 25, align=_BOTTOM)
+    assert (built_result.insert.part & probe).volume > 0
+
+
+def test_single_wick_column(built_result):
+    fi = built_result.insert.features
+    assert fi.wick_column_count == 1
+    assert fi.wick_column_outer_diameter_mm == pytest.approx(p.WICK_COLUMN_DIAMETER_MAX_MM)
+
+
+def test_wick_column_height(built_result):
+    """REQ-019: the column runs 10 mm from its bottom to the funnel valleys."""
+    import math
+
+    f = built_result.dimensions.functional
+    a = 2 * math.pi / f.pleat_count  # a valley without a slot
+    r = f.wick_column_radius_mm + 0.5
+    valley = floor_underside_z(built_result.insert.part, r * math.cos(a), r * math.sin(a),
+                               f.z_cup_bottom_mm - 3, f.height_mm)
+    bottom = built_result.insert.part.bounding_box().min.Z
+    assert valley is not None
+    assert valley - bottom == pytest.approx(p.WICK_COLUMN_HEIGHT_MM, abs=0.2)
+
+
+def test_wick_column_bottom_retains_soil(built_result):
+    """REQ-020: the column has a bottom plate; between the narrow slots it is
+    solid, and a probe wider than a slot cannot pass anywhere on a slot line."""
+    from cad_project.planter.model import wick_bottom_slot_offsets
+    from cad_project.planter.validation import wick_bottom_open_fraction
+
+    f = built_result.dimensions.functional
+    fi = built_result.insert.features
+    assert fi.wick_bottom_slot_count == len(wick_bottom_slot_offsets(f)) >= 1
+    assert 0.0 < wick_bottom_open_fraction(built_result) < 0.6
+    # Solid bar half-way between two slots.
+    bar_y = p.WICK_BOTTOM_SLOT_PITCH_MM / 2
+    bar = Pos(0, bar_y, f.z_column_bottom_mm) * Cylinder(0.3, p.WICK_BOTTOM_THICKNESS_MM,
+                                                        align=_BOTTOM)
+    assert (built_result.insert.part & bar).volume > 0
+    # A slot is open...
+    slot = Pos(0, 0, f.z_column_bottom_mm - 0.5) * Cylinder(
+        p.WICK_BOTTOM_SLOT_WIDTH_MM / 2 - 0.1, p.WICK_BOTTOM_THICKNESS_MM + 1, align=_BOTTOM)
+    hit = built_result.insert.part & slot
+    assert hit is None or hit.volume < 1e-6
+    # ...but a grain wider than the slot is blocked.
+    grain = Pos(0, 0, f.z_column_bottom_mm - 0.5) * Cylinder(
+        p.WICK_BOTTOM_SLOT_WIDTH_MM / 2 + 0.3, p.WICK_BOTTOM_THICKNESS_MM + 1, align=_BOTTOM)
+    assert (built_result.insert.part & grain).volume > 0
+
+
+def test_soil_side_of_the_funnel_is_smooth(built_result):
+    """REQ-018: on the soil side the funnel is a smooth cone — the top surface
+    has the same height above a valley and above a ridge at the same radius."""
+    import math
+
+    f = built_result.dimensions.functional
+    soil = built_result.insert.soil_space
+    r = (f.wick_column_radius_mm + f.insert_inner_radius_mm) / 2 + 6
+    heights = []
+    for a in (2 * math.pi / f.pleat_count, 2 * math.pi / f.pleat_count + math.pi / f.pleat_count):
+        z = floor_underside_z(soil, r * math.cos(a), r * math.sin(a), f.z_column_bottom_mm,
+                              f.height_mm)
+        assert z is not None
+        heights.append(z)
+    assert heights[0] == pytest.approx(heights[1], abs=0.01)
+    expected = f.z_funnel_top_at_column_mm + math.tan(
+        math.radians(f.funnel_top_slope_deg)) * (r - f.wick_column_radius_mm)
+    assert heights[0] == pytest.approx(expected, abs=0.05)
+
+
+def test_pleated_funnel_is_gentle_and_printable(built_result):
+    f = built_result.dimensions.functional
+    assert measured_funnel_slope_deg(built_result) == pytest.approx(
+        p.FUNNEL_RADIAL_SLOPE_DEG, abs=p.tolerance_for("funnel_radial_slope_deg")
+    )
+    assert f.funnel_slope_deg < 20.0  # "delikatny kąt"
+    angle, _z = max_overhang_angle_deg(print_oriented(INSERT, built_result.insert.part))
+    assert angle <= p.MAX_OVERHANG_ANGLE_DEG + 0.5
 
 
 def test_both_parts_print_without_supports(built_result):
@@ -68,11 +147,10 @@ def test_both_parts_print_without_supports(built_result):
         assert angle <= p.MAX_OVERHANG_ANGLE_DEG + 0.5, name
 
 
-def test_insert_stands_on_its_wick_columns(built_result):
+def test_insert_stands_on_its_wick_column(built_result):
     oriented = print_oriented(INSERT, built_result.insert.part)
-    f = built_result.dimensions.functional
     bed_faces = [fc for fc in oriented.faces() if fc.bounding_box().max.Z < 1e-6]
-    assert len(bed_faces) == len(f.wick_column_centers_mm)
+    assert len(bed_faces) == 1
 
 
 def test_overhang_scan_detects_a_horizontal_ceiling():
@@ -92,13 +170,14 @@ def test_fill_tube_opens_into_the_reservoir(built_result):
     assert hit is None or hit.volume == pytest.approx(0.0, abs=1e-6)
 
 
-def test_column_bores_open_to_soil_and_water(built_result):
-    """Each column bore is free from the bottom up into the cup (soil path)."""
+def test_column_bore_is_open_from_the_bottom_plate_up(built_result):
+    """The wick bore is free from its bottom plate up into the funnel (soil path)."""
     f = built_result.dimensions.functional
     r = f.wick_column_radius_mm - p.WALL_THICKNESS_MM - 0.2
+    z0 = f.z_column_bottom_mm + p.WICK_BOTTOM_THICKNESS_MM + 0.01
     for x, y in f.wick_column_centers_mm:
-        probe = Pos(x, y, f.z_column_bottom_mm - 1) * Cylinder(
-            r, f.z_cup_bottom_mm - f.z_column_bottom_mm + 2, align=_BOTTOM
+        probe = Pos(x, y, z0) * Cylinder(
+            r, f.z_cup_bottom_mm - z0 + 2, align=_BOTTOM
         )
         hit = built_result.insert.part & probe
         assert hit is None or hit.volume < 1e-6, (x, y)
@@ -121,15 +200,26 @@ def test_label_is_embossed_on_reservoir_floor(built_result):
     assert (built_result.reservoir.part & above_floor).volume > 0
 
 
-def test_cup_slots(built_result):
+def test_funnel_slots_in_valleys(built_result):
     fi = built_result.insert.features
-    assert fi.cup_slot_count == len(cup_slot_layout(built_result.dimensions.functional))
-    assert fi.cup_slot_count >= fi.wick_column_count
+    slots = funnel_slot_layout(built_result.dimensions.functional)
+    assert fi.funnel_slot_count == len(slots)
+    assert fi.funnel_slot_count >= fi.funnel_pleat_count / p.FLOOR_SLOT_VALLEY_STEP / 2
+
+
+def test_funnel_slots_are_open(built_result):
+    """A probe inside one slot (valley at 180 deg) finds no material."""
+    f = built_result.dimensions.functional
+    r = f.wick_column_radius_mm + p.FLOOR_SLOT_INNER_OFFSET_MM + p.FLOOR_SLOT_LENGTH_MM / 2
+    probe = Pos(-r, 0, f.z_column_bottom_mm) * Cylinder(0.4, 40, align=_BOTTOM)
+    hit = built_result.insert.part & probe
+    assert hit is None or hit.volume < 1e-6
 
 
 def test_volumes_are_plausible(built_result):
-    assert 200 < built_result.water_capacity_ml < 400
-    # Much more soil than v1's single funnel (~997 ml), close to v2's flat plate (~1340 ml).
+    # REQ-019: 10 mm wick -> shallow reservoir (~150 ml for medium).
+    assert 100 < built_result.water_capacity_ml < 250
+    # Much more soil than v1's steep funnel (~997 ml), close to v2's flat plate (~1340 ml).
     assert built_result.soil_volume_ml > 1250
 
 

@@ -38,8 +38,11 @@ def test_module_constants_match_parameters_yaml_independently():
     assert by_id["fit_clearance"]["value"] == p.FIT_CLEARANCE_MM
     assert by_id["fill_tube_inner_diameter"]["value"] == p.FILL_TUBE_INNER_DIAMETER_MM
     assert by_id["max_overhang_angle_deg"]["value"] == p.MAX_OVERHANG_ANGLE_DEG
-    assert by_id["wick_column_diameter"]["value"] == p.WICK_COLUMN_DIAMETER_MM
+    assert by_id["wick_column_diameter_max"]["value"] == p.WICK_COLUMN_DIAMETER_MAX_MM
+    assert by_id["wick_column_height"]["value"] == p.WICK_COLUMN_HEIGHT_MM
     assert by_id["decor_zone_depth"]["value"] == p.DECOR_ZONE_DEPTH_MM
+    assert by_id["funnel_radial_slope_deg"]["value"] == p.FUNNEL_RADIAL_SLOPE_DEG
+    assert by_id["funnel_pleat_count"]["value"] == p.FUNNEL_PLEAT_COUNT
     assert by_id["min_soil_depth"]["value"] == p.MIN_SOIL_DEPTH_MM
 
 

@@ -12,6 +12,8 @@ regression tests in ``tests/test_geom_utils.py``):
   from an (r, z) polygon (local Y of ``Plane.XZ`` is +Z).
 * :func:`check_single_valid_solid` — the post-boolean sanity check every
   model must run before exporting.
+* :func:`convex_hull_solid` — exact planar polyhedra (pleated funnel
+  sectors) without hand-written face lists.
 
 Coincident surfaces (two copies of the same cylinder built differently,
 e.g. revolved vs twisted) also break OCCT booleans; that cannot be fixed
@@ -23,7 +25,23 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from build123d import Axis, BuildPart, BuildSketch, Part, Plane, Polygon, Shape, revolve
+import numpy as np
+from build123d import (
+    Axis,
+    BuildPart,
+    BuildSketch,
+    Face,
+    Part,
+    Plane,
+    Polygon,
+    Shape,
+    Shell,
+    Solid,
+    Vector,
+    Wire,
+    revolve,
+)
+from scipy.spatial import ConvexHull
 
 
 def safe_fuse(parts: Sequence[Shape]) -> Part:
@@ -52,6 +70,26 @@ def revolve_profile(points: Sequence[tuple[float, float]]) -> Part:
     if bp.part is None:
         raise ValueError("revolve_profile() produced no solid.")
     return bp.part
+
+
+def convex_hull_solid(points: Sequence[tuple[float, float, float]]) -> Part:
+    """Exact planar-faced solid = convex hull of ``points``.
+
+    Used for polyhedral regions (e.g. the space under one pleat of a folded
+    funnel: the intersection of two half-spaces and a wedge is convex).
+    Faces are the hull's triangles, oriented outwards.
+    """
+    pts = np.asarray(points, dtype=float)
+    hull = ConvexHull(pts)
+    faces = []
+    for simplex, eq in zip(hull.simplices, hull.equations, strict=True):
+        tri = [pts[i] for i in simplex]
+        if np.dot(np.cross(tri[1] - tri[0], tri[2] - tri[0]), eq[:3]) < 0:
+            tri = [tri[0], tri[2], tri[1]]
+        faces.append(Face(Wire.make_polygon([Vector(*map(float, p)) for p in tri], close=True)))
+    solid = as_part(Solid(Shell(faces)))
+    check_single_valid_solid(solid, "convex_hull_solid")
+    return solid
 
 
 def check_single_valid_solid(part: Shape, name: str) -> None:

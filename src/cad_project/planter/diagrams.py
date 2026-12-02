@@ -3,8 +3,9 @@
 The section is cut from the **real built geometry** (reservoir, insert,
 water and soil solids from :func:`cad_project.planter.model.build_model`),
 never drawn by hand. It is a stepped section through the axis: the right
-half runs through the fill tube (angle 0), the left half through a ring of
-wick columns, so both the filling path and the wicking path are visible.
+half runs through the fill tube (angle 0), the left half through a slotted
+funnel valley, so the filling path, the single wick and the pleated funnel
+are all visible.
 
 Rendering failures never block STEP/STL export — :func:`render_section_diagram`
 returns a :class:`cad_project.rendering.RenderOutcome` instead of raising.
@@ -56,17 +57,12 @@ def _section_polygons(shape: Shape, angle_deg: float, sign: float, radius: float
     return loops
 
 
-def _column_angle(result: PlanterResult) -> float:
-    """Direction of the wick column (other than the central one) closest to 180 deg."""
-    best, best_angle = None, 180.0
-    for x, y in result.dimensions.functional.wick_column_centers_mm:
-        if math.hypot(x, y) < 1e-6:
-            continue
-        ang = math.degrees(math.atan2(y, x)) % 360
-        diff = abs(ang - 180.0)
-        if best is None or diff < best:
-            best, best_angle = diff, ang
-    return best_angle
+def _left_half_angle(result: PlanterResult) -> float:
+    """A funnel valley with a cross slot, as close to 180 deg as possible."""
+    from cad_project.planter.model import funnel_slot_layout
+
+    slots = funnel_slot_layout(result.dimensions.functional) or [180.0]
+    return min(slots, key=lambda a: abs(a - 180.0))
 
 
 def render_section_diagram(result: PlanterResult, path: Path) -> RenderOutcome:
@@ -87,7 +83,7 @@ def _render(result: PlanterResult, path: Path) -> RenderOutcome:
     f = result.dimensions.functional
     big_r = f.outer_diameter_mm / 2 + 2
     z_max = f.height_mm
-    halves = ((0.0, 1.0), (_column_angle(result), -1.0))  # (angle, sign): right = tube
+    halves = ((0.0, 1.0), (_left_half_angle(result), -1.0))  # right = tube, left = slotted valley
 
     fig, ax = plt.subplots(figsize=(11, 9.5), dpi=150)
     layers = (
@@ -134,17 +130,17 @@ def _render(result: PlanterResult, path: Path) -> RenderOutcome:
     note(f"1. Dolewanie: rurka Ø{p.FILL_TUBE_INNER_DIAMETER_MM:.0f} przez wkład\n    prosto do zbiornika",
          (tube_x, z_max - 20), (tube_x - 60, z_max + 18))
 
-    col_u = -math.hypot(*min(
-        (c for c in f.wick_column_centers_mm if math.hypot(*c) > 1e-6),
-        key=lambda c: abs((math.degrees(math.atan2(c[1], c[0])) % 360) - halves[1][0]),
-    ))
-    for u in (0.0, col_u):
+    r_col_in = f.wick_column_radius_mm - p.WALL_THICKNESS_MM
+    for u in (-r_col_in / 2, r_col_in / 2):
         flow(u, f.z_column_bottom_mm + 2, u, f.z_floor_top_max_mm + 14, "#c47a2c")
-    note(f"2. Kolumny knotowe ({len(f.wick_column_centers_mm)} szt.) stoją w wodzie;\n"
-         "    ziemia w nich podciąga wodę kapilarnie",
-         (col_u, f.z_column_bottom_mm + 8), (-big_r - 10, -22))
-    note("3. Miseczki 45° — dno zintegrowane z wkładem,\n    drukowane bez podpór; szczeliny napowietrzają",
-         (col_u / 2, f.z_cup_bottom_mm + 6), (-big_r - 10, 62))
+    note(f"2. Jeden knot: kolumna Ø{2 * f.wick_column_radius_mm:.0f}, "
+         f"{p.WICK_COLUMN_HEIGHT_MM:.0f} mm, stoi w wodzie;\n"
+         "    ziemia w niej podciąga wodę kapilarnie",
+         (-r_col_in / 2, f.z_column_bottom_mm + 8), (-big_r - 10, -22))
+    note(f"3. Lejek: od góry gładki stożek {f.funnel_top_slope_deg:.0f}° do knota;\n"
+         "    od spodu fałdy 45° (druk bez podpór); otwory napowietrzają",
+         (-(f.insert_inner_radius_mm + f.wick_column_radius_mm) / 2, f.z_cup_bottom_mm + 8),
+         (-big_r - 10, 70))
     note(f"Nominalny poziom wody ({result.water_capacity_ml:.0f} ml)",
          (f.reservoir_inner_radius_mm - 10, water_z), (20, -22))
     note(f"Ziemia: {result.soil_volume_ml / 1000:.2f} l", (-20, f.height_mm - 30), (-big_r - 10, z_max + 18))
@@ -158,7 +154,7 @@ def _render(result: PlanterResult, path: Path) -> RenderOutcome:
         loc="upper left", fontsize=9, frameon=False)
     ax.set_title(
         f"{p.PROJECT_NAME} {result.dimensions.variant.id} v{p.SPEC_VERSION} — przekrój: "
-        "prawa połowa przez rurkę, lewa przez kolumny knotowe",
+        "prawa połowa przez rurkę, lewa przez dolinę fałdy z otworem",
         fontsize=11,
     )
     ax.set_aspect("equal")

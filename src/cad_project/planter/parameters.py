@@ -6,8 +6,8 @@ are fixed and each named ``variant`` only chooses the outer diameter, the
 assembled height and the decorative pattern. :func:`derive_dimensions`
 derives everything else and keeps two strictly separate groups:
 
-* :class:`FunctionalDimensions` — reservoir interior, seat, insert, floor
-  cups, wick columns, fill tube. Depends **only** on outer diameter and
+* :class:`FunctionalDimensions` — reservoir interior, seat, insert, pleated
+  funnel floor, the single wick column, fill tube. Depends **only** on outer diameter and
   height, never on the pattern (so the insert fits every pattern).
 * :class:`DecorDimensions` — the pattern's relief in the decor zone
   (``decor_zone_depth`` outside the functional wall).
@@ -55,21 +55,26 @@ _REQUIRED_PARAMETER_IDS = {
     "fit_clearance",
     "insert_rim_height",
     "max_overhang_angle_deg",
-    "wick_column_diameter",
-    "wick_column_pitch",
+    "wick_column_diameter_max",
+    "wick_column_diameter_min",
     "wick_column_wall_margin",
     "wick_column_floor_gap",
     "wick_column_height",
+    "wick_bottom_thickness",
+    "wick_bottom_slot_width",
+    "wick_bottom_slot_pitch",
     "wick_slot_width",
     "wick_slot_height",
     "wick_slot_count",
     "fill_tube_inner_diameter",
     "fill_tube_wall_margin",
     "fill_tube_mouth_chamfer",
+    "funnel_radial_slope_deg",
+    "funnel_pleat_count",
+    "floor_slot_valley_step",
     "floor_slot_width",
     "floor_slot_length",
     "floor_slot_inner_offset",
-    "floor_slot_count_per_cup",
     "edge_chamfer",
     "texture_band_height",
     "grip_notch_width",
@@ -261,11 +266,14 @@ FLOOR_THICKNESS_MM: float = _PARAMETERS["floor_thickness"].value
 FIT_CLEARANCE_MM: float = _PARAMETERS["fit_clearance"].value
 INSERT_RIM_HEIGHT_MM: float = _PARAMETERS["insert_rim_height"].value
 MAX_OVERHANG_ANGLE_DEG: float = _PARAMETERS["max_overhang_angle_deg"].value
-WICK_COLUMN_DIAMETER_MM: float = _PARAMETERS["wick_column_diameter"].value
-WICK_COLUMN_PITCH_MM: float = _PARAMETERS["wick_column_pitch"].value
+WICK_COLUMN_DIAMETER_MAX_MM: float = _PARAMETERS["wick_column_diameter_max"].value
+WICK_COLUMN_DIAMETER_MIN_MM: float = _PARAMETERS["wick_column_diameter_min"].value
 WICK_COLUMN_WALL_MARGIN_MM: float = _PARAMETERS["wick_column_wall_margin"].value
 WICK_COLUMN_FLOOR_GAP_MM: float = _PARAMETERS["wick_column_floor_gap"].value
 WICK_COLUMN_HEIGHT_MM: float = _PARAMETERS["wick_column_height"].value
+WICK_BOTTOM_THICKNESS_MM: float = _PARAMETERS["wick_bottom_thickness"].value
+WICK_BOTTOM_SLOT_WIDTH_MM: float = _PARAMETERS["wick_bottom_slot_width"].value
+WICK_BOTTOM_SLOT_PITCH_MM: float = _PARAMETERS["wick_bottom_slot_pitch"].value
 WICK_SLOT_WIDTH_MM: float = _PARAMETERS["wick_slot_width"].value
 WICK_SLOT_HEIGHT_MM: float = _PARAMETERS["wick_slot_height"].value
 WICK_SLOT_COUNT: int = int(_PARAMETERS["wick_slot_count"].value)
@@ -275,7 +283,9 @@ FILL_TUBE_MOUTH_CHAMFER_MM: float = _PARAMETERS["fill_tube_mouth_chamfer"].value
 FLOOR_SLOT_WIDTH_MM: float = _PARAMETERS["floor_slot_width"].value
 FLOOR_SLOT_LENGTH_MM: float = _PARAMETERS["floor_slot_length"].value
 FLOOR_SLOT_INNER_OFFSET_MM: float = _PARAMETERS["floor_slot_inner_offset"].value
-FLOOR_SLOT_COUNT_PER_CUP: int = int(_PARAMETERS["floor_slot_count_per_cup"].value)
+FUNNEL_RADIAL_SLOPE_DEG: float = _PARAMETERS["funnel_radial_slope_deg"].value
+FUNNEL_PLEAT_COUNT: int = int(_PARAMETERS["funnel_pleat_count"].value)
+FLOOR_SLOT_VALLEY_STEP: int = int(_PARAMETERS["floor_slot_valley_step"].value)
 EDGE_CHAMFER_MM: float = _PARAMETERS["edge_chamfer"].value
 TEXTURE_BAND_HEIGHT_MM: float = _PARAMETERS["texture_band_height"].value
 GRIP_NOTCH_WIDTH_MM: float = _PARAMETERS["grip_notch_width"].value
@@ -291,8 +301,6 @@ PRINTER_BED_SIZE_MM: float = _PARAMETERS["printer_bed_size"].value
 DECOR_ZONE_DEPTH_MM: float = _PARAMETERS["decor_zone_depth"].value
 MATERIAL_DENSITY_KG_MM3: float = _PARAMETERS["material_density"].value
 
-# Sampling step of the floor-height (cup ridge) analysis, see _max_cone_rise.
-_FLOOR_SAMPLE_STEP_MM = 0.5
 
 
 def tolerance_for(parameter_id: str) -> float:
@@ -344,6 +352,19 @@ class FunctionalDimensions:
     wick_column_centers_mm: tuple[tuple[float, float], ...]
     z_column_bottom_mm: float
     z_cup_bottom_mm: float
+    """Height of the funnel valleys where they meet the wick column (= nominal water level)."""
+    funnel_slope_deg: float
+    pleat_count: int
+    pleat_amplitude_per_mm: float
+    """Ridge height above the valley = this × radius (linear, so facets are planar)."""
+    pleat_facet_angle_deg: float
+    """Facet inclination from horizontal (= overhang limit from vertical)."""
+    funnel_top_slope_deg: float
+    """Slope of the smooth soil-side cone (parallel to the pleat ridges)."""
+    z_funnel_top_at_column_mm: float
+    """Height of the smooth soil-side surface where it meets the wick column."""
+    floor_vertical_thickness_mm: float
+    """Vertical thickness above the pleat ridges (normal thickness = w)."""
     floor_outer_rise_mm: float
     floor_inner_rise_mm: float
     z_floor_top_max_mm: float
@@ -370,63 +391,33 @@ class PlanterDimensions:
     decor: DecorDimensions
 
 
-def wick_column_layout(
-    r_inner: float, tube_x: float, tube_outer_r: float
-) -> tuple[tuple[float, float], ...]:
-    """Column centres: one at the axis plus concentric rings out to the wall.
+def _facet_angle_deg(pleat_count: int, slope_deg: float, k: float) -> float:
+    """Inclination (from horizontal) of one planar pleat facet.
 
-    Ring k of K sits at radius r_lim·k/K (r_lim = outermost centre radius);
-    its column count is round(circumference / pitch), reduced until the
-    half-step offset columns clear the fill tube (at angle 0). Columns that
-    still collide with the tube are dropped.
-    """
-    r_c = WICK_COLUMN_DIAMETER_MM / 2
-    margin = WICK_COLUMN_WALL_MARGIN_MM
-    r_lim = r_inner - r_c - margin
-    keep = r_c + tube_outer_r + margin
-    centers: list[tuple[float, float]] = []
-    if math.hypot(tube_x, 0.0) >= keep:
-        centers.append((0.0, 0.0))
-    if r_lim <= 0:
-        return tuple(centers)
-    rings = max(1, round(r_lim / WICK_COLUMN_PITCH_MM))
-    for k in range(1, rings + 1):
-        r_k = r_lim * k / rings
-        n = max(3, round(2 * math.pi * r_k / WICK_COLUMN_PITCH_MM))
-        while True:
-            ring = [
-                (
-                    r_k * math.cos(math.radians((j + 0.5) * 360.0 / n)),
-                    r_k * math.sin(math.radians((j + 0.5) * 360.0 / n)),
-                )
-                for j in range(n)
-            ]
-            if n <= 3 or all(math.hypot(x - tube_x, y) >= keep for x, y in ring):
-                break
-            n -= 1
-        centers.extend((x, y) for x, y in ring if math.hypot(x - tube_x, y) >= keep)
-    return tuple((round(x, 9), round(y, 9)) for x, y in centers)
+    Facets are triangles through the apex on the axis: valley ray at angle
+    0 rising with the radial slope, ridge ray at angle π/N rising by k·r
+    more. Independent of the radius."""
+    s_ = math.tan(math.radians(slope_deg))
+    phi = math.pi / pleat_count
+    valley = np.array([1.0, 0.0, s_])
+    ridge = np.array([math.cos(phi), math.sin(phi), s_ + k])
+    n = np.cross(valley, ridge)
+    return math.degrees(math.acos(abs(n[2]) / np.linalg.norm(n)))
 
 
-def _max_cone_rise(
-    centers: tuple[tuple[float, float], ...], r_disc: float, r_cone_start: float
-) -> float:
-    """Highest point of the cup floor above its lowest point.
-
-    The floor surface is the lower envelope of 45 deg cones that start at
-    ``r_cone_start`` around every column centre, so its height above the
-    cup bottom at a point is (distance to nearest centre − r_cone_start).
-    Sampled on a polar grid (step ``_FLOOR_SAMPLE_STEP_MM``) over the disc.
-    """
-    pts = []
-    for r in np.arange(0.0, r_disc + 1e-9, _FLOOR_SAMPLE_STEP_MM):
-        n = max(1, int(2 * math.pi * r / _FLOOR_SAMPLE_STEP_MM))
-        theta = 2 * math.pi * np.arange(n) / n
-        pts.append(np.column_stack((r * np.cos(theta), r * np.sin(theta))))
-    grid = np.vstack(pts)
-    c = np.asarray(centers)
-    d = np.sqrt(((grid[:, None, :] - c[None, :, :]) ** 2).sum(axis=2)).min(axis=1)
-    return float(max(0.0, d.max() - r_cone_start))
+def pleat_amplitude_coefficient(pleat_count: int, slope_deg: float, facet_deg: float) -> float:
+    """Smallest k (ridge height per mm of radius) giving facets inclined
+    ``facet_deg`` from horizontal — bisection, deterministic."""
+    if _facet_angle_deg(pleat_count, slope_deg, 0.0) >= facet_deg:
+        return 0.0
+    lo, hi = 0.0, 10.0
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        if _facet_angle_deg(pleat_count, slope_deg, mid) < facet_deg:
+            lo = mid
+        else:
+            hi = mid
+    return hi
 
 
 def derive_dimensions(variant: Variant) -> PlanterDimensions:
@@ -455,10 +446,20 @@ def derive_dimensions(variant: Variant) -> PlanterDimensions:
             f"Variant '{variant.id}': height {h} mm is outside the allowed range "
             f"[{HEIGHT_MIN_MM}, {HEIGHT_MAX_MM}] mm."
         )
-    if WICK_SLOT_HEIGHT_MM >= WICK_COLUMN_HEIGHT_MM:
+    if WICK_COLUMN_HEIGHT_MM - 2 * w < WICK_SLOT_HEIGHT_MM:
         raise SpecificationError(
-            f"wick_slot_height ({WICK_SLOT_HEIGHT_MM} mm) must be smaller than "
-            f"wick_column_height ({WICK_COLUMN_HEIGHT_MM} mm)."
+            f"wick_slot_height ({WICK_SLOT_HEIGHT_MM} mm) must leave at least "
+            f"wall_thickness above and below it in wick_column_height ({WICK_COLUMN_HEIGHT_MM} mm)."
+        )
+    if WICK_BOTTOM_SLOT_WIDTH_MM >= WICK_BOTTOM_SLOT_PITCH_MM:
+        raise SpecificationError(
+            f"wick_bottom_slot_width ({WICK_BOTTOM_SLOT_WIDTH_MM} mm) must be smaller than "
+            f"wick_bottom_slot_pitch ({WICK_BOTTOM_SLOT_PITCH_MM} mm)."
+        )
+    if WICK_BOTTOM_THICKNESS_MM >= (WICK_COLUMN_HEIGHT_MM - WICK_SLOT_HEIGHT_MM) / 2:
+        raise SpecificationError(
+            f"wick_bottom_thickness ({WICK_BOTTOM_THICKNESS_MM} mm) would reach the side "
+            "wick slots."
         )
     if LABEL_EMBOSS_HEIGHT_MM >= WICK_COLUMN_FLOOR_GAP_MM:
         raise SpecificationError(
@@ -470,10 +471,10 @@ def derive_dimensions(variant: Variant) -> PlanterDimensions:
             f"grip_notch_depth ({GRIP_NOTCH_DEPTH_MM} mm) must be smaller than "
             f"insert_rim_height ({INSERT_RIM_HEIGHT_MM} mm)."
         )
-    if WICK_COLUMN_DIAMETER_MM / 2 - w <= 0:
+    if WICK_COLUMN_DIAMETER_MIN_MM / 2 - w <= 0:
         raise SpecificationError(
-            f"wick_column_diameter ({WICK_COLUMN_DIAMETER_MM} mm) leaves no bore for soil "
-            f"with wall_thickness {w} mm."
+            f"wick_column_diameter_min ({WICK_COLUMN_DIAMETER_MIN_MM} mm) leaves no bore for "
+            f"soil with wall_thickness {w} mm."
         )
 
     # ---- functional (pattern-independent) ---------------------------------
@@ -494,20 +495,37 @@ def derive_dimensions(variant: Variant) -> PlanterDimensions:
             "break through the insert's outer wall."
         )
 
-    r_col = WICK_COLUMN_DIAMETER_MM / 2
-    centers = wick_column_layout(r_ins_in, tube_center, tube_outer_r)
-    if not centers:
+    # The single wick column scales with the pot (REQ-017): as wide as the
+    # fill tube allows (keeping wick_column_wall_margin), capped at the max.
+    r_fit = tube_center - tube_outer_r - WICK_COLUMN_WALL_MARGIN_MM
+    r_col = min(WICK_COLUMN_DIAMETER_MAX_MM / 2, r_fit)
+    if r_col < WICK_COLUMN_DIAMETER_MIN_MM / 2:
         raise SpecificationError(
-            f"Variant '{variant.id}': no wick column fits next to the fill tube — the "
-            "variant is too small."
+            f"Variant '{variant.id}': only Ø{2 * r_fit:.1f} mm of wick column fits next to the "
+            f"fill tube, below wick_column_diameter_min ({WICK_COLUMN_DIAMETER_MIN_MM} mm) — "
+            "the variant is too small."
         )
+    if not 0 < FUNNEL_RADIAL_SLOPE_DEG < MAX_OVERHANG_ANGLE_DEG:
+        raise SpecificationError(
+            f"funnel_radial_slope_deg ({FUNNEL_RADIAL_SLOPE_DEG}) must be in "
+            f"(0, {MAX_OVERHANG_ANGLE_DEG}) deg."
+        )
+    if FUNNEL_PLEAT_COUNT < 6:
+        raise SpecificationError(f"funnel_pleat_count ({FUNNEL_PLEAT_COUNT}) must be >= 6.")
+    centers: tuple[tuple[float, float], ...] = ((0.0, 0.0),)
     z_col_bottom = FLOOR_THICKNESS_MM + WICK_COLUMN_FLOOR_GAP_MM
     z_cup_bottom = z_col_bottom + WICK_COLUMN_HEIGHT_MM
-    outer_rise = _max_cone_rise(centers, r_ins, r_col)
-    # Inner (soil-side) surface: cones from the column bore, lifted so the
-    # 45 deg floor has a normal thickness of w (see decisions.md).
-    lift = w * (math.sqrt(2) - 1)
-    inner_rise = lift + _max_cone_rise(centers, r_ins_in, r_col - w)
+    slope = math.tan(math.radians(FUNNEL_RADIAL_SLOPE_DEG))
+    facet_deg = 90.0 - MAX_OVERHANG_ANGLE_DEG
+    k = pleat_amplitude_coefficient(FUNNEL_PLEAT_COUNT, FUNNEL_RADIAL_SLOPE_DEG, facet_deg)
+    facet_actual = _facet_angle_deg(FUNNEL_PLEAT_COUNT, FUNNEL_RADIAL_SLOPE_DEG, k)
+    # Soil side: smooth cone parallel to the pleat ridges (slope s + k),
+    # a normal thickness w above the ridges (REQ-018).
+    top_slope = slope + k
+    t_vertical = w / math.cos(math.atan(top_slope))
+    z_top_at_col = z_cup_bottom + k * r_col + t_vertical
+    outer_rise = slope * (r_ins - r_col) + k * r_ins
+    inner_rise = z_top_at_col - z_cup_bottom + top_slope * (r_ins_in - r_col)
     z_floor_top = z_cup_bottom + inner_rise
     soil_depth = h - z_floor_top
 
@@ -535,6 +553,13 @@ def derive_dimensions(variant: Variant) -> PlanterDimensions:
         wick_column_centers_mm=centers,
         z_column_bottom_mm=z_col_bottom,
         z_cup_bottom_mm=z_cup_bottom,
+        funnel_slope_deg=FUNNEL_RADIAL_SLOPE_DEG,
+        pleat_count=FUNNEL_PLEAT_COUNT,
+        pleat_amplitude_per_mm=k,
+        pleat_facet_angle_deg=facet_actual,
+        funnel_top_slope_deg=math.degrees(math.atan(top_slope)),
+        z_funnel_top_at_column_mm=z_top_at_col,
+        floor_vertical_thickness_mm=t_vertical,
         floor_outer_rise_mm=outer_rise,
         floor_inner_rise_mm=inner_rise,
         z_floor_top_max_mm=z_floor_top,

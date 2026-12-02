@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "spec_version": "3.0.0",
+  "spec_version": "4.0.0",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "medium",
@@ -14,108 +14,36 @@
       "twist_deg": 60.0
     }
   },
-  "generated_at": "2026-12-02T20:00:36.541366+00:00",
+  "generated_at": "2026-12-02T20:59:15.825400+00:00",
   "volumes": {
-    "nominal_water_level_z_mm": 24.0,
-    "water_capacity_ml": 248.64481168343804,
-    "soil_volume_ml": 1295.0769461599284
+    "nominal_water_level_z_mm": 14.0,
+    "water_capacity_ml": 147.74299572595098,
+    "soil_volume_ml": 1371.0598578881556
   },
   "functional": {
     "wick_column_centers_mm": [
       [
         0.0,
         0.0
-      ],
-      [
-        25.227128301,
-        12.148744695
-      ],
-      [
-        6.230586151,
-        27.297981541
-      ],
-      [
-        -17.457714452,
-        21.891281509
-      ],
-      [
-        -28.0,
-        0.0
-      ],
-      [
-        -17.457714452,
-        -21.891281509
-      ],
-      [
-        6.230586151,
-        -27.297981541
-      ],
-      [
-        25.227128301,
-        -12.148744695
-      ],
-      [
-        53.731606522,
-        15.777023183
-      ],
-      [
-        36.672201101,
-        42.321976164
-      ],
-      [
-        7.969630943,
-        55.430000745
-      ],
-      [
-        -23.263240728,
-        50.93939174
-      ],
-      [
-        -47.110197839,
-        30.275885778
-      ],
-      [
-        -56.0,
-        0.0
-      ],
-      [
-        -47.110197839,
-        -30.275885778
-      ],
-      [
-        -23.263240728,
-        -50.93939174
-      ],
-      [
-        7.969630943,
-        -55.430000745
-      ],
-      [
-        36.672201101,
-        -42.321976164
-      ],
-      [
-        53.731606522,
-        -15.777023183
       ]
     ],
-    "floor_outer_rise_mm": 12.985693359199534,
-    "floor_inner_rise_mm": 15.79155961005401,
-    "soil_depth_mm": 90.20844038994599
+    "floor_outer_rise_mm": 13.541138721589961,
+    "floor_inner_rise_mm": 15.069862757302793,
+    "soil_depth_mm": 100.93013724269721
   },
   "parts": {
     "reservoir": {
       "model": {
         "solid_count": 1,
         "is_valid": true,
-        "volume_mm3": 169579.44375401322,
-        "surface_area_mm2": 140899.493988754,
+        "volume_mm3": 169578.6658014669,
+        "surface_area_mm2": 140898.045259867,
         "bounding_box_mm": {
           "x": 140.0000002,
           "y": 140.0000002,
           "z": 127.0
         },
-        "mass_kg": 0.21536589356759678
+        "mass_kg": 0.21536490556786295
       },
       "features": {
         "outer_diameter_mm": 140.0,
@@ -134,7 +62,7 @@
         },
         "pattern_band_height_mm": 4.0,
         "pattern_helix_angle_deg": 31.892913354679898,
-        "label_text": "medium v3.0.0"
+        "label_text": "medium v4.0.0"
       },
       "print_orientation": "upright"
     },
@@ -142,27 +70,32 @@
       "model": {
         "solid_count": 1,
         "is_valid": true,
-        "volume_mm3": 147970.88457747828,
-        "surface_area_mm2": 152838.6244182411,
+        "volume_mm3": 146816.92291634623,
+        "surface_area_mm2": 129935.5858836749,
         "bounding_box_mm": {
           "x": 135.0000002,
           "y": 135.0000002,
           "z": 126.00000010003285
         },
-        "mass_kg": 0.1879230234133974
+        "mass_kg": 0.1864574921037597
       },
       "features": {
         "outer_diameter_mm": 132.0,
         "inner_diameter_mm": 128.0,
         "seat_diameter_mm": 135.0,
         "top_z_mm": 130.0,
-        "wick_column_count": 19,
-        "wick_column_outer_diameter_mm": 14.0,
+        "wick_column_count": 1,
+        "wick_column_outer_diameter_mm": 50.0,
         "wick_column_bottom_z_mm": 4.0,
-        "wick_slot_count": 4,
-        "cup_bottom_z_mm": 24.0,
-        "floor_top_max_z_mm": 39.79155961005401,
-        "cup_slot_count": 52,
+        "wick_slot_count": 8,
+        "wick_bottom_thickness_mm": 1.2,
+        "wick_bottom_slot_count": 11,
+        "wick_bottom_slot_width_mm": 1.2,
+        "cup_bottom_z_mm": 14.0,
+        "floor_top_max_z_mm": 29.069862757302793,
+        "funnel_slope_deg": 10.0,
+        "funnel_pleat_count": 32,
+        "funnel_slot_count": 16,
         "fill_tube_inner_diameter_mm": 12.0,
         "fill_tube_center_radius_mm": 57.0,
         "fill_tube_mouth_chamfer_mm": 1.2,
@@ -195,7 +128,7 @@
       "id": "reservoir_volume_positive",
       "description": "Bry\u0142a 'reservoir' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
       "expected": true,
-      "actual": 169579.44375401322,
+      "actual": 169578.6658014669,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -222,7 +155,7 @@
       "id": "insert_volume_positive",
       "description": "Bry\u0142a 'insert' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
       "expected": true,
-      "actual": 147970.88457747828,
+      "actual": 146816.92291634623,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -276,7 +209,7 @@
       "id": "soil_depth",
       "description": "G\u0142\u0119boko\u015b\u0107 ziemi nad najwy\u017cszym punktem dna nie mniejsza ni\u017c min_soil_depth.",
       "expected": ">= 40.0",
-      "actual": 90.20844038994599,
+      "actual": 100.93013724269721,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -301,9 +234,9 @@
     },
     {
       "id": "wick_column_count",
-      "description": "Liczba kolumn knotowych zgodna z wyprowadzonym uk\u0142adem (co najmniej 1).",
-      "expected": 19,
-      "actual": 19,
+      "description": "Dok\u0142adnie jedna kolumna knotowa (jeden knot).",
+      "expected": 1,
+      "actual": 1,
       "tolerance": 0,
       "status": "passed",
       "message": ""
@@ -311,17 +244,39 @@
     {
       "id": "wick_slot_count",
       "description": "Liczba szczelin na kolumn\u0119 zgodna ze specyfikacj\u0105.",
-      "expected": 4,
-      "actual": 4,
+      "expected": 8,
+      "actual": 8,
       "tolerance": 0,
       "status": "passed",
       "message": ""
     },
     {
-      "id": "cup_slot_count",
-      "description": "Miseczki dna maj\u0105 szczeliny napowietrzaj\u0105ce (co najmniej jedna na kolumn\u0119).",
-      "expected": ">= 19",
-      "actual": 52,
+      "id": "funnel_slot_count",
+      "description": "Lejek ma otwory poprzeczne w dolinach fa\u0142d (co najmniej po\u0142owa docelowej liczby).",
+      "expected": ">= 8",
+      "actual": 16,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "funnel_radial_slope",
+      "description": "Zmierzony na bryle spadek dolin lejka ku kolumnie zgodny ze specyfikacj\u0105.",
+      "expected": 10.0,
+      "actual": 10.00000000000053,
+      "tolerance": 0.5,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "wick_column_bottom_closed",
+      "description": "Kolumna knotowa zamkni\u0119ta od do\u0142u dnem z w\u0105skimi szczelinami (\u2264 1.2 mm); udzia\u0142 otwor\u00f3w mierzony na bryle.",
+      "expected": "0 < open fraction < 0.6, slots <= 1.2 mm",
+      "actual": {
+        "open_fraction": 0.298,
+        "slot_count": 11,
+        "slot_width_mm": 1.2
+      },
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -339,7 +294,7 @@
       "id": "water_capacity_positive",
       "description": "Zbiornik ma dodatni\u0105 pojemno\u015b\u0107 wody do poziomu nominalnego (zmierzone na geometrii).",
       "expected": "> 0 ml",
-      "actual": 248.64481168343804,
+      "actual": 147.74299572595098,
       "tolerance": null,
       "status": "passed",
       "message": ""

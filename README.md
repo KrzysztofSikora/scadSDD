@@ -15,8 +15,8 @@ specyfikacją, kodem, testami i CLI:
    prawdziwym, drukowalnym gwintem. Zobacz
    [„Drugi model: magnetyczny uchwyt na lufę"](#drugi-model-magnetyczny-uchwyt-na-lufę-karabinu) niżej.
 3. **Doniczka samonawadniająca** (`self-watering-planter-001`) — generyczny
-   system z dwóch części (zbiornik + wkład ze zintegrowanym dnem i
-   kolumnami knotowymi), w którym wariant zmienia tylko rozmiar i wymienny
+   system z dwóch części (zbiornik + wkład z lejkiem plisowanym i jednym
+   knotem), w którym wariant zmienia tylko rozmiar i wymienny
    wzór dekoracyjny. Zobacz
    [„Trzeci model: doniczka samonawadniająca"](#trzeci-model-doniczka-samonawadniająca) niżej.
 
@@ -296,9 +296,10 @@ Specyfikacja: `specs/planter/` (`spec.md`, `parameters.yaml`,
 Dwie części drukowane bez podpór (PETG, stół 220×220): **zbiornik**
 (zewnętrzna doniczka na wodę; wzór dekoracyjny między gładkimi pasami,
 oznaczenie wydania na dnie) i wyjmowany **wkład** na ziemię ze
-zintegrowanym dnem: płytkie miseczki 45° nad kolumnami knotowymi, które
-stoją w wodzie (ziemia podciąga ją kapilarnie), wbudowana rurka do
-dolewania, wycięcia na palce. Konstrukcja jest stała; **wariant** wybiera
+zintegrowanym lejkiem — gładkim od strony ziemi, o delikatnym spadku do
+jednej kolumny knotowej, która stoi w wodzie (ziemia podciąga ją
+kapilarnie); od spodu fałdy 45° (druk bez podpór), otwory poprzeczne w dolinach, wbudowana rurka
+do dolewania, wycięcia na palce. Konstrukcja jest stała; **wariant** wybiera
 tylko średnicę, wysokość i **wzór** — wymienny moduł
 (`src/cad_project/planter/patterns.py`: `smooth`, `spiral_ribs`, `waves`,
 `diamonds`), który żyje wyłącznie w strefie dekoracyjnej i nie zmienia

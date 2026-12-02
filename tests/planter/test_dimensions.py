@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import dataclasses
-import math
 
 import pytest
 
@@ -27,10 +26,14 @@ def test_medium_functional_dimensions_match_spec():
     assert f.insert_outer_radius_mm * 2 == pytest.approx(132.0)
     assert f.insert_inner_radius_mm * 2 == pytest.approx(128.0)
     assert f.z_column_bottom_mm == pytest.approx(4.0)
-    assert f.z_cup_bottom_mm == pytest.approx(24.0)
-    assert len(f.wick_column_centers_mm) == 19
-    assert f.floor_outer_rise_mm == pytest.approx(13.0, abs=0.1)
-    assert f.soil_depth_mm == pytest.approx(90.2, abs=0.1)
+    assert f.wick_column_centers_mm == ((0.0, 0.0),)
+    assert f.wick_column_radius_mm == pytest.approx(25.0)
+    assert f.funnel_slope_deg == pytest.approx(10.0)
+    assert f.pleat_count == 32
+    assert f.z_cup_bottom_mm == pytest.approx(14.0)
+    assert f.funnel_top_slope_deg == pytest.approx(15.21, abs=0.05)
+    assert f.floor_outer_rise_mm == pytest.approx(13.54, abs=0.05)
+    assert f.soil_depth_mm == pytest.approx(100.93, abs=0.05)
 
 
 def test_functional_geometry_is_identical_for_every_pattern():
@@ -48,27 +51,46 @@ def test_pattern_depth_never_exceeds_the_decor_zone():
         assert dec.relief_base_radius_mm >= dec.zone_inner_radius_mm
 
 
-def test_wick_columns_fit_inside_the_insert_and_clear_the_tube():
+def test_single_wick_column_fits_and_clears_the_tube():
     f = p.check_engineering_preconditions().functional
-    r_c = f.wick_column_radius_mm
-    for x, y in f.wick_column_centers_mm:
-        assert math.hypot(x, y) + r_c <= f.insert_inner_radius_mm - p.WICK_COLUMN_WALL_MARGIN_MM + 1e-6
-        assert math.hypot(x - f.fill_tube_center_radius_mm, y) >= (
-            r_c + f.fill_tube_outer_radius_mm + p.WICK_COLUMN_WALL_MARGIN_MM - 1e-6
+    assert len(f.wick_column_centers_mm) == 1
+    assert f.wick_column_radius_mm < f.insert_inner_radius_mm - p.WALL_THICKNESS_MM
+    assert f.fill_tube_center_radius_mm - f.fill_tube_outer_radius_mm > (
+        f.wick_column_radius_mm + p.WICK_COLUMN_WALL_MARGIN_MM
+    )
+
+
+def test_pleat_facets_are_exactly_at_the_overhang_limit():
+    f = p.check_engineering_preconditions().functional
+    assert f.pleat_facet_angle_deg == pytest.approx(90.0 - p.MAX_OVERHANG_ANGLE_DEG, abs=1e-6)
+    k = p.pleat_amplitude_coefficient(f.pleat_count, f.funnel_slope_deg, f.pleat_facet_angle_deg)
+    assert k == pytest.approx(f.pleat_amplitude_per_mm)
+    # Steeper overall slope needs smaller pleats; >= 45 deg needs none.
+    assert p.pleat_amplitude_coefficient(32, 20.0, 45.0) < k
+    assert p.pleat_amplitude_coefficient(32, 45.0, 45.0) == 0.0
+
+
+def test_floor_is_much_lower_than_a_plain_45_degree_funnel():
+    """A smooth 45 deg funnel to the same column would rise r_ins - r_col."""
+    f = p.check_engineering_preconditions().functional
+    plain = f.insert_outer_radius_mm - f.wick_column_radius_mm
+    assert f.floor_outer_rise_mm < plain / 2
+
+
+def test_wick_column_scales_down_for_small_pots():
+    """REQ-017: the wick shrinks with the pot so the whole 80-200 mm range works;
+    Ø = min(max, D - 44) for this system's wall/clearance/tube values."""
+    small = derive_dimensions(_variant(d=80.0, h=100.0)).functional
+    assert 2 * small.wick_column_radius_mm == pytest.approx(36.0)
+    assert small.soil_depth_mm >= p.MIN_SOIL_DEPTH_MM
+    big = derive_dimensions(_variant(d=200.0, h=130.0)).functional
+    assert 2 * big.wick_column_radius_mm == pytest.approx(p.WICK_COLUMN_DIAMETER_MAX_MM)
+    for d in (80.0, 94.0, 140.0, 200.0):
+        f = derive_dimensions(_variant(d=d, h=120.0)).functional
+        assert len(f.wick_column_centers_mm) == 1
+        assert f.fill_tube_center_radius_mm - f.fill_tube_outer_radius_mm >= (
+            f.wick_column_radius_mm + p.WICK_COLUMN_WALL_MARGIN_MM - 1e-9
         )
-
-
-def test_floor_is_much_lower_than_a_single_funnel():
-    """v1's single 45 deg funnel rose ~50 mm; the multi-cup floor must stay low."""
-    f = p.check_engineering_preconditions().functional
-    single_funnel_rise = f.insert_outer_radius_mm - 16.575
-    assert f.floor_outer_rise_mm < single_funnel_rise / 3
-
-
-def test_small_smooth_variant_is_feasible():
-    f = derive_dimensions(_variant(d=80.0, h=100.0)).functional
-    assert len(f.wick_column_centers_mm) >= 1
-    assert f.soil_depth_mm >= p.MIN_SOIL_DEPTH_MM
 
 
 @pytest.mark.parametrize(

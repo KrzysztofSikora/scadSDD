@@ -3,6 +3,21 @@
 Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] — 2026-12-02
+
+### Zmieniono
+
+- **Doniczka v4.0.0**: **jeden knot** (kolumna 10 mm, Ø skalowana z
+  doniczką: Ø50 dla `medium`, Ø36 dla D = 80) pod lejkiem **gładkim od
+  strony ziemi** (~15°), z fałdami 45° tylko od spodu — druk bez podpór.
+  Ziemia ~1.37 l, woda ~147 ml. Otwory poprzeczne w dolinach fałd.
+  Rozwiązuje konflikty REQ-015 i REQ-017; nowe REQ-018, REQ-019.
+- Kolumna knotowa zamknięta od dołu dnem ze szczelinami 1.2 mm — ziemia
+  nie wypada do zbiornika (REQ-020); nowa kontrola
+  `wick_column_bottom_closed`.
+- Nowa kontrola walidacji `funnel_radial_slope` (spadek mierzony na bryle).
+- `geom_utils.convex_hull_solid` (dokładne wielościany — sektory plis).
+
 ## [0.6.0] — 2026-12-02
 
 ### Dodano — uporządkowany, deterministyczny proces

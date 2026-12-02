@@ -6,20 +6,27 @@
   systemu nie może wymagać trzeciego elementu (v2 miała osobną płytę dna
   — usunięta w v3.0.0 na polecenie użytkownika).
 * **Druk FDM bez podpór**, PETG, dysza 0.4 mm. Zbiornik drukuje się na
-  dnie. Wkład drukuje się pionowo, **stojąc na dolnych krawędziach kolumn
-  knotowych** (19 pierścieni Ø14 dla `medium`); miseczki 45° rosną z
-  kolumn, a ścianka wkładu zaczyna się na ich obrzeżach. Mała
-  powierzchnia styku ze stołem → **zalecany brim 5–8 mm** w slicerze
-  (zwłaszcza dla wysokich wariantów). Pliki STL są eksportowane od razu w
+  dnie. Wkład (v4) drukuje się pionowo, **stojąc na pierścieniu kolumny
+  knotowej Ø50** z jej szczelinowym dnem (~1470 mm² styku przy ~126 mm
+  wysokości); lejek rośnie z kolumny (dla D = 80 mm kolumna Ø36). **Zalecany
+  brim 5–8 mm** w slicerze (i ewentualnie
+  wolniejsze pierwsze warstwy).
+* **Lejek**: od strony ziemi gładki stożek ~15° — sam w sobie byłby
+  nawisem ~75°; drukowalność daje spód z fałdami, których boczne ścianki
+  są nachylone dokładnie 45° (amplituda fałdy rośnie liniowo z
+  promieniem). Lejek jest przez to grubszy przy ściance (do ~8 mm nad
+  dolinami) — świadomy koszt plastiku za gładką podłogę bez podpór.
+* **Kolumna knotowa skaluje się z doniczką** (`Ø = min(50, D − 44)`),
+  żeby rurka do dolewania zawsze się zmieściła; małe doniczki mają węższy
+  knot (Ø36 dla D = 80 mm). Krótki knot (10 mm) = płytki zbiornik
+  (~147 ml dla `medium`) — częstsze dolewanie. Pliki STL są eksportowane od razu w
   orientacji druku; pliki STEP — w pozycji złożonej.
 * **Kąt nawisu ≤ 45° od pionu** dla każdej powierzchni skierowanej w
   dół, w orientacji druku. Stąd: dno z wielu płytkich miseczek 45°
-  zamiast płaskiego dna (płaskie dno nad kolumnami wymagałoby podpór,
-  pojedynczy lejek zabierał ~50 mm wysokości), stożkowe gniazdo kołnierza,
+  (v3; w v4 zastąpione lejkiem plisowanym), stożkowe gniazdo kołnierza,
   rombowe szczeliny w kolumnach, stożek 45° na początku górnego pasa
   wzoru, ograniczenie skrętu wzorów (kąt helisy).
-* Otwór rurki do dolewania przechodzi przez nachyloną (45°) ściankę
-  miseczki — eliptyczny otwór z lekkim mostkiem u góry; przy Ø12 drukuje
+* Otwór rurki do dolewania przechodzi przez nachyloną ściankę lejka — eliptyczny otwór z lekkim mostkiem u góry; przy Ø12 drukuje
   się bez podpór (ścianka otworu jest pionowa, skan tego nie ocenia).
 * Dolne fazowanie zbiornika kompensuje „stopę słonia”.
 * **Geometria funkcjonalna nie zależy od wzoru.** Ścianka funkcjonalna
@@ -27,6 +34,9 @@
   strefie dekoracyjnej (1.5 mm na zewnątrz). Głębszy wzór wymaga zmiany
   `decor_zone_depth` — a to zmienia wnętrze dla **wszystkich** wzorów
   (nowa wersja specyfikacji), nigdy dla jednego.
+* Dno knota zatrzymuje ziemię (szczeliny 1.2 mm), ale szczeliny 2 mm w
+  lejku i w ściankach kolumny mogą przepuszczać drobną frakcję ziemi do
+  zbiornika (świadomy wybór użytkownika na rzecz napowietrzenia).
 * Oznaczenie na dnie zbiornika jest wytłoczone do góry (bez nawisu),
   pod kolumnami (2 mm prześwitu > 0.6 mm wytłoczenia). Krój pisma to
   domyślna czcionka systemowa Build123d/OCCT.
@@ -48,9 +58,9 @@
 * **Pojemność wody / objętość ziemi** są liczone operacjami boolowskimi
   na zbudowanej geometrii, nie ze wzoru. Pojemność dotyczy poziomu
   nominalnego (dno miseczek, `Z_cup`), nie maksymalnego napełnienia.
-* **Wzniesienie dna miseczkowego** (i głębokość ziemi) jest liczone
-  próbkowaniem odległości do najbliższej kolumny na siatce 0.5 mm, nie
-  analitycznie — błąd < 0.5 mm.
+* **Wzniesienie lejka** (i głębokość ziemi) jest liczone analitycznie z
+  geometrii plis; **spadek** dolin jest dodatkowo mierzony na bryle sondą
+  (`funnel_radial_slope`).
 * Liczby kolumn, szczelin i wycięć pochodzą z jawnych metadanych cech
   (`InsertFeatures`),
   nie z analizy topologii — analogicznie do liczby otworów w
