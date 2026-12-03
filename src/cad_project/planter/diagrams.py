@@ -17,7 +17,7 @@ import math
 from pathlib import Path
 
 import numpy as np
-from build123d import BuildSketch, Plane, Polygon, Shape, Vector
+from build123d import Align, Box, Pos, Rot, Shape, Vector
 
 from cad_project.planter import parameters as p
 from cad_project.planter.model import PlanterResult
@@ -34,24 +34,40 @@ _EDGE_SAMPLES = 24
 
 def _section_polygons(shape: Shape, angle_deg: float, sign: float, radius: float, z_max: float):
     """Closed (u, z) polylines of ``shape`` cut by the half-plane at ``angle_deg``
-    (u = signed radial distance, mirrored by ``sign``)."""
+    (u = signed radial distance, mirrored by ``sign``).
+
+    The cut is made by intersecting ``shape`` with a box lying on one side of
+    the plane and keeping the box-side faces that lie ON the plane — boolean
+    solid ∩ box is robust on lofted (B-spline) skins, while a direct
+    solid ∩ planar-face section dropped parts of the bowl wall.
+    """
     a = math.radians(angle_deg)
     ux, uy = math.cos(a), math.sin(a)
-    # z_dir chosen so the local Y axis (z_dir x x_dir) points up (+Z).
-    plane = Plane(origin=(0, 0, -5), x_dir=(ux, uy, 0), z_dir=(uy, -ux, 0))
-    with BuildSketch(plane) as sk:
-        Polygon((0, 0), (radius, 0), (radius, z_max + 10), (0, z_max + 10), align=None)
-    cut = shape & sk.sketch.faces()[0]
+    nx, ny = uy, -ux  # plane normal (horizontal), local Y = +Z
+    depth = 4 * radius
+    box = (
+        Pos(0, 0, -10)
+        * Rot(0, 0, angle_deg)
+        * Box(radius, depth, z_max + 30, align=(Align.MIN, Align.MAX, Align.MIN))
+    )
+    cut = shape & box
     loops: list[np.ndarray] = []
     if cut is None:
         return loops
     for face in cut.faces():
+        c = face.center()
+        nrm = face.normal_at(c)
+        on_plane = abs(c.X * nx + c.Y * ny) < 1e-4 and abs(abs(nrm.X * nx + nrm.Y * ny) - 1) < 1e-6
+        if not on_plane:
+            continue
         for wire in (face.outer_wire(), *face.inner_wires()):
+            # Sample the wire as ONE curve: per-edge sampling after
+            # order_edges() can leave edges reversed (zig-zag polygons).
+            n = _EDGE_SAMPLES * max(1, len(wire.edges()))
             pts: list[tuple[float, float]] = []
-            for edge in wire.order_edges():
-                for k in range(_EDGE_SAMPLES):
-                    v: Vector = edge.position_at(k / _EDGE_SAMPLES)
-                    pts.append((sign * (v.X * ux + v.Y * uy), v.Z))
+            for k in range(n):
+                v: Vector = wire.position_at(k / n)
+                pts.append((sign * (v.X * ux + v.Y * uy), v.Z))
             if len(pts) >= 3:
                 loops.append(np.asarray(pts))
     return loops
@@ -81,7 +97,9 @@ def _render(result: PlanterResult, path: Path) -> RenderOutcome:
     from matplotlib.path import Path as MplPath
 
     f = result.dimensions.functional
-    big_r = f.outer_diameter_mm / 2 + 2
+    bowl = result.dimensions.bowl
+    max_outer_r = bowl.belly_radius_mm if bowl is not None else f.outer_diameter_mm / 2
+    big_r = max_outer_r + 2
     z_max = f.height_mm
     halves = ((0.0, 1.0), (_left_half_angle(result), -1.0))  # right = tube, left = slotted valley
 
@@ -145,7 +163,7 @@ def _render(result: PlanterResult, path: Path) -> RenderOutcome:
          (f.reservoir_inner_radius_mm - 10, water_z), (20, -22))
     note(f"Ziemia: {result.soil_volume_ml / 1000:.2f} l", (-20, f.height_mm - 30), (-big_r - 10, z_max + 18))
     note("Zbiornik = zewnętrzna doniczka\n(wzór dekoracyjny tylko w strefie zewn.)",
-         (f.outer_diameter_mm / 2, f.height_mm * 0.45), (big_r + 6, f.height_mm * 0.45))
+         (max_outer_r, f.height_mm * 0.45), (big_r + 6, f.height_mm * 0.45))
     note("Gniazdo 45° + kołnierz wkładu", (f.seat_radius_mm, f.reservoir_height_mm),
          (big_r + 6, f.height_mm + 6))
 

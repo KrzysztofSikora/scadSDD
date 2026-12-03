@@ -41,6 +41,7 @@ def test_functional_geometry_is_identical_for_every_pattern():
     functional = {p.check_engineering_preconditions(v).functional for v in p.variant_ids()}
     assert len(functional) == 1
     textures = {p.get_variant(v).texture.type for v in p.variant_ids()}
+    assert any(p.get_variant(v).form.type == "organic_bowl" for v in p.variant_ids())
     assert {"spiral_ribs", "waves", "diamonds"} <= textures
 
 

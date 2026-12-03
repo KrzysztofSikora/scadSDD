@@ -41,6 +41,19 @@
 * Oznaczenie na dnie zbiornika jest wytłoczone do góry (bez nawisu),
   pod kolumnami (2 mm prześwitu > 0.6 mm wytłoczenia). Krój pisma to
   domyślna czcionka systemowa Build123d/OCCT.
+* **Organic Bowl (v5.1.0)**: dolna część misy to łuk kuli — ściana
+  zewnętrzna do 33.2° od pionu (limit 45°), więc drukuje się bez podpór;
+  na Bambu Lab P1S z 0.4 mm dyszą zalecane ≥ 3 obrysy. Kula „jak na
+  zdjęciu” z małą podstawą (spód zaokrąglony do ~70°) wymagałaby podpór —
+  odrzucona; zamiast tego podstawa Ø150 jako cięciwa kuli (stabilniejsza
+  niż cylinder Ø140). Przy rancie misa ma wklęsłe zaokrąglenie
+  (`rim_fillet_radius`) przechodzące w pionowy pas gniazda wkładu (luz
+  sprawdzany przed budową i na bryłach).
+  Skóra misy to loft (B-spline) — budowa ~30–60 s, skan nawisów ~30 s.
+  **Misa nie ma wytłoczonego oznaczenia na dnie** (booleany tekstu z
+  powierzchnią B-spline w OCCT nierzetelne/wolne). Objętość zbiornika
+  misy w raporcie jest przybliżona (±~1%, całkowanie OCCT na B-spline);
+  STL eksportowany z tolerancją cięciwy 0.01 mm.
 * Stół 220×220 mm, z marginesem → średnica wariantu ≤ 200 mm.
 * Doniczka nie jest pojemnikiem ciśnieniowym ani na wodę pitną. PETG
   drukowany warstwowo może przeciekać: zalecane 3+ obrysy (ścianka 2 mm
@@ -78,3 +91,8 @@
   walcowej (romby) albo pokrywające się walce obrotowe i skręcone
   psują operacje boolowskie, więc drugi zestaw żeberek nie ma rdzenia, a
   pasy cofają się 0.3 mm pod rdzeń reliefu.
+* Sprawdzenia, które z założenia nie dotyczą wariantu, raport wymienia w
+  `not_applicable_checks` (z powodem) — np. `pattern_confined_to_decor_zone`
+  dla formy `organic_bowl`, która nie przyjmuje wzorów.
+  `tools/check_requirements.py` pomija je w tym raporcie, ale sprawdzenie
+  musi przejść w co najmniej jednym innym.

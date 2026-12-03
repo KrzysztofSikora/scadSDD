@@ -171,3 +171,50 @@ requirements:
       - "check:funnel_radial_slope"
       - "check:insert_supports_only_under_funnel"
       - "test:tests/planter/test_geometry.py::test_funnel_is_smooth_on_both_sides"
+
+  - id: REQ-022
+    text: "Nowy wariant osłonki „Organic Bowl”: obła misa boho — szeroki zaokrąglony korpus zwężający się przy podstawie i otworze, płynne przejścia, delikatna spiralna faktura (żłobienia), płaska podstawa, gładki rant; docelowo czarny PETG."
+    source: "użytkownik, 2026-12-02 (opis „Organic Bowl” + obraz referencyjny)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_forms.py::test_bowl_shape_matches_the_design"
+
+  - id: REQ-023
+    text: "Pełna kompatybilność z istniejącym wkładem: geometria wkładu bez zmian, tolerancje montażowe zachowane."
+    source: "użytkownik, 2026-12-02 (Organic Bowl — wymagania techniczne)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_forms.py::test_insert_is_unchanged_and_fits_the_bowl"
+      - "check:rim_seat_matches_insert"
+      - "check:insert_clearance_min"
+
+  - id: REQ-024
+    text: "Osłonka drukowalna FDM bez podpór (Bambu Lab P1S) i ze szczelnym, pełnym dnem zbiornika."
+    source: "użytkownik, 2026-12-02 (Organic Bowl — wymagania techniczne)"
+    status: active
+    verified_by:
+      - "check:reservoir_printable_without_supports"
+      - "check:reservoir_floor_closed"
+      - "test:tests/planter/test_forms.py::test_bowl_prints_without_supports_and_has_a_closed_floor"
+
+  - id: REQ-025
+    text: "Parametryzacja osłonki: kształt, intensywność faktury, grubość ścianek, liczba spiralnych żłobień."
+    source: "użytkownik, 2026-12-02 (Organic Bowl — wymagania techniczne)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_forms.py::test_bowl_parameters_drive_the_geometry"
+
+  - id: REQ-026
+    text: "Nowy wariant bez nadpisywania poprzednich (istniejące warianty i wydania bez zmian); wersjonowanie zgodne z SemVer — nowy wariant = MINOR (5.1.0)."
+    source: "użytkownik, 2026-12-02 („Utwórz nowy wariant bez nadpisywania poprzedniego”; „zrób wersjonowanie zgodnie ze standardami”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_forms.py::test_existing_variants_are_unchanged"
+
+  - id: REQ-027
+    text: "Przekrój osłonki Organic Bowl kulisty jak na zdjęciu referencyjnym (wypukły od podstawy do rantu, bez „szyjki”); najbardziej stabilna płaska podstawa, która z boku nie wygląda na stopkę (cięciwa kuli, ≥ ślad cylindra); żłobienia spiralne bez zmian."
+    source: "użytkownik, 2026-12-03 („chciałbym żeby było bardziej jak bowl … przekrój jak na zdjęciu”; wybory: „A, ale żeby się nie przewracała”, „Zostaw spiralne”, „najbardziej stabilna … podstawę której nie widać z boku … płaską”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_forms.py::test_bowl_is_a_ball_on_a_wide_flat_base"
+      - "check:reservoir_printable_without_supports"

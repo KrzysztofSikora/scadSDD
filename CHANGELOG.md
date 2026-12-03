@@ -3,6 +3,29 @@
 Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] — 2026-12-02
+
+### Dodano
+
+- **Doniczka v5.1.0 — osłonka „Organic Bowl”** (wariant `organic-bowl`):
+  nowa forma zbiornika (`src/cad_project/planter/forms.py`) — kulista
+  misa (łuk kuli od płaskiej podstawy Ø150, brzusiec Ø180, zaokrąglenie w
+  gładki rant) ze spiralnymi żłobieniami; stabilniejsza niż cylinder;
+  pełna zgodność z niezmienionym wkładem (luz 0.50 mm), druk bez podpór
+  (ściany ≤ 33.2°), pełne dno. Parametry: kształt, promień zaokrąglenia
+  rantu, głębokość/liczba/skręt żłobień, grubość ścianki.
+- Kontrole dla każdej formy: `rim_seat_matches_insert`,
+  `insert_clearance_min` (odległość OCCT), `reservoir_floor_closed`;
+  gęstszy skan nawisów dla dużych ścian.
+- Raport walidacji: `not_applicable_checks` (sprawdzenie celowo nie
+  uruchomione dla wariantu, z powodem); `tools/check_requirements.py`
+  odróżnia je od brakujących.
+
+### Poprawiono
+
+- Przekrój 2D (`section-diagram.png`) wycinany przecięciem z bryłą
+  pomocniczą — poprawny także dla ścian B-spline (cały brzusiec misy).
+
 ## [0.8.0] — 2026-12-02
 
 - v5.0.0 doniczki oznaczona jako **wzór bazowy** — tag

@@ -388,3 +388,97 @@ od tego stanu, a ich rendery porównuje się z nim:
 `python tools/render_compare.py planter --variant medium --against 5.0.0`.
 Wcześniejszy wybór „wersjonowanie bez tagów git” (REQ-006) dotyczył
 wydań; tag wzoru jest dodatkowym, jawnym poleceniem użytkownika.
+
+## 2026-12-02 — v5.1.0 — wariant osłonki Organic Bowl
+
+**Wymagania**: REQ-022, REQ-023, REQ-024, REQ-025, REQ-026 (`requirements.yaml`)
+
+**Problem**: użytkownik chce nowego wariantu zewnętrznej osłonki „Organic
+Bowl” (obła misa boho ze spiralną fakturą, obraz referencyjny), w pełni
+zgodnego z niezmienionym wkładem, drukowalnego bez podpór (Bambu Lab P1S),
+z pełnym dnem i parametryzowanego — bez nadpisywania wariantów v5.
+
+**Rozważone opcje**: (1) nowy moduł wzoru (`patterns.py`) — odrzucone:
+wzory żyją w strefie 1.5 mm cylindra i nie zmienią sylwetki; (2) **nowa
+forma zbiornika** (`forms.py`) obok `cylinder` — wybrane: sylwetka misy +
+własne żłobienia, wspólny interfejs z wkładem.
+
+**Decyzja**: forma `organic_bowl`. Profil zewnętrzny = dwa przejścia
+kosinusowe (podstawa → brzusiec → pas rantu) z pionowymi stycznymi we
+wszystkich trzech punktach (płynne przejścia, płaska podstawa, gładki
+rant). Żłobienia spiralne `depth·okno(z)·(1 − cos N(θ − φ(z)))/2`, z
+wygaszeniem przy podstawie i rancie. Wnętrze = profil przesunięty o
+(żłobienie + ścianka) wzdłuż normalnej; pas rantu (6 mm) identyczny z
+cylindrem (ten sam promień wewnętrzny i gniazdo 45°), więc wkład pasuje
+bez zmian. Warunki sprawdzane przed budową (`derive_bowl`): spadki ≤ 45°
+na siatce 0.25 mm × 1440 (zewnątrz ze żłobieniami, wewnątrz), luz do
+obwiedni wkładu ≥ `fit_clearance` na całej wysokości, dno szersze niż
+kolumna, brzusiec ≤ 200 mm i stół.
+
+Wariant `organic-bowl` (D brzuśca 180, podstawa 126, brzusiec na 50 mm,
+pas rantu 6 mm, ścianka 2 mm, 36 żłobień × 0.6 mm, skręt 60°, wygaszenie
+10 mm): najbardziej stroma ściana zewnętrzna 43.1° (wewnętrzna 25.5°),
+luz do wkładu zmierzony na bryłach 0.500 mm (minimum przy rancie), dno
+Ø122 wewnątrz, woda ~127 ml, ziemia bez zmian (wkład ten sam).
+
+Budowa: **jeden loft** skóry ze żłobieniami − jeden loft wnętrza (okręgi
+na profilu + pas rantu) − fazowania; ~30–60 s. **Bez wytłoczonego
+oznaczenia na dnie** (odstępstwo od detalu z REQ-007 tylko dla tej formy):
+każda próba dodania tekstu do bryły z lofta B-spline była w OCCT
+wielominutowa albo dawała pozornie złą objętość — dzielenie skóry na
+lofty, napis wtopiony w dno, `glue`, fuzzy fuse, weryfikacja punktami
+(~5 s/punkt). Oznaczenie wydania niosą nazwa wariantu, raport i manifest.
+Ustalono przy tym, że objętość OCCT dla takich brył jest ~1% niedokładna
+(klasyfikacja 600 punktów: geometria poprawna) — dopisane do skilla
+`occt-pitfalls`; eksport STL misy z tolerancją 0.01 mm (domyślne 0.001 mm
+→ dziesiątki minut).
+
+**Wersja**: najpierw oznaczona jako 5.0.1 (prośba użytkownika), po czym —
+na polecenie użytkownika „zrób wersjonowanie zgodnie ze standardami” —
+poprawiona na **5.1.0** zgodnie z SemVer i regułami skilla `spec-bump`:
+nowy wariant bez zmiany istniejących = MINOR. 5.0.1 nigdy nie zostało
+wydane. Istniejące warianty bez zmian (test porównuje `medium` z
+wydaniem v5.0.0); wzór bazowy `planter-v5.0.0-wzor` nienaruszony.
+
+**Zmienione parametry / konsekwencje**: nowe pole wariantu `form`
+(domyślnie `cylinder`); nowe kontrole `rim_seat_matches_insert`,
+`insert_clearance_min`, `reservoir_floor_closed` (dla każdej formy);
+`pattern_confined_to_decor_zone` tylko dla cylindra; skan nawisów gęstszy
+dla dużych ścian (`printability._samples`).
+
+**Do potwierdzenia przez użytkownika**: brak oznaczenia na dnie misy;
+wymiary misy (brzusiec
+180, podstawa 126, wysokość brzuśca 50, pas rantu 6), żłobienia (36 ×
+0.6 mm, 60°, wygaszenie 10 mm), kolor renderu [0.17, 0.17, 0.18].
+
+### Korekta przed wydaniem — przekrój kulisty (v5.1.0, nadal niewydane)
+
+**Wymagania**: REQ-022, REQ-024, REQ-027.
+
+**Problem**: użytkownik (zdjęcie referencyjne kulistej misy): „chciałbym,
+żeby było bardziej jak bowl, czyli taki przekrój osłonki jak na zdjęciu”.
+Profil kosinusowy miał wklęsłą „szyjkę” pod rantem i wąską podstawę.
+
+**Rozważone opcje** (szkice koncepcyjne, rant Ø137 i wkład stałe, luz
+0.5 mm we wszystkich): A — kula Ø170, podstawa Ø125, nawis 44.4°; B —
+pełna misa Ø180, podstawa Ø137; C — kula jak na zdjęciu, podstawa Ø90,
+spód do 70° (**wymaga podpór**, łamie REQ-024). Użytkownik: „A, ale żeby
+się nie przewracała”; żłobienia spiralne zostają. Kąty przewrócenia
+napełnionej doniczki (CoM z brył `medium`: wkład, ziemia 0.4–1.2 g/cm³,
+woda; ziemia 0.8 → z_CoM ≈ 65 mm): podstawa Ø125 → 43.6°, Ø140 (jak
+cylinder) → 46.9°, Ø150 → 48.7°. Użytkownik: „najbardziej stabilna …
+podstawa, której nie widać z boku, płaska”.
+
+**Decyzja**: dół misy = **łuk kuli** ze środkiem na wysokości brzuśca;
+płaska podstawa Ø150 jest cięciwą tej kuli (kula Ø181.7 ≈ brzusiec Ø180
+na 50 mm), więc z boku widać kulę, a nie stopkę; ściana opuszcza stół pod
+33.2° (bez podpór). Nad brzuścem wypukły łuk i wklęsłe zaokrąglenie R10
+w pas rantu (styczne; bez kosinusowej „szyjki”). Brzusiec Ø180 zamiast
+Ø170 z opcji A: przy Ø170 ta sama podstawa wymusza brzusiec na 40 mm i
+długi, płaski bok — Ø180 daje kulę z brzuścem na ~40% wysokości, jak na
+zdjęciu. Nowy parametr formy `rim_fillet_radius` (10 mm). Podstawa ≥
+`outer_diameter` sprawdzana testem (REQ-027).
+
+**Konsekwencje**: woda ~205 ml (szersze dno; było ~128 ml), ziemia bez
+zmian, ściany 33.2° / 30.7°, luz 0.50 mm. Wersja bez zmian (5.1.0 nie
+było wydane ani commitowane).

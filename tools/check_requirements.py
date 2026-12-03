@@ -45,16 +45,27 @@ def _test_exists(root: Path, ref: str) -> bool:
 
 
 def _check_status(reports: list[dict[str, Any]], check_id: str) -> str | None:
-    """None if passed everywhere, else a reason."""
+    """None if passed everywhere it applies, else a reason.
+
+    A report may list a check under ``not_applicable_checks`` (with a reason)
+    — e.g. a decorative-pattern check for a form that takes no patterns. Such
+    a report is skipped, but the check must still pass in at least one report.
+    """
     if not reports:
         return "no validation report found (run the model's `all`)"
+    ran = 0
     for report in reports:
         statuses = {c["id"]: c["status"] for c in report.get("checks", [])}
         variant = (report.get("variant") or {}).get("id", "-")
         if check_id not in statuses:
+            if check_id in (report.get("not_applicable_checks") or {}):
+                continue
             return f"check missing in report (variant {variant})"
         if statuses[check_id] != "passed":
             return f"check {statuses[check_id]} (variant {variant})"
+        ran += 1
+    if ran == 0:
+        return "check not applicable in any report"
     return None
 
 

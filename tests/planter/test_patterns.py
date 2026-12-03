@@ -19,13 +19,18 @@ _BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
 
 
 def test_every_pattern_has_a_variant_or_is_smooth():
-    used = {p.get_variant(v).texture.type for v in p.variant_ids()}
+    used = {p.get_variant(v).texture.type for v in _cylinder_variants()}
     assert set(PATTERNS) - used <= {"smooth"}
+
+
+def _cylinder_variants() -> list[str]:
+    """Pattern modules belong to the cylinder form (forms are tested in test_forms.py)."""
+    return [v for v in p.variant_ids() if p.get_variant(v).form.type == "cylinder"]
 
 
 @pytest.fixture(scope="module")
 def reservoirs():
-    return {v: build_reservoir(p.check_engineering_preconditions(v)) for v in p.variant_ids()}
+    return {v: build_reservoir(p.check_engineering_preconditions(v)) for v in _cylinder_variants()}
 
 
 def test_every_pattern_builds_a_valid_printable_reservoir(reservoirs):

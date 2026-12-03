@@ -303,7 +303,9 @@ do dolewania, wycięcia na palce. Konstrukcja jest stała; **wariant** wybiera
 tylko średnicę, wysokość i **wzór** — wymienny moduł
 (`src/cad_project/planter/patterns.py`: `smooth`, `spiral_ribs`, `waves`,
 `diamonds`), który żyje wyłącznie w strefie dekoracyjnej i nie zmienia
-wnętrza zbiornika ani dopasowania wkładu.
+wnętrza zbiornika ani dopasowania wkładu. Sylwetkę osłonki wybiera
+**forma** (`forms.py`): `cylinder` albo `organic_bowl` — kulista misa
+ze spiralnymi żłobieniami (wariant `organic-bowl`, ten sam wkład).
 
 ```bash
 python -m cad_project.planter.cli variants                 # lista wariantów

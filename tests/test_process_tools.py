@@ -93,6 +93,18 @@ def test_ledger_resolves_tests_and_checks():
     assert len(problems) == 2
 
 
+def test_ledger_skips_checks_declared_not_applicable():
+    ran = {"checks": [{"id": "c1", "status": "passed"}], "variant": {"id": "a"}}
+    skipped = {"checks": [], "variant": {"id": "b"}, "not_applicable_checks": {"c1": "why"}}
+    silent = {"checks": [], "variant": {"id": "c"}}
+    led = _ledger(verified_by=["check:c1"])
+    assert check_requirements.verify(led, REPO_ROOT, [ran, skipped])[0] == []
+    problems, _ = check_requirements.verify(led, REPO_ROOT, [ran, silent])
+    assert any("missing" in p for p in problems)
+    problems, _ = check_requirements.verify(led, REPO_ROOT, [skipped])
+    assert any("not applicable in any report" in p for p in problems)
+
+
 def test_ledger_open_conflict_blocks():
     _, questions = check_requirements.verify(
         _ledger(status="open-conflict", conflicts_with=["REQ-002"], question="A czy B?"),

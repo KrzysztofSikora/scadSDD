@@ -55,9 +55,25 @@ def export_step_file(part: Part, path: Path = STEP_PATH) -> ExportOutcome:
     )
 
 
-def export_stl_file(part: Part, path: Path = STL_PATH) -> ExportOutcome:
-    """Export ``part`` to STL (binary) at ``path``."""
-    return _run_export(path, lambda p: export_stl(part, p))
+def export_stl_file(
+    part: Part,
+    path: Path = STL_PATH,
+    *,
+    tolerance_mm: float = 0.001,
+    angular_tolerance_rad: float = 0.1,
+) -> ExportOutcome:
+    """Export ``part`` to STL (binary) at ``path``.
+
+    The defaults are build123d's (unchanged for every existing model). Large
+    freeform (B-spline) skins need a coarser ``tolerance_mm`` — at 0.001 mm a
+    lofted bowl takes tens of minutes and produces a huge mesh, far below
+    FDM resolution.
+    """
+    return _run_export(
+        path,
+        lambda p: export_stl(part, p, tolerance=tolerance_mm,
+                             angular_tolerance=angular_tolerance_rad),
+    )
 
 
 def existing_export_outcome(path: Path, label: str) -> ExportOutcome:

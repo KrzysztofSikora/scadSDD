@@ -18,6 +18,9 @@ geometrię (bez wyjątku). Regresje: `tests/test_geom_utils.py`.
 | `extrude_linear_with_rotation` dzieli przez zero | skręt 0° | dla skrętu 0 użyj zwykłego `Solid.extrude` |
 | Długie wewnętrzne cięcie gwintu daje 0 brył | limit OCCT dla długich cięć helikalnych | dziel cięcie na odcinki (patrz rifle_mount) |
 | Wynik `a & b` to `None` | brak części wspólnej | sprawdzaj `None` przed `.volume` |
+| `volume` bryły z dużą, przyciętą powierzchnią B-spline (loft) jest ~1–3% niedokładne — wygląda jak „zgubiony materiał” po boolu, choć geometria jest dobra | domyślne całkowanie objętości OCCT (`BRepGProp`) na przyciętych ścianach B-spline; wersja z zadaną precyzją jest bardzo wolna | weryfikuj bool klasyfikacją punktów (`geom_utils.union_point_mismatches`, używane przez `checked_fuse`), nie samą objętością; objętości takich brył traktuj jako przybliżone (±~1%) |
+| Eksport STL / siatkowanie trwa > 10 min (800 tys. trójkątów na jednej ścianie) | **obrotowa** powierzchnia ze splajnu (revolve splajnu) — OCCT siatkuje ją bardzo gęsto | zamiast revolve splajnu: loft przez okręgi (zwykła B-spline); dla dużych skór `export_stl_file(..., tolerance_mm=0.01)` |
+| Operacja z dużym loftem (B-spline) trwa minuty i/lub daje **złą objętość** (+4000 mm³ bez błędu) — np. wytłoczony napis na dnie misy | wiele małych ścian (litery, wielościenny profil) przecinanych z jedną ogromną ścianą B-spline; tryb `glue` też zawodzi | dziel skórę na lofty ze **wspólnym przekrojem** i operuj tylko na małym; profile wewnętrzne jako jeden splajn, nie wielokąt; zawsze porównuj objętość z niezależnym wyliczeniem |
 
 ## Kroki przy pisaniu geometrii
 

@@ -17,9 +17,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from build123d import Align, Cylinder, Part, Pos
+from build123d import Align, Box, Compound, Cylinder, GeomType, Part, Pos
 
 from cad_project.exports import ExportOutcome
+from cad_project.geom_utils import revolve_profile
 from cad_project.measurements import Measurements, measure
 from cad_project.planter import parameters as p
 from cad_project.planter.model import (
@@ -137,14 +138,30 @@ def _overhang_check(prefix: str, part: Part) -> ValidationCheck:
 
 
 def _radial_extent_mm(part: Part) -> float:
-    """Max distance of the solid from the Z axis, measured on its vertices
-    and on sampled edge points (rib tips are curved edges, not vertices)."""
+    """Max distance of the solid from the Z axis, measured on sampled edge
+    points (rib tips are curved edges, not vertices) and on a dense grid over
+    every large freeform (B-spline) face — a lofted bowl's widest point lies
+    inside its skin face, far from any edge."""
     best = 0.0
     for edge in part.edges():
         for k in range(17):
             pt = edge.position_at(k / 16)
             best = max(best, math.hypot(pt.X, pt.Y))
+    for face in part.faces():
+        if face.geom_type != GeomType.BSPLINE or face.area < _FREEFORM_FACE_MIN_AREA_MM2:
+            continue
+        for i in range(_FREEFORM_U_SAMPLES):
+            for j in range(_FREEFORM_V_SAMPLES):
+                pt = face.position_at(i / (_FREEFORM_U_SAMPLES - 1), j / (_FREEFORM_V_SAMPLES - 1))
+                best = max(best, math.hypot(pt.X, pt.Y))
     return best
+
+
+# Dense sampling of large freeform faces for the outer-diameter measurement
+# (about 10 samples per spiral groove around, ~1 mm vertically).
+_FREEFORM_FACE_MIN_AREA_MM2 = 1000.0
+_FREEFORM_U_SAMPLES = 361
+_FREEFORM_V_SAMPLES = 128
 
 
 def _interference_check(name_a: str, a: Part, name_b: str, b: Part) -> ValidationCheck:
@@ -196,6 +213,21 @@ def _pattern_confinement_check(result: PlanterResult) -> ValidationCheck:
         status=PASSED if diff <= 1e-3 else FAILED,
         message="" if diff <= 1e-3 else f"Pattern changes functional geometry by {diff:.4f} mm^3.",
     )
+
+
+def not_applicable_checks(result: PlanterResult) -> dict[str, str]:
+    """Checks deliberately not run for this variant, with the reason (written
+    to the report, so the requirements ledger can tell "not applicable" from
+    "missing")."""
+    if result.dimensions.bowl is not None:
+        return {
+            "pattern_confined_to_decor_zone": (
+                "forma organic_bowl nie przyjmuje wzorów dekoracyjnych "
+                "(derive_dimensions wymusza texture: smooth); interfejs wkładu "
+                "sprawdzają rim_seat_matches_insert i insert_clearance_min"
+            ),
+        }
+    return {}
 
 
 def floor_underside_z(part: Part, x: float, y: float, z_from: float, z_to: float) -> float | None:
@@ -278,6 +310,82 @@ def _funnel_slope_check(result: PlanterResult) -> ValidationCheck:
     )
 
 
+def _rim_seat_check(result: PlanterResult) -> ValidationCheck:
+    """The top rim band (inner wall + 45 deg seat) must be identical to the
+    functional shell's for every reservoir form — it is the insert interface."""
+    f = result.dimensions.functional
+    band = 6.0
+    r_out = f.wall_outer_radius_mm - p.EDGE_CHAMFER_MM - 0.1
+    region = revolve_profile([
+        (f.reservoir_inner_radius_mm - 1.0, f.reservoir_height_mm - band),
+        (r_out, f.reservoir_height_mm - band),
+        (r_out, f.reservoir_height_mm + 1.0),
+        (f.reservoir_inner_radius_mm - 1.0, f.reservoir_height_mm + 1.0),
+    ])
+    actual_hit = result.reservoir.part & region
+    expected_hit = reservoir_functional_shell(result.dimensions) & region
+    actual = actual_hit.volume if actual_hit is not None else 0.0
+    expected = expected_hit.volume if expected_hit is not None else 0.0
+    diff = abs(actual - expected)
+    return ValidationCheck(
+        id="rim_seat_matches_insert",
+        description="Rant i gniazdo 45° zbiornika identyczne z interfejsem wkładu (każda forma).",
+        expected=round(expected, 3),
+        actual=round(actual, 3),
+        tolerance=1e-2,
+        status=PASSED if diff <= 1e-2 else FAILED,
+        message="" if diff <= 1e-2 else f"Rim band differs by {diff:.3f} mm^3.",
+    )
+
+
+def _insert_clearance_check(result: PlanterResult) -> ValidationCheck:
+    """Smallest gap between the reservoir's inner surface and the insert below
+    the seat, measured with an exact OCCT distance. The inner surface is the
+    boundary of the reservoir cavity (a simple solid), so the distance is
+    taken to the cavity's faces — not to the whole (possibly lofted) pot."""
+    f = result.dimensions.functional
+    z_cut = f.z_seat_start_mm - 0.5
+    below = Pos(0, 0, -1) * Box(1000, 1000, z_cut + 1,
+                                align=(Align.CENTER, Align.CENTER, Align.MIN))
+    inner_faces = []
+    for fc in result.reservoir.cavity.faces():
+        face_bottom = fc.bounding_box().min.Z
+        if face_bottom < z_cut:
+            inner_faces.append(fc)
+    gap = Compound(children=inner_faces).distance_to(result.insert.part & below)
+    ok = gap >= p.FIT_CLEARANCE_MM - p.tolerance_for("fit_clearance")
+    return ValidationCheck(
+        id="insert_clearance_min",
+        description="Najmniejszy luz zbiornik–wkład poniżej gniazda (zmierzony na bryłach).",
+        expected=f">= {p.FIT_CLEARANCE_MM - p.tolerance_for('fit_clearance')}",
+        actual=round(gap, 4),
+        tolerance=p.tolerance_for("fit_clearance"),
+        status=PASSED if ok else FAILED,
+        message="" if ok else f"Insert comes within {gap:.3f} mm of the reservoir.",
+    )
+
+
+def _floor_closed_check(result: PlanterResult) -> ValidationCheck:
+    """The reservoir floor is a full, closed slab under the whole cavity."""
+    f = result.dimensions.functional
+    b = result.dimensions.bowl
+    r_floor = b.floor_inner_radius_mm if b is not None else f.reservoir_inner_radius_mm
+    slab = Pos(0, 0, 0.7) * Cylinder(r_floor, p.FLOOR_THICKNESS_MM - 0.7,
+                                     align=(Align.CENTER, Align.CENTER, Align.MIN))
+    hit = result.reservoir.part & slab
+    filled = (hit.volume if hit is not None else 0.0) / slab.volume
+    ok = filled >= 1 - 1e-6
+    return ValidationCheck(
+        id="reservoir_floor_closed",
+        description="Dno zbiornika jest pełne i szczelne pod całym wnętrzem.",
+        expected=1.0,
+        actual=round(filled, 9),
+        tolerance=1e-6,
+        status=PASSED if ok else FAILED,
+        message="" if ok else "Reservoir floor has openings.",
+    )
+
+
 def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements]) -> list[ValidationCheck]:
     f = result.dimensions.functional
     res, ins = result.reservoir, result.insert
@@ -304,8 +412,8 @@ def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements
     checks = [
         _dimension_check(
             "outer_diameter",
-            "Zmierzona średnica zewnętrzna zbiornika (z wzorem) zgodna z wariantem.",
-            f.outer_diameter_mm,
+            "Zmierzona średnica zewnętrzna zbiornika (z wzorem / brzuśca misy) zgodna z wariantem.",
+            res.features.outer_diameter_mm,
             measured_outer_d,
             p.tolerance_for("outer_diameter_tolerance"),
         ),
@@ -415,7 +523,10 @@ def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements
             tolerance=0,
             status=PASSED if len(parts) == 2 else FAILED,
         ),
-        _pattern_confinement_check(result),
+        *([_pattern_confinement_check(result)] if result.dimensions.bowl is None else []),
+        _rim_seat_check(result),
+        _insert_clearance_check(result),
+        _floor_closed_check(result),
         _interference_check(RESERVOIR, parts[RESERVOIR], INSERT, parts[INSERT]),
     ]
     checks.append(_overhang_check(RESERVOIR, print_oriented(RESERVOIR, parts[RESERVOIR])))
@@ -612,6 +723,7 @@ def build_report(
             for name in PART_NAMES
         },
         "checks": [c.as_dict() for c in checks],
+        "not_applicable_checks": not_applicable_checks(result),
         "exports": {
             **{
                 name: {

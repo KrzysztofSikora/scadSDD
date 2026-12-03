@@ -55,6 +55,7 @@ logger = logging.getLogger("cad_project.planter")
 EXTRA_PREVIEWS = ("assembly", "assembly-exploded", "assembly-section", "section-diagram")
 
 RESERVOIR_COLOR = (0.86, 0.83, 0.78)
+BOWL_STL_TOLERANCE_MM = 0.01
 INSERT_COLOR = (0.45, 0.62, 0.48)
 
 
@@ -131,7 +132,13 @@ def _export(result: PlanterResult, paths: VariantPaths) -> dict[str, tuple[Expor
     outcomes = {}
     for name, part in result.parts().items():
         step = export_step_file(part, paths.step(name))
-        stl = export_stl_file(print_oriented(name, part), paths.stl(name))
+        if name == RESERVOIR and result.dimensions.bowl is not None:
+            # Lofted freeform skin: mesh at 0.01 mm chord / 0.1 rad (well below
+            # the 0.4 mm nozzle); build123d's 0.001 mm default takes > 10 min.
+            stl = export_stl_file(print_oriented(name, part), paths.stl(name),
+                                  tolerance_mm=BOWL_STL_TOLERANCE_MM)
+        else:
+            stl = export_stl_file(print_oriented(name, part), paths.stl(name))
         for o in (step, stl):
             logger.info("Export: %s -> %s", o.status, o.path)
         outcomes[name] = (step, stl)
@@ -142,10 +149,11 @@ def _render(result: PlanterResult, paths: VariantPaths) -> tuple[dict[str, Rende
     """Per-part renders (print orientation; the insert seen from below so the
     wick columns show) + assembly, exploded view, 3D half-section and the
     annotated 2D section of the self-watering mechanism."""
-    colors = {RESERVOIR: RESERVOIR_COLOR, INSERT: INSERT_COLOR}
+    res_color = result.dimensions.variant.form.render_color or RESERVOIR_COLOR
+    colors = {RESERVOIR: res_color, INSERT: INSERT_COLOR}
     previews = {
         RESERVOIR: render_scene_png(
-            [(print_oriented(RESERVOIR, result.reservoir.part), RESERVOIR_COLOR)],
+            [(print_oriented(RESERVOIR, result.reservoir.part), res_color)],
             paths.preview(RESERVOIR),
         ),
         INSERT: render_scene_png(
@@ -158,12 +166,12 @@ def _render(result: PlanterResult, paths: VariantPaths) -> tuple[dict[str, Rende
     explode = result.dimensions.functional.height_mm * 0.75
     extra = {
         "assembly": render_scene_png(
-            [(result.reservoir.part, RESERVOIR_COLOR), (result.insert.part, INSERT_COLOR)],
+            [(result.reservoir.part, res_color), (result.insert.part, INSERT_COLOR)],
             paths.extra_preview("assembly"),
         ),
         "assembly-exploded": render_scene_png(
             [
-                (result.reservoir.part, RESERVOIR_COLOR),
+                (result.reservoir.part, res_color),
                 (Pos(0, 0, explode) * result.insert.part, INSERT_COLOR),
             ],
             paths.extra_preview("assembly-exploded"),

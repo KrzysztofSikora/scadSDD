@@ -12,15 +12,23 @@ from dataclasses import dataclass
 
 from build123d import Face, Part, Shape
 
-# Samples per face direction for the overhang scan (N x N normals per face).
+# Samples per face direction for the overhang scan (N x N normals per face):
+# at least OVERHANG_SAMPLES, more for large faces (one lofted skin can carry
+# dozens of grooves) — about one sample row per 2.5 mm of face size.
 OVERHANG_SAMPLES = 7
+_MAX_SAMPLES = 160
+
+
+def _samples(face: Face) -> int:
+    return max(OVERHANG_SAMPLES, min(_MAX_SAMPLES, int(math.sqrt(face.area) / 2.5)))
 _ON_BED_EPS_MM = 1e-3
 
 
 def max_overhang_angle_deg(part: Shape) -> tuple[float, float | None]:
     """Largest downward-facing surface angle from vertical, measured on the solid.
 
-    Samples surface normals on an N x N grid of every face; faces lying on
+    Samples surface normals on an N x N grid of every face (N grows with the
+    face size, see _samples); faces lying on
     the build plate (the part's lowest Z) are excluded. A vertical wall is
     0 deg, a horizontal ceiling 90 deg. Returns ``(angle_deg, z_of_worst)``.
     Sampling, not exact analysis — see the skill for its limits.
@@ -32,10 +40,11 @@ def max_overhang_angle_deg(part: Shape) -> tuple[float, float | None]:
         face_top_z = face.bounding_box().max.Z
         if face_top_z - z_bed <= _ON_BED_EPS_MM:
             continue
-        for i in range(OVERHANG_SAMPLES):
-            for j in range(OVERHANG_SAMPLES):
-                u = (i + 0.5) / OVERHANG_SAMPLES
-                v = (j + 0.5) / OVERHANG_SAMPLES
+        n = _samples(face)
+        for i in range(n):
+            for j in range(n):
+                u = (i + 0.5) / n
+                v = (j + 0.5) / n
                 normal = face.normal_at(u, v)
                 if normal.Z >= 0:
                     continue
@@ -55,9 +64,10 @@ def overhang_faces(part: Shape, limit_deg: float) -> list[tuple[float, Face]]:
         if face.bounding_box().max.Z - z_bed <= _ON_BED_EPS_MM:
             continue
         worst = 0.0
-        for i in range(OVERHANG_SAMPLES):
-            for j in range(OVERHANG_SAMPLES):
-                normal = face.normal_at((i + 0.5) / OVERHANG_SAMPLES, (j + 0.5) / OVERHANG_SAMPLES)
+        n = _samples(face)
+        for i in range(n):
+            for j in range(n):
+                normal = face.normal_at((i + 0.5) / n, (j + 0.5) / n)
                 if normal.Z < 0:
                     worst = max(worst, math.degrees(math.asin(min(1.0, -normal.Z / normal.length))))
         if worst > limit_deg + 0.5:

@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "spec_version": "5.0.0",
+  "spec_version": "5.1.0",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "medium",
@@ -14,10 +14,10 @@
       "twist_deg": 60.0
     }
   },
-  "generated_at": "2026-12-02T21:17:43.841373+00:00",
+  "generated_at": "2026-12-03T00:43:55.312868+00:00",
   "volumes": {
     "nominal_water_level_z_mm": 14.0,
-    "water_capacity_ml": 147.7428313030368,
+    "water_capacity_ml": 147.74328347377485,
     "soil_volume_ml": 1398.3580385739874
   },
   "functional": {
@@ -36,14 +36,14 @@
       "model": {
         "solid_count": 1,
         "is_valid": true,
-        "volume_mm3": 169581.23012207498,
-        "surface_area_mm2": 140899.68953784974,
+        "volume_mm3": 169579.31651641527,
+        "surface_area_mm2": 140894.18589552722,
         "bounding_box_mm": {
           "x": 140.0000002,
           "y": 140.0000002,
           "z": 127.0
         },
-        "mass_kg": 0.21536816225503522
+        "mass_kg": 0.21536573197584738
       },
       "features": {
         "outer_diameter_mm": 140.0,
@@ -62,7 +62,11 @@
         },
         "pattern_band_height_mm": 4.0,
         "pattern_helix_angle_deg": 31.892913354679898,
-        "label_text": "medium v5.0.0"
+        "label_text": "medium v5.1.0",
+        "form": "cylinder",
+        "belly_diameter_mm": null,
+        "groove_count": null,
+        "groove_depth_mm": null
       },
       "print_orientation": "upright"
     },
@@ -127,7 +131,7 @@
       "id": "reservoir_volume_positive",
       "description": "Bry\u0142a 'reservoir' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
       "expected": true,
-      "actual": 169581.23012207498,
+      "actual": 169579.31651641527,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -161,7 +165,7 @@
     },
     {
       "id": "outer_diameter",
-      "description": "Zmierzona \u015brednica zewn\u0119trzna zbiornika (z wzorem) zgodna z wariantem.",
+      "description": "Zmierzona \u015brednica zewn\u0119trzna zbiornika (z wzorem / brzu\u015bca misy) zgodna z wariantem.",
       "expected": 140.0,
       "actual": 140.00000000000003,
       "tolerance": 0.3,
@@ -293,7 +297,7 @@
       "id": "water_capacity_positive",
       "description": "Zbiornik ma dodatni\u0105 pojemno\u015b\u0107 wody do poziomu nominalnego (zmierzone na geometrii).",
       "expected": "> 0 ml",
-      "actual": 147.7428313030368,
+      "actual": 147.74328347377485,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -322,6 +326,33 @@
       "expected": 0.0,
       "actual": 0.0,
       "tolerance": 0.001,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "rim_seat_matches_insert",
+      "description": "Rant i gniazdo 45\u00b0 zbiornika identyczne z interfejsem wk\u0142adu (ka\u017cda forma).",
+      "expected": 3080.981,
+      "actual": 3080.981,
+      "tolerance": 0.01,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "insert_clearance_min",
+      "description": "Najmniejszy luz zbiornik\u2013wk\u0142ad poni\u017cej gniazda (zmierzony na bry\u0142ach).",
+      "expected": ">= 0.45",
+      "actual": 0.5,
+      "tolerance": 0.05,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "reservoir_floor_closed",
+      "description": "Dno zbiornika jest pe\u0142ne i szczelne pod ca\u0142ym wn\u0119trzem.",
+      "expected": 1.0,
+      "actual": 1.0,
+      "tolerance": 1e-06,
       "status": "passed",
       "message": ""
     },
@@ -410,6 +441,7 @@
       "message": ""
     }
   ],
+  "not_applicable_checks": {},
   "exports": {
     "reservoir": {
       "step": {

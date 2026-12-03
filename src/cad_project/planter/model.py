@@ -30,6 +30,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+import numpy as np
 from build123d import (
     Align,
     Box,
@@ -38,18 +39,24 @@ from build123d import (
     Compound,
     Cone,
     Cylinder,
+    Edge,
     Part,
     Plane,
     Polygon,
     Pos,
     Rot,
+    Solid,
     Text,
+    Vector,
+    Wire,
     extrude,
 )
+from build123d.geometry import VectorLike
 
-from cad_project.geom_utils import revolve_profile
+from cad_project.geom_utils import as_part, revolve_profile
 from cad_project.parameters import SpecificationError
 from cad_project.planter import parameters as p
+from cad_project.planter.forms import BowlDimensions
 from cad_project.planter.parameters import FunctionalDimensions, PlanterDimensions
 from cad_project.planter.patterns import PATTERNS, TextureSpec
 
@@ -76,6 +83,10 @@ class ReservoirFeatures:
     pattern_band_height_mm: float
     pattern_helix_angle_deg: float
     label_text: str
+    form: str = "cylinder"
+    belly_diameter_mm: float | None = None
+    groove_count: int | None = None
+    groove_depth_mm: float | None = None
 
 
 @dataclass(frozen=True)
@@ -106,6 +117,9 @@ class InsertFeatures:
 class ReservoirPartResult:
     part: Part
     features: ReservoirFeatures
+    cavity: Part
+    """The reservoir's inner space minus the embossed label (for the water
+    volume). Never exported."""
 
 
 @dataclass(frozen=True)
@@ -230,12 +244,109 @@ def _label(f: FunctionalDimensions, variant_id: str) -> tuple[Part, str]:
 
 
 def reservoir_functional_shell(dims: PlanterDimensions) -> Part:
-    """Functional reservoir alone (shell + label), without any pattern."""
+    """Functional reservoir alone (shell + label), without any pattern. The
+    Organic Bowl carries no label (see _build_bowl_reservoir)."""
+    shell = _reservoir_functional_shell(dims.functional)
+    if dims.bowl is not None:
+        return shell
     label, _text = _label(dims.functional, dims.variant.id)
-    return _reservoir_functional_shell(dims.functional) + label
+    return shell + label
+
+
+def _cylinder_cavity(f: FunctionalDimensions) -> Part:
+    h, r_in, r_seat = f.reservoir_height_mm, f.reservoir_inner_radius_mm, f.seat_radius_mm
+    return revolve_profile(
+        [(0, p.FLOOR_THICKNESS_MM), (r_in, p.FLOOR_THICKNESS_MM), (r_in, h - (r_seat - r_in)),
+         (r_seat, h), (r_seat, h + 1), (0, h + 1)]
+    )
+
+
+# Organic Bowl loft resolution: sections along Z and points per section
+# (per groove). Deterministic; ~30-60 s per build (lofted skin booleans).
+_BOWL_LOFT_SECTIONS = 48
+_BOWL_POINTS_PER_GROOVE = 5
+_BOWL_CAVITY_SECTIONS = 40
+
+
+def _bowl_section(b: BowlDimensions, z: float) -> Wire:
+    """Closed periodic spline through the textured outer surface at height z."""
+    n_pts = b.groove_count * _BOWL_POINTS_PER_GROOVE
+    pts: list[VectorLike] = []
+    for k in range(n_pts):
+        th = 2 * math.pi * k / n_pts
+        r = b.textured_radius(th, z)
+        pts.append(Vector(r * math.cos(th), r * math.sin(th), z))
+    return Wire([Edge.make_spline(pts, periodic=True)])
+
+
+def _bowl_wall_cavity(b: BowlDimensions, f: FunctionalDimensions, z_start: float) -> Part:
+    """Inner space from ``z_start`` up: loft through circles on the offset
+    profile (plain B-spline: fast booleans and meshing), then the rim band
+    identical to the cylinder (r_in + 45 deg seat), sharing the band circle."""
+    h, r_in, r_seat = b.reservoir_height_mm, f.reservoir_inner_radius_mm, f.seat_radius_mm
+    z_band = b.rim_band_start_mm
+    zs = [float(z) for z in np.linspace(b.smooth_base_height_mm, z_band,
+                                        _BOWL_CAVITY_SECTIONS)[:-1]]
+    if z_start < zs[0]:
+        zs.insert(0, z_start)  # extra section below, so the loft passes r_in(zb) exactly
+    circles = [Wire.make_circle(b.inner_radius(z), Plane.XY.offset(z)) for z in zs]
+    band_circle = Wire.make_circle(r_in, Plane.XY.offset(z_band))
+    wall = as_part(Solid.make_loft([*circles, band_circle]))
+    band = revolve_profile(
+        [(0.0, z_band), (r_in, z_band), (r_in, h - (r_seat - r_in)), (r_seat, h),
+         (r_seat, h + 1), (0.0, h + 1)]
+    )
+    return wall + band
+
+
+def _bowl_outer(b: BowlDimensions) -> Part:
+    """Textured outer solid of the bowl: ONE loft from the base to the rim
+    through closed periodic splines (grooves fade to zero at base and rim)."""
+    zs = np.linspace(0.0, b.reservoir_height_mm, _BOWL_LOFT_SECTIONS)
+    return as_part(Solid.make_loft([_bowl_section(b, float(z)) for z in zs]))
+
+
+def _build_bowl_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
+    """Organic Bowl = one lofted skin − one lofted cavity − edge chamfers.
+
+    No embossed floor label on this form: every way of adding text to a
+    lofted B-spline solid was minutes slow or silently wrong in OCCT (see
+    the occt-pitfalls skill); the release is identified by the variant id,
+    the report and the release manifest instead.
+    """
+    f, b = dims.functional, dims.bowl
+    assert b is not None
+    c = p.EDGE_CHAMFER_MM
+    h, rr, r0 = b.reservoir_height_mm, b.rim_radius_mm, b.outer_radius(0.0)
+    bottom = revolve_profile([(r0 - c - 1, -1), (r0 + 2, -1), (r0 + 2, c + 2)])
+    top = revolve_profile([(rr - c - 1, h + 1), (rr + 2, h + 1), (rr + 2, h - c - 2)])
+    cavity = _bowl_wall_cavity(b, f, b.floor_thickness_mm)
+    part = _bowl_outer(b) - bottom - top - cavity
+    text = ""
+    features = ReservoirFeatures(
+        outer_diameter_mm=2 * b.belly_radius_mm,
+        functional_wall_outer_diameter_mm=2 * f.wall_outer_radius_mm,
+        inner_diameter_mm=2 * f.reservoir_inner_radius_mm,
+        height_mm=h,
+        wall_thickness_mm=b.wall_thickness_mm,
+        floor_thickness_mm=p.FLOOR_THICKNESS_MM,
+        seat_chamfer_mm=f.seat_radius_mm - f.reservoir_inner_radius_mm,
+        edge_chamfer_mm=c,
+        pattern=dims.decor.texture,
+        pattern_band_height_mm=0.0,
+        pattern_helix_angle_deg=0.0,
+        label_text=text,
+        form=dims.variant.form.type,
+        belly_diameter_mm=2 * b.belly_radius_mm,
+        groove_count=b.groove_count,
+        groove_depth_mm=b.groove_depth_mm,
+    )
+    return ReservoirPartResult(part=part, features=features, cavity=cavity)
 
 
 def build_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
+    if dims.bowl is not None:
+        return _build_bowl_reservoir(dims)
     f, dec = dims.functional, dims.decor
     _label_part, text = _label(f, dims.variant.id)
     part = reservoir_functional_shell(dims) + reservoir_decor(dims)
@@ -257,7 +368,10 @@ def build_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
         pattern_helix_angle_deg=dec.helix_angle_deg,
         label_text=text,
     )
-    return ReservoirPartResult(part=part, features=features)
+    label_only, _t = _label(f, dims.variant.id)
+    return ReservoirPartResult(
+        part=part, features=features, cavity=_cylinder_cavity(f) - label_only
+    )
 
 
 # --------------------------------------------------------------------------
@@ -472,10 +586,9 @@ def build_model(variant_id: str | None = None) -> PlanterResult:
     # Nominal water level = bottom of the cups (top of the wick columns).
     water_level = f.z_cup_bottom_mm
     water_space = (
-        _z_cylinder(f.reservoir_inner_radius_mm, p.FLOOR_THICKNESS_MM, water_level)
+        (reservoir.cavity & _z_cylinder(f.outer_diameter_mm, p.FLOOR_THICKNESS_MM - 1, water_level))
         - insert.part
         - insert.soil_space
-        - reservoir.part
     )
     return PlanterResult(
         dimensions=dims,

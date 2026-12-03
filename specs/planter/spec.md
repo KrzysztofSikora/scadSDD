@@ -11,9 +11,15 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Self-Watering Planter             |
 | Identyfikator modelu  | `self-watering-planter-001`       |
-| Wersja specyfikacji   | `5.0.0`                           |
+| Wersja specyfikacji   | `5.1.0`                           |
 | Jednostki             | milimetry (mm)                    |
 | Materiał / proces     | PETG, FDM, dysza 0.4 mm, stół 220×220 mm, bez podpór |
+
+**v5.1.0** (polecenie użytkownika): nowa **forma osłonki** „Organic Bowl”
+(wariant `organic-bowl`) — kulista misa (jak na zdjęciu referencyjnym:
+wypukła od płaskiej podstawy do rantu) ze spiralnymi żłobieniami, w
+pełni zgodna z niezmienionym wkładem. Istniejące warianty bez zmian.
+Patrz „Formy zbiornika” niżej i `decisions.md` („v5.1.0”).
 
 **v5.0.0** (polecenie użytkownika): lejek (dno wkładu) jest **gładki z
 obu stron** — gładki stożek 15°; spód lejka drukuje się na podporach w
@@ -116,6 +122,7 @@ Maszynowym źródłem prawdy jest [`specs/planter/parameters.yaml`](parameters.y
 | `medium` (domyślny) | 140.0 mm | 130.0 mm | `spiral_ribs`: głębokość 1.2 mm, 24 żeberka, skręt 60° |
 | `medium-waves` | 140.0 mm | 130.0 mm | `waves`: głębokość 1.5 mm, 18 fal, bez skrętu |
 | `medium-diamonds` | 140.0 mm | 130.0 mm | `diamonds`: głębokość 1.0 mm, 16 + 16 żeberek, skręt ±50° |
+| `organic-bowl` | 140.0 mm (interfejs wkładu); brzusiec 180.0 mm | 130.0 mm | forma `organic_bowl` — patrz niżej |
 
 Cały zakres średnic 80–200 mm działa: kolumna knotowa skaluje się z
 doniczką, `Ø = min(50, D − 44)` (np. Ø36 dla D = 80 mm) — REQ-017.
@@ -133,7 +140,7 @@ Blok poniżej musi być identyczny z `parameters.yaml` (sprawdza to
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.0.0"
+  spec_version: "5.1.0"
   units: "mm"
 
 parameters:
@@ -540,7 +547,65 @@ variants:
       depth: 1.0
       count: 16
       twist_deg: 50.0
+
+  - id: organic-bowl
+    description: "Organic Bowl — kulista misa (płaska podstawa = cięciwa kuli) ze spiralnymi żłobieniami (czarny PETG)."
+    outer_diameter: 140.0
+    height: 130.0
+    texture:
+      type: smooth
+    form:
+      type: organic_bowl
+      base_diameter: 150.0
+      belly_diameter: 180.0
+      belly_height: 50.0
+      rim_band_height: 6.0
+      wall_thickness: 2.0
+      groove_count: 36
+      groove_depth: 0.6
+      groove_twist_deg: 60.0
+      groove_fade_height: 10.0
+      rim_fillet_radius: 10.0
+      render_color: [0.17, 0.17, 0.18]
 ```
+
+## Formy zbiornika (v5.1.0)
+
+Wariant może mieć pole `form` (domyślnie `cylinder` — zbiornik jak dotąd).
+Forma zmienia wyłącznie sylwetkę zewnętrznej osłonki; `outer_diameter`
+nadal wyznacza wkład i cały interfejs (`FunctionalDimensions` identyczne).
+
+**`organic_bowl`** — parametry: `base_diameter`, `belly_diameter`,
+`belly_height`, `rim_band_height`, `wall_thickness` (= `wall_thickness`
+systemu), `groove_count`, `groove_depth` (intensywność faktury),
+`groove_twist_deg`, `groove_fade_height`, `rim_fillet_radius`,
+opcjonalnie `render_color`.
+
+* Profil zewnętrzny `r(z)` — kulisty, wypukły od podstawy do rantu:
+  * od podstawy do brzuśca: **łuk kuli** o promieniu
+    `ρ_d = (z_b² + (R_belly − R_b)²) / (2(R_belly − R_b))` ze środkiem na
+    wysokości brzuśca — płaska podstawa jest cięciwą kuli (nie widać
+    stopki), ściana opuszcza stół pod kątem `asin(z_b/ρ_d)` od pionu;
+  * od brzuśca w górę: wypukły łuk (styczna pionowa na brzuścu), a przy
+    pasie rantu wklęsłe zaokrąglenie o promieniu `rim_fillet_radius`,
+    styczne do łuku i do pionowego pasa (`ρ_g + ρ_f = (Δz² + ΔR²)/(2ΔR)`,
+    `ΔR = R_belly − R_rim`, `Δz = z_pasa − z_b`);
+  * pas rantu `R_rim = R_in + w` (jak cylinder).
+* Żłobienia: `r − groove_depth·okno(z)·(1 − cos(N(θ − φ(z))))/2`,
+  `φ(z) = groove_twist·z/H_res`, `okno` = smoothstep wygaszenia
+  `groove_fade_height` od podstawy i do pasa rantu.
+* Wnętrze: `r(z) − (żłobienie + w)·√(1 + r'(z)²)`; w pasie rantu dokładnie
+  `R_in` + gniazdo 45°; dno płaskie na `floor_thickness`, pełne.
+* Bez wytłoczonego oznaczenia na dnie (ograniczenie OCCT — patrz
+  `constraints.md`); wersję identyfikują wariant, raport i manifest.
+* Stabilność: podstawa nie węższa niż `outer_diameter` (ślad cylindra) —
+  wkład, ziemia i woda są wspólne, więc odporność na przewrócenie jest co
+  najmniej taka jak doniczki cylindrycznej.
+* Warunki: spadki zewnątrz (ze żłobieniami) i wewnątrz `≤
+  max_overhang_angle_deg`; luz do obwiedni wkładu `≥ fit_clearance` na
+  całej wysokości; dno szersze niż kolumna; brzusiec ≤ `outer_diameter_max`
+  i stół; `rim_band_height ≥ fazowanie gniazda + 2w`; wzory dekoracyjne
+  (`texture`) tylko `smooth`.
 
 ## Geometria
 
@@ -549,7 +614,7 @@ zbiornika). Oznaczenia: `D` = outer_diameter, `H` = height, `w` =
 wall_thickness, `c` = edge_chamfer, `b` = texture_band_height, `t` =
 głębokość wzoru, `z` = decor_zone_depth.
 
-### Geometria funkcjonalna (niezależna od wzoru)
+## Geometria funkcjonalna (niezależna od wzoru)
 
 1. `R_wall = D/2 − z` (zewnętrzna powierzchnia ścianki funkcjonalnej),
    `R_in = R_wall − w`, `R_seat = R_in + w/2`, `H_res = H − insert_rim_height`.
@@ -637,7 +702,11 @@ Obie liczby są **mierzone na zbudowanej geometrii**.
    **mierzone na bryle** — z jednym wyjątkiem: gładki spód lejka wkładu
    (podpory, REQ-021).
 8. Części w pozycji złożonej nie przenikają się; otwór rurki jest drożny.
-9. **Wzór nie zmienia geometrii funkcjonalnej**: zbiornik wewnątrz
+9. **Każda forma zbiornika**: rant i gniazdo identyczne z interfejsem
+   wkładu (`rim_seat_matches_insert`), luz do wkładu poniżej gniazda
+   `≥ fit_clearance` (`insert_clearance_min`), pełne dno
+   (`reservoir_floor_closed`) — **mierzone na bryłach**.
+10. **Wzór nie zmienia geometrii funkcjonalnej**: zbiornik wewnątrz
    `R_wall − 0.6` jest identyczny z samą powłoką funkcjonalną —
    **mierzone na bryle**, dla każdego wariantu.
 
@@ -655,6 +724,16 @@ Obie liczby są **mierzone na zbudowanej geometrii**.
 | Lejek | gładki stożek 15° z obu stron, wzniesienie 11.0 mm przy ściance; spód na podporach |
 | Głębokość ziemi (najwyższy punkt lejka) | ~103.5 mm |
 | Ziemia / woda (zmierzone) | ~1.40 l / ~148 ml |
+
+### Wariant `organic-bowl` (zmierzone)
+
+| Wielkość | Wartość |
+|---|---|
+| Średnica brzuśca / podstawy / rantu | 180.0 / 150.0 / 137.0 mm |
+| Najbardziej stroma ściana zewn. / wewn. | 33.2° / 30.7° |
+| Kąt przewrócenia (napełniona, ziemia ~0.8 g/cm³) | ~48.7° (cylinder `medium`: ~46.9°) |
+| Najmniejszy luz do wkładu | 0.50 mm (przy rancie) |
+| Woda / ziemia | ~205 ml / ~1.40 l (wkład bez zmian) |
 
 ## Wyjście
 

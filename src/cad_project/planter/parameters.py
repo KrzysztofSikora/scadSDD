@@ -27,6 +27,13 @@ from typing import Any
 import yaml
 
 from cad_project.parameters import SpecificationError
+from cad_project.planter.forms import (
+    FORM_CYLINDER,
+    BowlDimensions,
+    FormSpec,
+    derive_bowl,
+    parse_form,
+)
 from cad_project.planter.patterns import PATTERNS, TextureSpec
 
 TEXTURE_SMOOTH = "smooth"
@@ -110,6 +117,7 @@ class Variant:
     outer_diameter_mm: float
     height_mm: float
     texture: TextureSpec
+    form: FormSpec = FormSpec()
 
 
 def _parse_texture(raw: Any, source: str, variant_id: str) -> TextureSpec:
@@ -183,6 +191,7 @@ def _validate_raw_document(doc: Any, source: str) -> None:
             raise SpecificationError(f"{source}: duplicate variant id '{entry['id']}'.")
         variant_ids.add(entry["id"])
         _parse_texture(entry["texture"], source, entry["id"])
+        parse_form(entry.get("form"), source, entry["id"])
     if doc["default_variant"] not in variant_ids:
         raise SpecificationError(
             f"{source}: default_variant '{doc['default_variant']}' is not one of the "
@@ -244,6 +253,7 @@ def _variants_by_id(doc: dict[str, Any], source: str) -> dict[str, Variant]:
             outer_diameter_mm=float(entry["outer_diameter"]),
             height_mm=float(entry["height"]),
             texture=_parse_texture(entry["texture"], source, entry["id"]),
+            form=parse_form(entry.get("form"), source, entry["id"]),
         )
         for entry in doc["variants"]
     }
@@ -382,6 +392,8 @@ class PlanterDimensions:
     variant: Variant
     functional: FunctionalDimensions
     decor: DecorDimensions
+    bowl: BowlDimensions | None = None
+    """Set for the ``organic_bowl`` reservoir form (see forms.py)."""
 
 
 def derive_dimensions(variant: Variant) -> PlanterDimensions:
@@ -550,7 +562,24 @@ def derive_dimensions(variant: Variant) -> PlanterDimensions:
         relief_z_mm=(z0, z1) if pattern.has_relief else (0.0, 0.0),
         helix_angle_deg=helix,
     )
-    return PlanterDimensions(variant=variant, functional=functional, decor=decor)
+    bowl = None
+    if variant.form.type != FORM_CYLINDER:
+        if pattern.has_relief:
+            raise SpecificationError(
+                f"Variant '{variant.id}': decorative pattern modules apply to the cylinder form "
+                "only — the organic_bowl form carries its own spiral grooves (use texture smooth)."
+            )
+        bowl = derive_bowl(
+            variant.form,
+            functional,
+            variant_id=variant.id,
+            floor_thickness=FLOOR_THICKNESS_MM,
+            fit_clearance=FIT_CLEARANCE_MM,
+            max_overhang_deg=MAX_OVERHANG_ANGLE_DEG,
+            max_diameter=OUTER_DIAMETER_MAX_MM,
+            bed_size=PRINTER_BED_SIZE_MM,
+        )
+    return PlanterDimensions(variant=variant, functional=functional, decor=decor, bowl=bowl)
 
 
 def check_engineering_preconditions(variant_id: str | None = None) -> PlanterDimensions:
