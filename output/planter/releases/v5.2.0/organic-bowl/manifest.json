@@ -1,0 +1,57 @@
+{
+  "model_id": "self-watering-planter-001",
+  "spec_version": "5.2.0",
+  "variant": "organic-bowl",
+  "released_at": "2026-12-03T15:25:09.438075+00:00",
+  "git": {
+    "commit": "fc4acfa9d705398336b9214c14e5b85ed15e8c2b",
+    "dirty": true
+  },
+  "validation_status": "passed",
+  "files": {
+    "previews/assembly-exploded.png": {
+      "sha256": "8de38aef69e3400dc8f9511406ca065ff572bc0af01467ee9f0aaf48ee839a87",
+      "size_bytes": 462088
+    },
+    "previews/assembly-section.png": {
+      "sha256": "35a0a8b381e36fe1f16a03329541c602a18ef19ed9749b716c5fa114e480af50",
+      "size_bytes": 669008
+    },
+    "previews/assembly.png": {
+      "sha256": "f84120674845aeb6ebe3f3fa5253bbec92efea10270f6c4fc4f6ce4404ba27a7",
+      "size_bytes": 506439
+    },
+    "previews/insert.png": {
+      "sha256": "968d4818a4a758e8c51917ef84c85e784c5f39498173e9e6189b5c1b5719021f",
+      "size_bytes": 549369
+    },
+    "previews/reservoir.png": {
+      "sha256": "4f051f8acd4e1805f1e5fd59b14f81656496a0778d85e46694bb22623b9159d1",
+      "size_bytes": 395621
+    },
+    "previews/section-diagram.png": {
+      "sha256": "6963bf368c07068bcc8215f243dc63e4174e169e4381edd979114be3d30f72c9",
+      "size_bytes": 193773
+    },
+    "reports/validation-report.json": {
+      "sha256": "3a1c6a4285c11f5805cce62f66f01c418652cd05bd0b5f7724f9f52dbb863191",
+      "size_bytes": 15082
+    },
+    "step/insert.step": {
+      "sha256": "67664e4f0bf36e370b8a1692fab45aaf744b44fb38d3ada459773e106af13968",
+      "size_bytes": 879144
+    },
+    "step/reservoir.step": {
+      "sha256": "ed393052c5cd9584ae4fc824cc5595594e6fa5ed4ad6bf5c45f31120cdd93480",
+      "size_bytes": 107315490
+    },
+    "stl/insert.stl": {
+      "sha256": "08e395558dcb6aaf18b96ccdf6033c97d8cd48822973f87d48f2ab1fccf9e0e6",
+      "size_bytes": 364084
+    },
+    "stl/reservoir.stl": {
+      "sha256": "0bc132fbb3773a388825848898342c7b630f8c66395dd84d2b333f219836b639",
+      "size_bytes": 8099484
+    }
+  }
+}
