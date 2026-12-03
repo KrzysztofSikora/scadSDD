@@ -45,6 +45,8 @@ SCALE_LOCKED: dict[str, dict[str, str]] = {
     "bracket": {"hole_diameter": "fastener"},
     "rifle-mount": {"magnet_diameter": "purchased", "magnet_thickness": "purchased"},
     "planter": {"fit_clearance": "clearance"},
+    "pipe-cover": {"hex_clearance": "clearance", "snap_clearance": "clearance",
+                   "hex_across_flats": "purchased"},
 }
 
 #: Parameter ids that look like a fit and therefore must be declared.

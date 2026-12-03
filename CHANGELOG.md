@@ -3,6 +3,16 @@
 Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Dodano
+
+- **Nowy model `pipe-cover-001` — zaślepka rury (dzielona rozeta) v0.1.0**:
+  Ø60, stożek 10 → 3 mm, otwór sześciokątny 24,2 + 2 × 0,3 mm (narożniki
+  na linii podziału), dwie identyczne połówki (jeden STL) z drukowanym
+  zatrzaskiem; druk bez podpór. `python -m cad_project.pipe_cover.cli all`,
+  `make pipe-cover-all`.
+
 ## [0.9.1] — 2026-12-03
 
 ### Zmieniono

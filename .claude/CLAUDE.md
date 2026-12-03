@@ -15,6 +15,7 @@ plików drugiego:
 | Uchwyt montażowy (`bracket-001`) | `specs/spec.md`, `specs/parameters.yaml` | `src/cad_project/{parameters,model}.py` | `python -m cad_project.cli` |
 | Magnetyczny uchwyt na lufę (`magnetic-rifle-mount-001`) | `specs/rifle-mount/spec.md`, `specs/rifle-mount/parameters.yaml` | `src/cad_project/rifle_mount/{parameters,model}.py` | `python -m cad_project.rifle_mount.cli` |
 | Doniczka samonawadniająca (`self-watering-planter-001`) | `specs/planter/spec.md`, `specs/planter/parameters.yaml` | `src/cad_project/planter/{parameters,model}.py` | `python -m cad_project.planter.cli <cmd> --variant <id>` |
+| Zaślepka rury — dzielona rozeta (`pipe-cover-001`) | `specs/pipe-cover/spec.md`, `specs/pipe-cover/parameters.yaml` | `src/cad_project/pipe_cover/{parameters,model}.py` | `python -m cad_project.pipe_cover.cli` |
 
 Moduły `measurements.py`, `exports.py`, `rendering.py`, `releases.py`,
 `geom_utils.py`, `printability.py` w

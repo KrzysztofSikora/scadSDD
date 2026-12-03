@@ -1,0 +1,45 @@
+# Requirements ledger for pipe-cover-001 — see .claude/skills/requirements-ledger.
+# status: active | superseded | open-conflict
+# verified_by: ["test:tests/<pkg>/<file>.py::<function>", "check:<validation check id>"]
+model_id: "pipe-cover-001"
+requirements:
+  - id: REQ-001
+    text: "Zaślepka (rozeta) na rurę przy zaworze grzejnika, projektowana od początku jako osobny projekt; pierścień dzielony na dwie połówki wzdłuż linii przez narożniki otworu (szkic)."
+    source: "użytkownik, 2026-12-03 (zdjęcia zaworu + szkic)"
+    status: active
+    verified_by:
+      - "check:two_halves_split_through_corners"
+      - "check:assembly_no_interference"
+
+  - id: REQ-002
+    text: "Średnica zewnętrzna Ø60 mm; stożek: 10 mm przy otworze, 3 mm na krawędzi."
+    source: "użytkownik, 2026-12-03 (szkic; wybór profilu „10 przy otworze → 3 na brzegu”)"
+    status: active
+    verified_by:
+      - "check:outer_diameter"
+      - "check:height_at_hole"
+      - "check:height_at_edge"
+
+  - id: REQ-003
+    text: "Otwór sześciokątny na element zaworu 24,2 mm między ściankami, luz 0,3 mm na stronę."
+    source: "użytkownik, 2026-12-03 (pomiar suwmiarką; odpowiedzi: sześciokąt, między ściankami, luz 0,3)"
+    status: active
+    verified_by:
+      - "check:hex_hole_across_flats"
+      - "test:tests/pipe_cover/test_model.py::test_hex_hole_is_measured_on_the_solid"
+
+  - id: REQ-004
+    text: "Połówki łączone drukowanym zatrzaskiem (klips), bez dodatkowych części."
+    source: "użytkownik, 2026-12-03 (wybór „Zatrzask (klips)”)"
+    status: active
+    verified_by:
+      - "check:snap_engaged_with_clearance"
+      - "check:snap_hook_retains"
+
+  - id: REQ-005
+    text: "Druk FDM bez podpór, płaską tylną stroną na stole (przy ścianie)."
+    source: "użytkownik, 2026-12-03 (zatwierdzony opis profilu stożka: „druk bez podpór, płaską stroną do stołu”)"
+    status: active
+    verified_by:
+      - "check:half_printable_without_supports"
+      - "check:fits_printer_bed"

@@ -1,0 +1,199 @@
+{
+  "status": "passed",
+  "model_id": "pipe-cover-001",
+  "spec_version": "0.1.0",
+  "generated_at": "2026-12-03T18:07:48.188174+00:00",
+  "dimensions": {
+    "outer_radius_mm": 30.0,
+    "height_at_hole_mm": 10.0,
+    "height_at_edge_mm": 3.0,
+    "hole_across_flats_mm": 24.8,
+    "hole_circumradius_mm": 14.3183,
+    "snap_radius_mm": 19.0,
+    "tongue_length_mm": 10.0,
+    "tongue_thickness_mm": 1.6,
+    "tongue_height_mm": 3.0,
+    "hook_depth_mm": 0.5,
+    "snap_clearance_mm": 0.2,
+    "slot_roof_top_mm": 4.45,
+    "min_roof_cover_mm": 1.0,
+    "max_overhang_deg": 45.0,
+    "bed_size_mm": 220.0
+  },
+  "features": {
+    "hole_across_flats_mm": 24.8,
+    "hole_corners_on_split": true,
+    "halves_identical": true,
+    "snap_count_per_half": 1
+  },
+  "parts": {
+    "half": {
+      "model": {
+        "volume_mm3": 7147.522,
+        "surface_area_mm2": 3490.924,
+        "bounding_box_mm": {
+          "x": 40.0,
+          "y": 60.0,
+          "z": 10.0
+        },
+        "print_count": 2
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "outer_diameter",
+      "description": "Średnica złożonej rozety (obrys X i Y).",
+      "expected": 60.0,
+      "actual": 60.0,
+      "tolerance": 0.2,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "height_at_hole",
+      "description": "Wysokość przy otworze (sonda na płaskim czole między ścianką a narożnikiem).",
+      "expected": 10.0,
+      "actual": 10.0,
+      "tolerance": 0.1,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "height_at_edge",
+      "description": "Wysokość krawędzi zewnętrznej (sonda Ø0,02 mm na obwodzie).",
+      "expected": 3.0,
+      "actual": 3.0094,
+      "tolerance": 0.1,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "hex_hole_across_flats",
+      "description": "Otwór sześciokątny między ściankami = pomiar zaworu + 2 × luz (sonda wzdłuż X).",
+      "expected": 24.8,
+      "actual": 24.8,
+      "tolerance": 0.1,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "two_halves_split_through_corners",
+      "description": "Podział płaszczyzną X=0 przechodzi przez narożniki otworu (wierzchołki na osi Y).",
+      "expected": true,
+      "actual": {
+        "split_vertices_abs_y": [
+          14.318,
+          14.318,
+          17.5,
+          18.2,
+          19.8,
+          20.0
+        ],
+        "hole_corner_radius": 14.3183
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "assembly_no_interference",
+      "description": "Złożone połówki nie przenikają się.",
+      "expected": true,
+      "actual": 0.0,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "snap_engaged_with_clearance",
+      "description": "Języczek drugiej połówki w gnieździe z luzem (odległość brył).",
+      "expected": ">= 0.2",
+      "actual": 0.2,
+      "tolerance": 0.05,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "snap_hook_retains",
+      "description": "Wysunięty o luz + 0,5 mm języczek zahacza o ściankę wycięcia (trzyma).",
+      "expected": true,
+      "actual": 0.261,
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "half_printable_without_supports",
+      "description": "Połówka w orientacji druku: nawisy ≤ limit, brak poziomych sufitów.",
+      "expected": true,
+      "actual": {
+        "max_overhang_deg": 45.0,
+        "horizontal_ceilings": []
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "fits_printer_bed",
+      "description": "Połówka mieści się na stole (zapas do krawędzi).",
+      "expected": ">= 0.0",
+      "actual": 160.0,
+      "tolerance": 0.0,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "half_single_valid_solid",
+      "description": "Połówka to jedna poprawna bryła.",
+      "expected": true,
+      "actual": {
+        "solid_count": 1,
+        "is_valid": true
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    }
+  ],
+  "exports": {
+    "half_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-cover/step/half.step",
+      "error": null
+    },
+    "assembly_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-cover/step/assembly.step",
+      "error": null
+    },
+    "half_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-cover/stl/half.stl",
+      "error": null
+    }
+  },
+  "previews": {
+    "half": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-cover/previews/half.png",
+      "error": null
+    },
+    "assembly": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-cover/previews/assembly.png",
+      "error": null
+    },
+    "assembly-back": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-cover/previews/assembly-back.png",
+      "error": null
+    },
+    "exploded": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-cover/previews/exploded.png",
+      "error": null
+    }
+  }
+}

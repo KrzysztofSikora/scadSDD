@@ -41,6 +41,9 @@ def models(root: Path = REPO_ROOT) -> dict[str, ModelPaths]:
                                   "output/rifle-mount/reports/validation-report.json"),
         "planter": ModelPaths("planter", root / "specs" / "planter", root / "output" / "planter",
                               "output/planter/*/reports/validation-report.json"),
+        "pipe-cover": ModelPaths("pipe-cover", root / "specs" / "pipe-cover",
+                                 root / "output" / "pipe-cover",
+                                 "output/pipe-cover/reports/validation-report.json"),
     }
 
 

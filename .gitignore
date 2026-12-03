@@ -29,6 +29,7 @@ output/rifle-mount/logs/*
 !output/rifle-mount/logs/.gitkeep
 
 output/planter/*/logs/
+output/pipe-cover/logs/*
 output/**/review/
 
 # Half-written release (renamed to its final name only when complete)
