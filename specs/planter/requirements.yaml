@@ -219,7 +219,7 @@ requirements:
       - "check:reservoir_printable_without_supports"
 
   - id: REQ-028
-    text: "Organic Bowl bez rantu (v5.1.1): usunięty górny cylindryczny pas/kołnierz i gładki pas nad teksturą; zaokrąglone ścianki płynnie (bez uskoków i nagłych zmian krzywizny) aż do otworu; górna krawędź delikatnie zaokrąglona, bez dodatkowego rantu; spiralna tekstura dochodzi do krawędzi i subtelnie wygasa przy samym zakończeniu, bardziej szczegółowa i organiczna; zachowana kulista sylwetka, płaska podstawa, czarny PETG; bez podpór; wkład bez zmian; STL bez „pikselozy” (gładka siatka)."
+    text: "Organic Bowl bez rantu (v5.2.0; robocze 5.1.1): usunięty górny cylindryczny pas/kołnierz i gładki pas nad teksturą; zaokrąglone ścianki płynnie (bez uskoków i nagłych zmian krzywizny) aż do otworu; górna krawędź delikatnie zaokrąglona, bez dodatkowego rantu; spiralna tekstura dochodzi do krawędzi i subtelnie wygasa przy samym zakończeniu, bardziej szczegółowa i organiczna; zachowana kulista sylwetka, płaska podstawa, czarny PETG; bez podpór; wkład bez zmian; STL bez „pikselozy” (gładka siatka)."
     source: "użytkownik, 2026-12-03 („zrób 5.1.1, zredukuj ten kołnierz …”, lista wymagań + zrzut ze slicera; „nie zmieniaj insertu … żeby nie było pixelozy”)"
     status: active
     verified_by:

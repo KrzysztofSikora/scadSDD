@@ -46,7 +46,7 @@
   na Bambu Lab P1S z 0.4 mm dyszą zalecane ≥ 3 obrysy. Kula „jak na
   zdjęciu” z małą podstawą (spód zaokrąglony do ~70°) wymagałaby podpór —
   odrzucona; zamiast tego podstawa Ø150 jako cięciwa kuli (stabilniejsza
-  niż cylinder Ø140). Od v5.1.1 bez zewnętrznego rantu: ścianka dochodzi do
+  niż cylinder Ø140). Od v5.2.0 bez zewnętrznego rantu: ścianka dochodzi do
   otworu i kończy się zaokrągleniem R2; od środka ścianka grubieje do
   interfejsu wkładu (R_in + gniazdo 45°) stożkiem 40° — bez nawisów
   (luz sprawdzany przed budową i na bryłach).

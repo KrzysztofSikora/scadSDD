@@ -539,4 +539,26 @@ wariantów), więc ściśle wg SemVer byłoby to 5.2.0 — do potwierdzenia.
 „v5.1.1”. `exports.export_stl_file(absolute=True)`.
 
 **Wartości do potwierdzenia przez użytkownika**: 48 żłobień × 0.8 mm,
-zaokrąglenie krawędzi R2, górna średnica Ø140, wersja 5.1.1 vs 5.2.0.
+zaokrąglenie krawędzi R2, górna średnica Ø140, wersja 5.1.1 vs 5.2.0
+(rozstrzygnięte: 5.2.0, wpis niżej).
+
+## 2026-12-03 — v5.2.0 — numer wersji: niewydane 5.1.1 → 5.2.0
+
+**Wymagania**: REQ-028 (`requirements.yaml`)
+
+**Problem**: zmiana z wpisu „v5.1.1” (wyżej) zmienia geometrię wariantu
+`organic-bowl`, a reguła PATCH dopuszcza tylko korekty bez zmiany
+zamierzonej geometrii.
+
+**Rozważone opcje**: zostawić 5.1.1 (wyraźne polecenie) albo 5.2.0 (SemVer:
+zmiana bez łamania interfejsu i innych wariantów = MINOR).
+
+**Decyzja**: użytkownik: „zrób 5.2.x” → **5.2.0**. Wersja 5.1.1 nigdy nie
+została wydana (brak archiwum `releases/v5.1.1`), więc nic niezmiennego nie
+jest nadpisywane; geometria i parametry identyczne z wpisem „v5.1.1”.
+
+**Zmienione parametry / konsekwencje**: tylko `spec_version`; etykieta
+wersji na dnie wariantów cylindrycznych „v5.2.0”. Wydanie: `v5.2.0`.
+
+**Wartości do potwierdzenia przez użytkownika**: 48 żłobień × 0.8 mm,
+zaokrąglenie krawędzi R2, górna średnica Ø140 (z wpisu „v5.1.1”).

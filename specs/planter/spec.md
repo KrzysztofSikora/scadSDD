@@ -11,7 +11,7 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Self-Watering Planter             |
 | Identyfikator modelu  | `self-watering-planter-001`       |
-| Wersja specyfikacji   | `5.1.1`                           |
+| Wersja specyfikacji   | `5.2.0`                           |
 | Jednostki             | milimetry (mm)                    |
 | Materiał / proces     | PETG, FDM, dysza 0.4 mm, stół 220×220 mm, bez podpór |
 
@@ -21,7 +21,7 @@ wypukła od płaskiej podstawy do rantu) ze spiralnymi żłobieniami, w
 pełni zgodna z niezmienionym wkładem. Istniejące warianty bez zmian.
 Patrz „Formy zbiornika” niżej i `decisions.md` („v5.1.0”).
 
-**v5.1.1** (polecenie użytkownika): osłonka `organic-bowl` **bez
+**v5.2.0** (polecenie użytkownika; robocze 5.1.1, niewydane): osłonka `organic-bowl` **bez
 zewnętrznego rantu** — kulista ścianka płynnie do otworu z zaokrągloną
 krawędzią, spiralna tekstura (48 żłobień) do samej krawędzi, gładki STL.
 Wkład i pozostałe warianty bez zmian (poza etykietą wersji na dnie).
@@ -145,7 +145,7 @@ Blok poniżej musi być identyczny z `parameters.yaml` (sprawdza to
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.1.1"
+  spec_version: "5.2.0"
   units: "mm"
 
 parameters:
@@ -588,7 +588,7 @@ faktury), `groove_twist_deg`, `groove_fade_height`,
 `groove_top_fade_height`, opcjonalnie `render_color`.
 
 * Profil zewnętrzny `r(z)` — kulisty, wypukły od podstawy **aż do otworu**,
-  bez zewnętrznego rantu/kołnierza (od v5.1.1), styczny (C1) w całości:
+  bez zewnętrznego rantu/kołnierza (od v5.2.0), styczny (C1) w całości:
   * od podstawy do brzuśca: **łuk kuli** o promieniu
     `ρ_d = (z_b² + (R_belly − R_b)²) / (2(R_belly − R_b))` ze środkiem na
     wysokości brzuśca — płaska podstawa jest cięciwą kuli (nie widać

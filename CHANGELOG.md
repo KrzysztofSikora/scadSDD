@@ -7,7 +7,7 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Zmieniono
 
-- **Doniczka v5.1.1 — Organic Bowl bez rantu**: usunięty zewnętrzny pas
+- **Doniczka v5.2.0 — Organic Bowl bez rantu** (robocze 5.1.1): usunięty zewnętrzny pas
   rantu i zaokrąglenie „szyjki”; kulista ścianka dochodzi płynnie (C1) do
   otworu i kończy się zaokrągloną krawędzią R2; od środka ścianka grubieje
   do niezmienionego interfejsu wkładu. Tekstura: 48 spiralnych żłobień

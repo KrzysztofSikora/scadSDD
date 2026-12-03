@@ -30,7 +30,7 @@
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.1.1"
+  spec_version: "5.2.0"
   units: "mm"
 
 parameters:

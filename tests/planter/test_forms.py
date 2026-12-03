@@ -11,7 +11,7 @@ import json
 import math
 
 import pytest
-from build123d import Align, Cylinder, Pos, import_step
+from build123d import Align, Box, Cylinder, Pos, import_step
 
 from cad_project.parameters import SpecificationError
 from cad_project.planter import parameters as p
@@ -168,17 +168,28 @@ def test_existing_variants_are_unchanged(built_result):
     bb = part.bounding_box()
     for axis, size in zip("xyz", (bb.size.X, bb.size.Y, bb.size.Z), strict=True):
         assert size == pytest.approx(released_model["bounding_box_mm"][axis], abs=1e-3)
-    # Geometric diff against the released STEP: whatever differs must lie in
-    # the label's layer on the floor (z ∈ [floor, floor + emboss]).
+    # Compare against the released STEP layer by layer, never by subtracting
+    # the two near-identical solids from each other: OCCT silently returns
+    # the whole operand for such a cut (seen with the "v5.2.0" label). Cuts
+    # with a plain box are reliable. Outside the label's layer on the floor
+    # (z ∈ [floor, floor + emboss]) both solids must be identical; inside it
+    # only the glyphs may differ.
     released = import_step(release / "step/reservoir.step")
-    diff = [s for s in ((part - released), (released - part)) if s is not None]
-    changed = [solid for shape in diff for solid in shape.solids() if solid.volume > 1e-6]
-    assert changed, "label text changed, so some geometry must differ"
-    for solid in changed:
-        sbb = solid.bounding_box()
-        assert sbb.min.Z >= p.FLOOR_THICKNESS_MM - 1e-3
-        assert sbb.max.Z <= p.FLOOR_THICKNESS_MM + p.LABEL_EMBOSS_HEIGHT_MM + 1e-3
-    assert sum(s.volume for s in changed) < 50.0  # a few glyphs, not a wall
+    z_lo = p.FLOOR_THICKNESS_MM
+    z_hi = p.FLOOR_THICKNESS_MM + p.LABEL_EMBOSS_HEIGHT_MM
+    big = 2 * max(bb.size.X, bb.size.Y)
+
+    def layer(shape, z0: float, z1: float):  # noqa: ANN001, ANN202
+        return shape & (Pos(0, 0, z0) * Box(big, big, z1 - z0, align=_BOTTOM))
+
+    for z0, z1 in ((-1.0, z_lo), (z_hi, bb.max.Z + 1.0)):
+        new, old = layer(part, z0, z1), layer(released, z0, z1)
+        assert new.volume == pytest.approx(old.volume, abs=1e-3), (z0, z1)
+        assert new.area == pytest.approx(old.area, abs=1e-2), (z0, z1)
+    new, old = layer(part, z_lo, z_hi), layer(released, z_lo, z_hi)
+    assert new.volume != pytest.approx(old.volume, abs=1e-6), \
+        "label text changed, so the label layer must differ"
+    assert abs(part.volume - released.volume) < 50.0  # a few glyphs, not a wall
 
 
 def test_bowl_floor_holds_the_wick_and_water(bowl_result):
