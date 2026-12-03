@@ -40,11 +40,14 @@ from build123d import (
     Cone,
     Cylinder,
     Edge,
+    Face,
+    GeomType,
     Part,
     Plane,
     Polygon,
     Pos,
     Rot,
+    Shell,
     Solid,
     Text,
     Vector,
@@ -261,11 +264,13 @@ def _cylinder_cavity(f: FunctionalDimensions) -> Part:
     )
 
 
-# Organic Bowl loft resolution: sections along Z and points per section
-# (per groove). Deterministic; ~30-60 s per build (lofted skin booleans).
-_BOWL_LOFT_SECTIONS = 48
-_BOWL_POINTS_PER_GROOVE = 5
-_BOWL_CAVITY_SECTIONS = 40
+# Organic Bowl loft resolution: sections along Z (body + rounded lip) and
+# points per section (per groove). Fine enough that the grooves stay smooth
+# in the slicer (no faceting along the spiral). Deterministic.
+_BOWL_LOFT_SECTIONS = 64
+_BOWL_LIP_SECTIONS = 4
+_BOWL_POINTS_PER_GROOVE = 6
+_BOWL_CAVITY_SECTIONS = 60
 
 
 def _bowl_section(b: BowlDimensions, z: float) -> Wire:
@@ -279,35 +284,60 @@ def _bowl_section(b: BowlDimensions, z: float) -> Wire:
     return Wire([Edge.make_spline(pts, periodic=True)])
 
 
-def _bowl_wall_cavity(b: BowlDimensions, f: FunctionalDimensions, z_start: float) -> Part:
-    """Inner space from ``z_start`` up: loft through circles on the offset
-    profile (plain B-spline: fast booleans and meshing), then the rim band
-    identical to the cylinder (r_in + 45 deg seat), sharing the band circle."""
+def _bowl_cavity_solids(b: BowlDimensions, f: FunctionalDimensions) -> tuple[Solid, Part]:
+    """Inner space of the bowl as (wall loft, interface revolve).
+
+    Wall loft: circles on the inner profile (plain B-spline: fast booleans
+    and meshing) from the floor up to where the wall reaches the insert
+    interface radius. Interface: exactly the cylinder's r_in + 45 deg seat,
+    sharing that circle.
+    """
     h, r_in, r_seat = b.reservoir_height_mm, f.reservoir_inner_radius_mm, f.seat_radius_mm
-    z_band = b.rim_band_start_mm
-    zs = [float(z) for z in np.linspace(b.smooth_base_height_mm, z_band,
+    z_if = b.interface_start_mm()
+    zs = [float(z) for z in np.linspace(b.smooth_base_height_mm, z_if,
                                         _BOWL_CAVITY_SECTIONS)[:-1]]
-    if z_start < zs[0]:
-        zs.insert(0, z_start)  # extra section below, so the loft passes r_in(zb) exactly
+    zs.insert(0, b.floor_thickness_mm)
     circles = [Wire.make_circle(b.inner_radius(z), Plane.XY.offset(z)) for z in zs]
-    band_circle = Wire.make_circle(r_in, Plane.XY.offset(z_band))
-    wall = as_part(Solid.make_loft([*circles, band_circle]))
-    band = revolve_profile(
-        [(0.0, z_band), (r_in, z_band), (r_in, h - (r_seat - r_in)), (r_seat, h),
-         (r_seat, h + 1), (0.0, h + 1)]
+    loft = Solid.make_loft([*circles, Wire.make_circle(r_in, Plane.XY.offset(z_if))])
+    interface = revolve_profile(
+        [(0.0, z_if), (r_in, z_if), (r_in, h - (r_seat - r_in)), (r_seat, h), (0.0, h)]
     )
-    return wall + band
+    return loft, interface
 
 
-def _bowl_outer(b: BowlDimensions) -> Part:
-    """Textured outer solid of the bowl: ONE loft from the base to the rim
-    through closed periodic splines (grooves fade to zero at base and rim)."""
-    zs = np.linspace(0.0, b.reservoir_height_mm, _BOWL_LOFT_SECTIONS)
-    return as_part(Solid.make_loft([_bowl_section(b, float(z)) for z in zs]))
+def _bowl_outer_loft(b: BowlDimensions, z_from: float) -> Solid:
+    """Textured outer skin: ONE loft from ``z_from`` to the opening through
+    closed periodic splines — body sections up to the start of the rounded
+    lip (grooves fade to zero there), then a few sections on the lip."""
+    h, z_lip = b.reservoir_height_mm, b.lip_start_mm()
+    body = np.linspace(z_from, z_lip, _BOWL_LOFT_SECTIONS)
+    lip = z_lip + (h - z_lip) * np.arange(1, _BOWL_LIP_SECTIONS + 1) / _BOWL_LIP_SECTIONS
+    return Solid.make_loft([_bowl_section(b, float(z)) for z in (*body, *lip)])
+
+
+def _faces_of(shape: Solid | Part, *kinds: GeomType) -> list[Face]:
+    return [fc for fc in shape.faces() if fc.geom_type in kinds]
+
+
+def _planar_faces_between(shape: Solid | Part, z_lo: float, z_hi: float) -> list[Face]:
+    out = []
+    for fc in _faces_of(shape, GeomType.PLANE):
+        z = fc.center().Z
+        if z_lo <= z <= z_hi:
+            out.append(fc)
+    return out
 
 
 def _build_bowl_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
-    """Organic Bowl = one lofted skin − one lofted cavity − edge chamfers.
+    """Organic Bowl, SEWN from its faces — no boolean against the lofted skin.
+
+    Faces: flat bottom + 45 deg anti-elephant-foot chamfer (exact cone, the
+    skin is groove-free there) + textured outer skin (one loft, ending in the
+    rounded lip) + flat top face (lip → seat) + the insert interface (45 deg
+    seat, r_in cylinder) + the inner wall loft + the flat floor. Booleans of
+    the cavity against the B-spline skin took minutes and > 4 GB of RAM at
+    the texture resolution needed here; sewing takes < 1 s and yields the
+    same closed solid.
 
     No embossed floor label on this form: every way of adding text to a
     lofted B-spline solid was minutes slow or silently wrong in OCCT (see
@@ -317,11 +347,27 @@ def _build_bowl_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
     f, b = dims.functional, dims.bowl
     assert b is not None
     c = p.EDGE_CHAMFER_MM
-    h, rr, r0 = b.reservoir_height_mm, b.rim_radius_mm, b.outer_radius(0.0)
-    bottom = revolve_profile([(r0 - c - 1, -1), (r0 + 2, -1), (r0 + 2, c + 2)])
-    top = revolve_profile([(rr - c - 1, h + 1), (rr + 2, h + 1), (rr + 2, h - c - 2)])
-    cavity = _bowl_wall_cavity(b, f, b.floor_thickness_mm)
-    part = _bowl_outer(b) - bottom - top - cavity
+    h, r_seat = b.reservoir_height_mm, f.seat_radius_mm
+    r_c = b.outer_radius(c)
+    foot = revolve_profile([(0.0, 0.0), (r_c - c, 0.0), (r_c, c), (0.0, c)])
+    skin = _bowl_outer_loft(b, c)
+    top_cap = _planar_faces_between(skin, h - 1e-3, h + 1e-3)[0]
+    top_face = Face(top_cap.outer_wire(), [Wire.make_circle(r_seat, Plane.XY.offset(h))])
+    wall_loft, interface = _bowl_cavity_solids(b, f)
+    z_if = b.interface_start_mm()
+    faces = [
+        *_planar_faces_between(foot, -1e-6, 1e-6),
+        *_faces_of(foot, GeomType.CONE),
+        *[fc for fc in skin.faces() if fc.geom_type != GeomType.PLANE],
+        top_face,
+        *_faces_of(interface, GeomType.CYLINDER, GeomType.CONE),
+        *[fc for fc in wall_loft.faces() if fc.geom_type != GeomType.PLANE],
+        *_planar_faces_between(wall_loft, -1.0, z_if - 1e-3),
+    ]
+    part = as_part(Solid(Shell(faces)))
+    if not (part.is_valid and part.volume > 0 and len(part.solids()) == 1):
+        raise RuntimeError("Organic Bowl: sewing the reservoir faces did not give one valid solid")
+    cavity = as_part(wall_loft) + interface
     text = ""
     features = ReservoirFeatures(
         outer_diameter_mm=2 * b.belly_radius_mm,

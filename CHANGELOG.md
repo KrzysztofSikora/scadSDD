@@ -3,6 +3,33 @@
 Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] — 2026-12-03
+
+### Zmieniono
+
+- **Doniczka v5.1.1 — Organic Bowl bez rantu**: usunięty zewnętrzny pas
+  rantu i zaokrąglenie „szyjki”; kulista ścianka dochodzi płynnie (C1) do
+  otworu i kończy się zaokrągloną krawędzią R2; od środka ścianka grubieje
+  do niezmienionego interfejsu wkładu. Tekstura: 48 spiralnych żłobień
+  × 0.8 mm, głębokość podąża za promieniem misy, wygasa tuż pod krawędzią.
+- Bryła misy zszywana z powierzchni zamiast booleanów ze skórą B-spline
+  (szybciej, bez braków pamięci); kontrole wnętrza misy liczone na wnęce.
+
+### Dodano
+
+- Skill `print-scale-guard` + `tools/check_print_scale.py` (`make scale-check
+  MODEL=… SCALE=…`): wymiary, które nie mogą się skalować (luz między
+  częściami, części kupne, otwory pod łączniki), z dopuszczalnym zakresem
+  skali wydruku liczonym z tolerancji w specyfikacji; `--lint` w
+  `make process-check`. Przyczyna: wydruk doniczki w 21,95% zmniejszył luz
+  0,5 → 0,11 mm i wkład nie wchodził.
+
+### Poprawiono
+
+- „Pikseloza” STL misy: `export_stl_file(absolute=True)` — bezwzględna
+  tolerancja cięciwy (build123d stosuje względną: kilka mm na misie);
+  binarny STL, test porównuje siatkę z projektowaną powierzchnią.
+
 ## [0.9.0] — 2026-12-02
 
 ### Dodano

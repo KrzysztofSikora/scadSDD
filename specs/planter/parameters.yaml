@@ -30,7 +30,7 @@
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.1.0"
+  spec_version: "5.1.1"
   units: "mm"
 
 parameters:
@@ -439,7 +439,7 @@ variants:
       twist_deg: 50.0
 
   - id: organic-bowl
-    description: "Organic Bowl — kulista misa (płaska podstawa = cięciwa kuli) ze spiralnymi żłobieniami (czarny PETG)."
+    description: "Organic Bowl — kulista misa bez rantu (płaska podstawa = cięciwa kuli, zaokrąglona krawędź otworu) ze spiralnymi żłobieniami (czarny PETG)."
     outer_diameter: 140.0
     height: 130.0
     texture:
@@ -449,11 +449,12 @@ variants:
       base_diameter: 150.0
       belly_diameter: 180.0
       belly_height: 50.0
-      rim_band_height: 6.0
+      top_diameter: 140.0
+      lip_radius: 2.0
       wall_thickness: 2.0
-      groove_count: 36
-      groove_depth: 0.6
+      groove_count: 48
+      groove_depth: 0.8
       groove_twist_deg: 60.0
       groove_fade_height: 10.0
-      rim_fillet_radius: 10.0
+      groove_top_fade_height: 6.0
       render_color: [0.17, 0.17, 0.18]

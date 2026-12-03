@@ -1,10 +1,10 @@
 {
   "status": "passed",
-  "spec_version": "5.1.0",
+  "spec_version": "5.1.1",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "organic-bowl",
-    "description": "Organic Bowl \u2014 kulista misa (p\u0142aska podstawa = ci\u0119ciwa kuli) ze spiralnymi \u017c\u0142obieniami (czarny PETG).",
+    "description": "Organic Bowl \u2014 kulista misa bez rantu (p\u0142aska podstawa = ci\u0119ciwa kuli, zaokr\u0105glona kraw\u0119d\u017a otworu) ze spiralnymi \u017c\u0142obieniami (czarny PETG).",
     "outer_diameter_mm": 140.0,
     "height_mm": 130.0,
     "pattern": {
@@ -14,10 +14,10 @@
       "twist_deg": 0.0
     }
   },
-  "generated_at": "2026-12-03T12:23:38.987625+00:00",
+  "generated_at": "2026-12-03T13:45:29.080290+00:00",
   "volumes": {
     "nominal_water_level_z_mm": 14.0,
-    "water_capacity_ml": 205.1094385335324,
+    "water_capacity_ml": 204.77472270307203,
     "soil_volume_ml": 1398.3580385739874
   },
   "functional": {
@@ -36,14 +36,14 @@
       "model": {
         "solid_count": 1,
         "is_valid": true,
-        "volume_mm3": 185828.83527807653,
-        "surface_area_mm2": 171023.4416987301,
+        "volume_mm3": 201044.91342185205,
+        "surface_area_mm2": 174222.59624820005,
         "bounding_box_mm": {
-          "x": 179.8028133067246,
-          "y": 179.79819440878958,
-          "z": 127.00000019999999
+          "x": 179.98519251050345,
+          "y": 179.9718954836937,
+          "z": 127.00000010000007
         },
-        "mass_kg": 0.23600262080315718
+        "mass_kg": 0.2553270400457521
       },
       "features": {
         "outer_diameter_mm": 180.0,
@@ -65,8 +65,8 @@
         "label_text": "",
         "form": "organic_bowl",
         "belly_diameter_mm": 180.0,
-        "groove_count": 36,
-        "groove_depth_mm": 0.6
+        "groove_count": 48,
+        "groove_depth_mm": 0.8
       },
       "print_orientation": "upright"
     },
@@ -131,7 +131,7 @@
       "id": "reservoir_volume_positive",
       "description": "Bry\u0142a 'reservoir' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
       "expected": true,
-      "actual": 185828.83527807653,
+      "actual": 201044.91342185205,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -167,7 +167,7 @@
       "id": "outer_diameter",
       "description": "Zmierzona \u015brednica zewn\u0119trzna zbiornika (z wzorem / brzu\u015bca misy) zgodna z wariantem.",
       "expected": 180.0,
-      "actual": 179.994825444111,
+      "actual": 180.0034768932304,
       "tolerance": 0.3,
       "status": "passed",
       "message": ""
@@ -176,7 +176,7 @@
       "id": "assembled_height",
       "description": "Zmierzona wysoko\u015b\u0107 po z\u0142o\u017ceniu (dno zbiornika -> g\u00f3ra wk\u0142adu) zgodna z wariantem.",
       "expected": 130.0,
-      "actual": 130.00000020003284,
+      "actual": 130.00000010003285,
       "tolerance": 0.2,
       "status": "passed",
       "message": ""
@@ -297,7 +297,7 @@
       "id": "water_capacity_positive",
       "description": "Zbiornik ma dodatni\u0105 pojemno\u015b\u0107 wody do poziomu nominalnego (zmierzone na geometrii).",
       "expected": "> 0 ml",
-      "actual": 205.1094385335324,
+      "actual": 204.77472270307203,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -306,7 +306,7 @@
       "id": "fits_printer_bed",
       "description": "Obrys ka\u017cdej cz\u0119\u015bci mie\u015bci si\u0119 na stole drukarki.",
       "expected": "<= 220.0",
-      "actual": 179.8028133067246,
+      "actual": 179.98519251050345,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -323,8 +323,8 @@
     {
       "id": "rim_seat_matches_insert",
       "description": "Rant i gniazdo 45\u00b0 zbiornika identyczne z interfejsem wk\u0142adu (ka\u017cda forma).",
-      "expected": 3080.981,
-      "actual": 3080.981,
+      "expected": 887.018,
+      "actual": 887.018,
       "tolerance": 0.01,
       "status": "passed",
       "message": ""

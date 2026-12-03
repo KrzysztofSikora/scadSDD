@@ -13,7 +13,8 @@ description: Fixed end-of-change sequence — full checks, requirements check, i
    jeśli jest — to nie jest koniec zmiany).
 4. Pełny pipeline (`… cli all`) dla każdego wariantu, którego dotyczy
    zmiana → `status: passed`.
-5. `render-review` przejrzane.
+5. `render-review` przejrzane; `print-scale-guard`:
+   `python tools/check_print_scale.py <model>` → dopuszczalna skala wydruku.
 6. **Zapytaj użytkownika o commit** (CLAUDE.md pkt 10). Po zgodzie:
    commit na gałęzi roboczej, wiadomość: co zmieniono + `REQ-…` + wpis
    z `decisions.md` + wynik testów; potem push.
@@ -22,7 +23,8 @@ description: Fixed end-of-change sequence — full checks, requirements check, i
    czysty commit (`"dirty": false`). Jeśli użytkownik nie chce commitu,
    wydanie z `"dirty": true` jest dopuszczalne, ale powiedz to wprost.
 8. Podsumowanie dla użytkownika: wersja, ścieżka wydania, wyniki,
-   wartości do potwierdzenia, znane ograniczenia, otwarte pytania.
+   wartości do potwierdzenia, dopuszczalna skala wydruku
+   („drukuj w 100%”), znane ograniczenia, otwarte pytania.
 
 ## Zabronione
 

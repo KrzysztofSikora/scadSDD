@@ -1,4 +1,4 @@
-.PHONY: setup build validate test lint typecheck render view all clean release releases process-check \
+.PHONY: setup build validate test lint typecheck render view all clean release releases process-check scale-check \
 	rifle-build rifle-validate rifle-render rifle-all rifle-clean rifle-view \
 	rifle-release rifle-releases \
 	planter-variants planter-build planter-validate planter-render planter-all \
@@ -46,6 +46,11 @@ process-check:
 	$(VENV_PYTHON) tools/spec_sync.py rifle-mount --check
 	$(VENV_PYTHON) tools/spec_sync.py planter --check
 	$(VENV_PYTHON) tools/check_requirements.py planter
+	$(VENV_PYTHON) tools/check_print_scale.py --lint
+
+# Allowed slicer scale: make scale-check MODEL=planter SCALE=21.95
+scale-check:
+	$(VENV_PYTHON) tools/check_print_scale.py $(MODEL) $(if $(SCALE),--scale $(SCALE),)
 
 # Frozen, versioned archive: output/releases/v<spec_version>/ (see src/cad_project/releases.py)
 release:

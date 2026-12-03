@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 
 import yaml
-from tools import check_requirements, scaffold_model, spec_bump, spec_sync
+from tools import check_print_scale, check_requirements, scaffold_model, spec_bump, spec_sync
 from tools._models import REPO_ROOT
 
 
@@ -139,3 +139,36 @@ def test_scaffold_creates_skeleton_and_refuses_overwrite(tmp_path: Path):
     assert spec_sync.in_sync(params, spec)
     assert (tmp_path / "src/cad_project/lamp_shade/model.py").exists()
     assert scaffold_model.main(args, root=tmp_path) == 1
+
+
+def test_print_scale_lint_covers_every_model():
+    assert check_print_scale.lint() == []
+    assert set(check_print_scale.SCALE_LOCKED) == set(check_print_scale.models())
+
+
+def test_print_scale_rejects_the_shrunk_planter_print():
+    # 21.95 % in the slicer: 0.5 mm clearance → 0.11 mm, insert did not fit.
+    (fit,) = check_print_scale.locked_dimensions("planter")
+    assert fit.param_id == "fit_clearance"
+    assert abs(fit.effective(0.2195) - 0.5 * 0.2195) < 1e-9
+    assert not fit.allowed(0.2195)
+    assert fit.allowed(1.0)
+    assert check_print_scale.main(["planter", "--scale", "21.95"]) == 1
+    assert check_print_scale.main(["planter", "--scale", "1.0"]) == 0
+
+
+def test_print_scale_range_comes_from_spec_tolerance():
+    dims = check_print_scale.locked_dimensions("planter")
+    lo, hi = check_print_scale.allowed_range(dims)
+    fit = dims[0]
+    assert abs(lo - (1 - fit.tolerance / fit.value)) < 1e-9
+    assert abs(hi - (1 + fit.tolerance / fit.value)) < 1e-9
+
+
+def test_print_scale_lint_flags_an_undeclared_clearance(tmp_path: Path):
+    shutil.copytree(REPO_ROOT / "specs", tmp_path / "specs")
+    p = tmp_path / "specs" / "planter" / "parameters.yaml"
+    p.write_text(p.read_text(encoding="utf-8").replace(
+        "  - id: fit_clearance", "  - id: lid_clearance\n    value: 0.3\n    unit: mm\n"
+        "  - id: fit_clearance", 1), encoding="utf-8")
+    assert any("lid_clearance" in x for x in check_print_scale.lint(tmp_path))

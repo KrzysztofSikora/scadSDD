@@ -16,7 +16,7 @@ from build123d import Align, Cylinder, Pos, import_step
 from cad_project.parameters import SpecificationError
 from cad_project.planter import parameters as p
 from cad_project.planter.forms import FORM_ORGANIC_BOWL, FormSpec, derive_bowl
-from cad_project.planter.model import build_model, print_oriented
+from cad_project.planter.model import print_oriented
 from cad_project.planter.validation import (
     _floor_closed_check,
     _insert_clearance_check,
@@ -29,26 +29,19 @@ BOWL = "organic-bowl"
 _BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
 
 
-@pytest.fixture(scope="session")
-def bowl_result():
-    return build_model(BOWL)
-
-
 def test_bowl_shape_matches_the_design(bowl_result):
-    """Wide rounded belly, narrower base and opening, flat base, smooth rim,
-    spiral grooves (REQ-022) — measured on the profile and the solid."""
+    """Wide rounded belly, narrower base and opening, flat base, rounded
+    smooth top edge, spiral grooves (REQ-022) — on the profile and the solid."""
     b = bowl_result.dimensions.bowl
     assert b is not None
-    assert b.belly_radius_mm > b.base_radius_mm and b.belly_radius_mm > b.rim_radius_mm
+    assert b.belly_radius_mm > b.base_radius_mm and b.belly_radius_mm > b.top_radius_mm
     assert 2 * _radial_extent_mm(bowl_result.reservoir.part) == pytest.approx(
         2 * b.belly_radius_mm, abs=p.tolerance_for("outer_diameter_tolerance")
     )
-    # Smooth transitions: vertical tangents at the belly and into the rim band.
-    for z in (b.belly_height_mm, b.rim_band_start_mm):
-        assert abs(b.outer_slope(z)) < 1e-9
-    # Grooves only on the body: none at the base and in the rim band.
+    assert abs(b.outer_slope(b.belly_height_mm)) < 1e-9  # smooth belly
+    # Grooves: none on the flat base, full on the body, faded out at the lip.
     assert b.groove_window(0.0) == 0.0
-    assert b.groove_window(b.rim_band_start_mm) == 0.0
+    assert b.groove_window(b.lip_start_mm()) == 0.0
     assert b.groove_window(b.belly_height_mm) == pytest.approx(1.0)
     f = bowl_result.reservoir.features
     assert f.form == FORM_ORGANIC_BOWL and f.groove_count == b.groove_count
@@ -60,16 +53,46 @@ def test_bowl_is_a_ball_on_a_wide_flat_base(bowl_result, built_result):
     spherical arc whose flat base is a chord (no visible foot), and the base
     is at least as wide as the cylinder pot's, so it tips no easier."""
     b = bowl_result.dimensions.bowl
-    r_lo, _r_up, z_t, _c = b._arcs()
-    zs = [i * 0.5 for i in range(int(z_t * 2))]
+    r_lo = b._arcs()[0]
+    h = b.reservoir_height_mm
+    zs = [i * 0.25 for i in range(int(h * 4) + 1)]
     slopes = [b.outer_slope(z) for z in zs]
     assert all(s2 <= s1 + 1e-9 for s1, s2 in zip(slopes, slopes[1:], strict=False))  # convex
-    assert b.rim_band_start_mm - z_t < b.rim_fillet_radius_mm  # concave part only at the rim
     for z in (0.0, b.belly_height_mm / 2):  # lower body on one sphere centred at the belly
         assert math.hypot(b.outer_radius(z) - (b.belly_radius_mm - r_lo),
                           z - b.belly_height_mm) == pytest.approx(r_lo)
     assert b.outer_slope(0.0) > 0  # leaves the table on the curve: no vertical foot band
     assert 2 * b.base_radius_mm >= built_result.dimensions.functional.outer_diameter_mm
+
+
+def test_bowl_has_no_rim_and_a_rounded_opening(bowl_result):
+    """REQ-028: no cylindrical rim band or collar — the convex wall runs
+    tangent-continuously up to the opening, the spiral texture reaches just
+    below the rounded top edge and fades out there; the insert interface
+    (r_in + 45 deg seat) is inside the thickened top of the wall."""
+    b = bowl_result.dimensions.bowl
+    f = bowl_result.dimensions.functional
+    h, z_lip = b.reservoir_height_mm, b.lip_start_mm()
+    # No vertical band anywhere above the belly: the wall keeps closing in.
+    assert all(b.outer_slope(z) < -1e-6 for z in (b.belly_height_mm + 0.5 + i * 0.25
+                                                   for i in range(int((h - 51) * 4))))
+    # Tangent continuity (no step/kink): slopes match across both joints.
+    for z in (b.belly_height_mm, z_lip):
+        assert b.outer_slope(z - 1e-6) == pytest.approx(b.outer_slope(z + 1e-6), abs=1e-3)
+    # Rounded top edge: the lip ends at the flat top face at 70 deg.
+    assert math.degrees(math.atan(-b.outer_slope(h - 1e-9))) == pytest.approx(70.0, abs=0.1)
+    assert h - z_lip < b.lip_radius_mm
+    # Texture reaches the top: grooves still >= half depth 1.5 fade-heights
+    # below the lip, zero at the lip.
+    assert b.groove_window(z_lip - 0.5 * b.groove_top_fade_height_mm) > 0.4
+    assert h - z_lip + b.groove_top_fade_height_mm < 10.0
+    # Insert interface inside: exactly r_in from interface start to the seat.
+    z_if = b.interface_start_mm()
+    for z in (z_if, (z_if + h - b.seat_chamfer_mm) / 2, h - b.seat_chamfer_mm):
+        assert b.inner_radius(z) == pytest.approx(f.reservoir_inner_radius_mm, abs=1e-9)
+    assert b.top_radius_mm >= f.wall_outer_radius_mm  # top face no narrower than before
+    top_z = bowl_result.reservoir.part.bounding_box().max.Z
+    assert abs(top_z - h) < 1e-3
 
 
 def test_insert_is_unchanged_and_fits_the_bowl(bowl_result, built_result):
@@ -127,21 +150,21 @@ def test_bowl_parameters_drive_the_geometry():
     with pytest.raises(SpecificationError, match="overhang"):
         _derive(_bowl_form(base_diameter=90.0))  # too steep for FDM
     with pytest.raises(SpecificationError, match="insert"):
-        _derive(_bowl_form(base_diameter=100.0, belly_diameter=140.0,
+        _derive(_bowl_form(base_diameter=104.0, belly_diameter=150.0,
                            belly_height=60.0))  # hits the insert
 
 
 def test_existing_variants_are_unchanged(built_result):
     """REQ-026: the new form did not change the existing medium variant —
     same reservoir as the released v5.0.0, except the embossed release label
-    on the floor, whose text carries the spec version ("v5.0.0" → "v5.1.0")."""
+    on the floor, whose text carries the spec version ("v5.0.0" → current)."""
     release = p.REPO_ROOT / "output/planter/releases/v5.0.0/medium"
     released_model = json.loads(
         (release / "reports/validation-report.json").read_text(encoding="utf-8")
     )["parts"]["reservoir"]["model"]
     part = built_result.reservoir.part
     assert built_result.dimensions.variant.form.type == "cylinder"
-    assert built_result.reservoir.features.label_text == "medium v5.1.0"
+    assert built_result.reservoir.features.label_text == f"medium v{p.SPEC_VERSION}"
     bb = part.bounding_box()
     for axis, size in zip("xyz", (bb.size.X, bb.size.Y, bb.size.Z), strict=True):
         assert size == pytest.approx(released_model["bounding_box_mm"][axis], abs=1e-3)

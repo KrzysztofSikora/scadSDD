@@ -16,11 +16,13 @@ krok zakończony `BLOCKED`/`STOP` kończy turę pytaniem do użytkownika.
    `spec-bump` (`tools/spec_bump.py`, `tools/spec_sync.py`).
 5. **Implementacja** — skill `cad-generator` + `occt-pitfalls`
    (`geom_utils.py`); testy do każdego nowego wymagania (`verified_by`).
-6. **Drukowalność** — skill `printability-check`.
+6. **Drukowalność** — skill `printability-check`, potem `print-scale-guard`
+   (`tools/check_print_scale.py`: nowe luzy/części kupne zadeklarowane,
+   dopuszczalny zakres skali wydruku).
 7. **Walidacja** — skill `cad-validator`; raport `status: passed`.
 8. **Rendery** — skill `render-review` (+ porównanie z poprzednim wydaniem).
 9. **Przegląd** — skill `cad-reviewer` (niezależny).
 10. **Zakończenie** — skill `release-and-commit` (commit tylko za zgodą).
 
 Na końcu podaj: co się zmieniło, które `REQ-…` są spełnione, wartości
-dobrane przez Claude do potwierdzenia, znane ograniczenia, otwarte pytania.
+dobrane przez Claude do potwierdzenia, dopuszczalną skalę wydruku, znane ograniczenia, otwarte pytania.

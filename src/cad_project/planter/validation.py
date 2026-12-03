@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from build123d import Align, Box, Compound, Cylinder, GeomType, Part, Pos
 
 from cad_project.exports import ExportOutcome
@@ -164,8 +165,52 @@ _FREEFORM_U_SAMPLES = 361
 _FREEFORM_V_SAMPLES = 128
 
 
-def _interference_check(name_a: str, a: Part, name_b: str, b: Part) -> ValidationCheck:
-    overlap = (a & b).volume
+def _bowl_skin_min_radius(result: PlanterResult, z_lo: float, z_hi: float) -> float:
+    """Smallest radius of the bowl's outer boundary for z in [z_lo, z_hi]:
+    the exact 45 deg foot cone below the edge chamfer, the textured skin's
+    groove bottoms above it (analytic — the skin is lofted through these
+    exact values)."""
+    b = result.dimensions.bowl
+    assert b is not None
+    c = p.EDGE_CHAMFER_MM
+    r_c = b.outer_radius(c)
+    zs = np.arange(max(0.0, z_lo), min(b.reservoir_height_mm, z_hi) + 0.05, 0.05)
+    return float(min(
+        (r_c - c + z) if z < c else (b.outer_radius(z) - b.groove_amplitude(z)) for z in zs
+    ))
+
+
+def _reservoir_material(result: PlanterResult, region: Part, r_max: float, z_lo: float,
+                        z_hi: float) -> tuple[Part | None, str]:
+    """``reservoir ∩ region`` (region inside radius ``r_max``, z in [z_lo, z_hi]).
+
+    Cylinder: the plain boolean. Organic Bowl: the bowl is the solid bounded
+    by its outer skin minus its cavity, so inside the skin (checked
+    analytically: groove bottoms > ``r_max`` over the region's height) the
+    intersection is exactly ``region (below the top) − cavity`` — the same
+    result without a boolean against the lofted skin (those took minutes
+    and up to 8 GB of RAM).
+    """
+    b = result.dimensions.bowl
+    if b is None:
+        return result.reservoir.part & region, "boolean"
+    skin_r = _bowl_skin_min_radius(result, z_lo, z_hi)
+    if skin_r <= r_max:
+        raise ValueError(f"region (r <= {r_max:.2f}) reaches the bowl skin (r >= {skin_r:.2f})")
+    below_top = Pos(0, 0, -1) * Cylinder(r_max + 1, b.reservoir_height_mm + 1,
+                                         align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return (region & below_top) - result.reservoir.cavity, (
+        f"region − cavity (skin r >= {skin_r:.2f} > {r_max:.2f})")
+
+
+def _interference_check(name_a: str, a: Part, name_b: str, b: Part,
+                        result: PlanterResult | None = None) -> ValidationCheck:
+    if result is not None and result.dimensions.bowl is not None:
+        hit, _how = _reservoir_material(result, b, _radial_extent_mm(b), 0.0,
+                                        result.dimensions.bowl.reservoir_height_mm)
+        overlap = hit.volume if hit is not None else 0.0
+    else:
+        overlap = (a & b).volume
     return ValidationCheck(
         id=f"no_interference_{name_a}_{name_b}",
         description=f"Części '{name_a}' i '{name_b}' w pozycji złożonej nie przenikają się.",
@@ -311,10 +356,15 @@ def _funnel_slope_check(result: PlanterResult) -> ValidationCheck:
 
 
 def _rim_seat_check(result: PlanterResult) -> ValidationCheck:
-    """The top rim band (inner wall + 45 deg seat) must be identical to the
-    functional shell's for every reservoir form — it is the insert interface."""
+    """The insert interface at the top (inner wall r_in + 45 deg seat) must be
+    identical to the functional shell's for every reservoir form."""
     f = result.dimensions.functional
-    band = 6.0
+    b = result.dimensions.bowl
+    # Cylinder: the whole 6 mm top band. Organic Bowl (no rim band): the
+    # interface proper — the r_in band under the seat and the 45 deg seat;
+    # below it the bowl's wall deliberately leaves r_in (clearance checked
+    # by insert_clearance_min).
+    band = 6.0 if b is None else f.reservoir_height_mm - b.interface_start_mm()
     r_out = f.wall_outer_radius_mm - p.EDGE_CHAMFER_MM - 0.1
     region = revolve_profile([
         (f.reservoir_inner_radius_mm - 1.0, f.reservoir_height_mm - band),
@@ -322,7 +372,8 @@ def _rim_seat_check(result: PlanterResult) -> ValidationCheck:
         (r_out, f.reservoir_height_mm + 1.0),
         (f.reservoir_inner_radius_mm - 1.0, f.reservoir_height_mm + 1.0),
     ])
-    actual_hit = result.reservoir.part & region
+    actual_hit, _how = _reservoir_material(result, region, r_out, f.reservoir_height_mm - band,
+                                           f.reservoir_height_mm + 1.0)
     expected_hit = reservoir_functional_shell(result.dimensions) & region
     actual = actual_hit.volume if actual_hit is not None else 0.0
     expected = expected_hit.volume if expected_hit is not None else 0.0
@@ -372,7 +423,7 @@ def _floor_closed_check(result: PlanterResult) -> ValidationCheck:
     r_floor = b.floor_inner_radius_mm if b is not None else f.reservoir_inner_radius_mm
     slab = Pos(0, 0, 0.7) * Cylinder(r_floor, p.FLOOR_THICKNESS_MM - 0.7,
                                      align=(Align.CENTER, Align.CENTER, Align.MIN))
-    hit = result.reservoir.part & slab
+    hit, _how = _reservoir_material(result, slab, r_floor, 0.7, p.FLOOR_THICKNESS_MM)
     filled = (hit.volume if hit is not None else 0.0) / slab.volume
     ok = filled >= 1 - 1e-6
     return ValidationCheck(
@@ -527,7 +578,7 @@ def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements
         _rim_seat_check(result),
         _insert_clearance_check(result),
         _floor_closed_check(result),
-        _interference_check(RESERVOIR, parts[RESERVOIR], INSERT, parts[INSERT]),
+        _interference_check(RESERVOIR, parts[RESERVOIR], INSERT, parts[INSERT], result),
     ]
     checks.append(_overhang_check(RESERVOIR, print_oriented(RESERVOIR, parts[RESERVOIR])))
     checks.append(_insert_supports_check(result))

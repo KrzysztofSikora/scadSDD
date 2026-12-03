@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import json
+import math
+import struct
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from cad_project.exports import export_step_file, export_stl_file
+from cad_project.planter.cli import BOWL_STL_ANGULAR_RAD, BOWL_STL_TOLERANCE_MM
 from cad_project.planter.diagrams import render_section_diagram
 from cad_project.planter.model import print_oriented
 from cad_project.releases import ReleaseError, create_release, list_releases, release_dir
@@ -19,6 +23,39 @@ def test_export_all_parts(built_result, tmp_path: Path):
         assert export_step_file(part, tmp_path / f"{name}.step").status == "passed"
         oriented = print_oriented(name, part)
         assert export_stl_file(oriented, tmp_path / f"{name}.stl").status == "passed"
+
+
+def test_bowl_stl_mesh_is_fine(bowl_result, tmp_path: Path):
+    """REQ-028 ("no pixelation"): the Organic Bowl STL follows the designed
+    textured surface within the absolute chordal tolerance — every outer
+    triangle vertex lies on the analytic surface r(θ, z) and every triangle
+    centroid within ~the tolerance of it (build123d's default STL tolerance
+    is relative to edge size: several mm on this bowl, i.e. faceted grooves).
+    """
+    b = bowl_result.dimensions.bowl
+    part = print_oriented("reservoir", bowl_result.reservoir.part)
+    out = export_stl_file(part, tmp_path / "bowl.stl", tolerance_mm=BOWL_STL_TOLERANCE_MM,
+                          angular_tolerance_rad=BOWL_STL_ANGULAR_RAD, absolute=True)
+    assert out.status == "passed"
+    data = (tmp_path / "bowl.stl").read_bytes()
+    n = struct.unpack("<I", data[80:84])[0]
+    assert len(data) == 84 + 50 * n  # binary STL
+    tri = np.frombuffer(data[84:], dtype=np.dtype(
+        [("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]))["v"].reshape(-1, 3, 3).astype(float)
+    centroid = tri.mean(axis=1)
+    z = centroid[:, 2]
+    body = (z > b.smooth_base_height_mm + 1) & (z < b.lip_start_mm() - 1)
+    r = np.hypot(centroid[:, 0], centroid[:, 1])
+    outer = body & (r > np.array([b.inner_radius(zz) for zz in z]) + 1.0)
+    assert outer.sum() > 20000
+    th = np.arctan2(centroid[outer, 1], centroid[outer, 0])
+    design = np.array([b.textured_radius(t, zz) for t, zz in zip(th, z[outer], strict=True)])
+    deviation = np.abs(r[outer] - design)
+    # centroid of a chord-tolerance mesh: within the tolerance (+ float32 STL
+    # rounding and the B-spline's own interpolation error of the texture)
+    assert deviation.max() < BOWL_STL_TOLERANCE_MM + 0.03, deviation.max()
+    edges = np.linalg.norm(tri[outer][:, [1, 2, 0]] - tri[outer], axis=2)
+    assert np.percentile(edges, 95) < 2 * math.pi * b.belly_radius_mm / b.groove_count / 3
 
 
 def test_render_scene_and_section_diagram(built_result, tmp_path: Path):

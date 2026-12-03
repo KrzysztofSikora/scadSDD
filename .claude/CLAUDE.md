@@ -58,7 +58,7 @@ Każdą prośbę o zmianę modelu prowadź poleceniem `/change-request`
 (`.claude/commands/change-request.md`), czyli kolejno skillami:
 `requirements-ledger` → `design-options` (gdy zmienia się konstrukcja) →
 `spec-reader` → `spec-bump` → `cad-generator` + `occt-pitfalls` →
-`printability-check` → `cad-validator` → `render-review` → `cad-reviewer`
+`printability-check` → `print-scale-guard` → `cad-validator` → `render-review` → `cad-reviewer`
 → `release-and-commit`.
 
 * Każdy model ma rejestr wymagań `specs/<model>/requirements.yaml`
@@ -69,7 +69,10 @@ Każdą prośbę o zmianę modelu prowadź poleceniem `/change-request`
   wersję specyfikacji tylko `tools/spec_bump.py`.
 * Geometrię pisz z `src/cad_project/geom_utils.py` (`safe_fuse`, `as_part`,
   `revolve_profile`), drukowalność mierz `src/cad_project/printability.py`.
-* `make process-check` sprawdza kopie YAML i rejestry wymagań.
+* `make process-check` sprawdza kopie YAML, rejestry wymagań i deklaracje
+  wymiarów zablokowanych na skalę (`tools/check_print_scale.py --lint`).
+  Nigdy nie doradzaj skalowania w slicerze modelu z pasowaniami: skala
+  zmienia luz, błąd FDM się nie skaluje (skill `print-scale-guard`).
 
 ## Źródło prawdy
 

@@ -11,6 +11,9 @@ from datetime import datetime
 from pathlib import Path
 
 from build123d import Part, export_step, export_stl
+from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.BRepTools import BRepTools
+from OCP.StlAPI import StlAPI_Writer
 
 from cad_project.parameters import REPO_ROOT
 
@@ -61,19 +64,34 @@ def export_stl_file(
     *,
     tolerance_mm: float = 0.001,
     angular_tolerance_rad: float = 0.1,
+    absolute: bool = False,
 ) -> ExportOutcome:
     """Export ``part`` to STL (binary) at ``path``.
 
-    The defaults are build123d's (unchanged for every existing model). Large
-    freeform (B-spline) skins need a coarser ``tolerance_mm`` — at 0.001 mm a
-    lofted bowl takes tens of minutes and produces a huge mesh, far below
-    FDM resolution.
+    The defaults are build123d's (unchanged for every existing model):
+    build123d passes ``tolerance`` to OCCT as a deflection RELATIVE to each
+    edge's size. For large freeform (B-spline) skins that is far too coarse
+    (1% of a 560 mm rim = several mm: faceted, "pixelated" texture in the
+    slicer), so ``absolute=True`` meshes with an absolute chordal deflection
+    of ``tolerance_mm`` instead.
     """
-    return _run_export(
-        path,
-        lambda p: export_stl(part, p, tolerance=tolerance_mm,
-                             angular_tolerance=angular_tolerance_rad),
-    )
+    if not absolute:
+        return _run_export(
+            path,
+            lambda p: export_stl(part, p, tolerance=tolerance_mm,
+                                 angular_tolerance=angular_tolerance_rad),
+        )
+
+    def write(p: Path) -> None:
+        BRepTools.Clean_s(part.wrapped)  # drop coarser render/scan meshes
+        BRepMesh_IncrementalMesh(part.wrapped, tolerance_mm, False, angular_tolerance_rad,
+                                 True).Perform()
+        writer = StlAPI_Writer()
+        writer.ASCIIMode = False
+        if not writer.Write(part.wrapped, str(p)):
+            raise RuntimeError(f"STL writer failed for {p}")
+
+    return _run_export(path, write)
 
 
 def existing_export_outcome(path: Path, label: str) -> ExportOutcome:

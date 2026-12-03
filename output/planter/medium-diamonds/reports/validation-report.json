@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "spec_version": "5.1.0",
+  "spec_version": "5.1.1",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "medium-diamonds",
@@ -14,10 +14,10 @@
       "twist_deg": 50.0
     }
   },
-  "generated_at": "2026-12-03T00:45:22.793675+00:00",
+  "generated_at": "2026-12-03T13:49:04.575851+00:00",
   "volumes": {
     "nominal_water_level_z_mm": 14.0,
-    "water_capacity_ml": 147.72203572280353,
+    "water_capacity_ml": 147.72343886452376,
     "soil_volume_ml": 1398.3580385739874
   },
   "functional": {
@@ -36,14 +36,14 @@
       "model": {
         "solid_count": 1,
         "is_valid": true,
-        "volume_mm3": 181633.34466283515,
-        "surface_area_mm2": 140024.66542204272,
+        "volume_mm3": 181631.5301190316,
+        "surface_area_mm2": 140019.15836153305,
         "bounding_box_mm": {
           "x": 140.0000002,
           "y": 140.0000002,
           "z": 127.0
         },
-        "mass_kg": 0.23067434772180062
+        "mass_kg": 0.23067204325117013
       },
       "features": {
         "outer_diameter_mm": 140.0,
@@ -62,7 +62,7 @@
         },
         "pattern_band_height_mm": 4.0,
         "pattern_helix_angle_deg": 27.369807619975866,
-        "label_text": "medium-diamonds v5.1.0",
+        "label_text": "medium-diamonds v5.1.1",
         "form": "cylinder",
         "belly_diameter_mm": null,
         "groove_count": null,
@@ -131,7 +131,7 @@
       "id": "reservoir_volume_positive",
       "description": "Bry\u0142a 'reservoir' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
       "expected": true,
-      "actual": 181633.34466283515,
+      "actual": 181631.5301190316,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -297,7 +297,7 @@
       "id": "water_capacity_positive",
       "description": "Zbiornik ma dodatni\u0105 pojemno\u015b\u0107 wody do poziomu nominalnego (zmierzone na geometrii).",
       "expected": "> 0 ml",
-      "actual": 147.72203572280353,
+      "actual": 147.72343886452376,
       "tolerance": null,
       "status": "passed",
       "message": ""

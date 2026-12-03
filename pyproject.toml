@@ -1,6 +1,6 @@
 [project]
 name = "cad-project"
-version = "0.9.0"
+version = "0.9.1"
 description = "Spec-Driven Development sample project: parametric Build123d models (mounting bracket, magnetic rifle mount, self-watering planter system)."
 requires-python = ">=3.12"
 dependencies = [

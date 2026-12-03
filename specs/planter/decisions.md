@@ -482,3 +482,61 @@ zdjęciu. Nowy parametr formy `rim_fillet_radius` (10 mm). Podstawa ≥
 **Konsekwencje**: woda ~205 ml (szersze dno; było ~128 ml), ziemia bez
 zmian, ściany 33.2° / 30.7°, luz 0.50 mm. Wersja bez zmian (5.1.0 nie
 było wydane ani commitowane).
+
+## 2026-12-03 — v5.1.1 — Organic Bowl: usunięty zewnętrzny rant/kołnierz, ścianka do otworu z zaokrągloną krawędzią, tekstura do krawędzi (48 żłobień), gładki STL (bezwzględna tolerancja siatki)
+
+**Wymagania**: REQ-028 (zastępuje REQ-022), REQ-023, REQ-024 (`requirements.yaml`)
+
+**Problem**: użytkownik (zrzut z Bambu Studio, kursor na górnym pasie):
+„zrób 5.1.1, zredukuj ten kołnierz” — całkowicie usunąć górny cylindryczny
+rant i gładki pas nad teksturą; ścianki płynnie do otworu, bez uskoków i
+nagłych zmian krzywizny; tekstura do krawędzi, subtelnie wygasająca;
+bardziej szczegółowa, organiczna tekstura; górna krawędź delikatnie
+zaokrąglona, bez rantu; druk bez podpór; wkład bez zmian; „żeby nie było
+pikselozy”.
+
+**Analiza**: (1) „Pikseloza” w slicerze to siatka STL, nie powierzchnia:
+build123d przekazuje tolerancję STL do OCCT jako **względną** (1% krawędzi
+→ kilka mm na obwodzie misy; mediana krawędzi trójkąta 2.9 mm, max 17 mm,
+5–6 trójkątów na żłobienie). Sama powierzchnia B-spline odwzorowuje
+żłobienia z błędem ~0.01 mm. (2) Pas rantu był interfejsem wkładu — ale
+interfejsem jest wnętrze (R_in + gniazdo 45°), nie zewnętrzny pas.
+
+**Decyzja**: zewnętrzny profil = łuk kuli (dół, bez zmian) + wypukły łuk
+od brzuśca **do samego otworu**, wewnętrznie styczny do zaokrąglenia
+krawędzi R2 (`lip_radius`), kończącego się na płaskiej górze pod 70° od
+pionu na Ø140 (`top_diameter` ≥ Ø137 dotychczasowej ścianki, więc górna
+powierzchnia wokół gniazda nie węższa). Brak pionowego pasa i wklęsłego
+zaokrąglenia. Wnętrze: przesunięty profil, przy otworze C1-przejście w
+niezmieniony interfejs (R_in od z=125 mm + gniazdo 45°) — stożkiem 40°
+(bez nawisu) tam, gdzie przesunięty profil kończy się poza R_in; ścianka
+przy otworze grubieje do ~4.5 mm (sztywna krawędź), nigdzie nie jest
+cieńsza niż 2 mm (nowa kontrola w `derive_bowl`). Tekstura: 48 żłobień
+(było 36) × 0.8 mm przy brzuścu, głębokość proporcjonalna do promienia
+(zbiega się jak na kuli), wygaszenie 6 mm tuż pod zaokrągleniem (było:
+koniec 2 mm pod pasem rantu 6 mm). STL: bezwzględna tolerancja 0.05 mm /
+0.15 rad, binarny (~10 MB); test porównuje siatkę z analityczną
+powierzchnią.
+
+**Budowa**: bryła **zszyta** z 8 powierzchni (podstawa, fazowanie, skóra
+loft 64 przekroje × 288 punktów, góra, gniazdo, pas R_in, ścianka
+wewnętrzna, dno) zamiast `loft − wnęka`: boolean wnęki ze skórą przy tej
+rozdzielczości brał minuty i > 4 GB RAM (OOM), zszycie < 1 s. Kontrole
+wnętrza (dno, gniazdo, kolizja z wkładem) liczone jako `obszar − wnęka`
+z analitycznym dowodem, że skóra leży poza obszarem (boolean ze skórą:
+48 s i 7.7 GB na kontrolę). Kontrola gniazda dla misy obejmuje sam
+interfejs (pas R_in + gniazdo, od z=125), nie 6-mm pas cylindra.
+
+**Wersja**: 5.1.1 na wyraźne polecenie użytkownika. Uwaga: wg reguł
+`spec_bump` PATCH to korekta bez zmiany zamierzonej geometrii; tu zmienia
+się geometria wariantu `organic-bowl` (bez zmian interfejsu i innych
+wariantów), więc ściśle wg SemVer byłoby to 5.2.0 — do potwierdzenia.
+
+**Zmienione parametry / konsekwencje**: forma `organic_bowl`: usunięte
+`rim_band_height`, `rim_fillet_radius`; nowe `top_diameter` (140),
+`lip_radius` (2), `groove_top_fade_height` (6); `groove_count` 36 → 48,
+`groove_depth` 0.6 → 0.8. Etykieta wersji na dnie wariantów cylindrycznych
+„v5.1.1”. `exports.export_stl_file(absolute=True)`.
+
+**Wartości do potwierdzenia przez użytkownika**: 48 żłobień × 0.8 mm,
+zaokrąglenie krawędzi R2, górna średnica Ø140, wersja 5.1.1 vs 5.2.0.

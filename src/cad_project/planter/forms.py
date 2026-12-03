@@ -10,11 +10,13 @@ have a closed flat floor at ``floor_thickness`` and print without supports.
 * ``cylinder`` — the original straight reservoir (functional shell + decor
   zone with a pattern module, see :mod:`cad_project.planter.patterns`).
 * ``organic_bowl`` — "Organic Bowl": a ball-shaped bowl, convex from the
-  flat base to the rim. Profile: a spherical arc from the base up to the
-  belly (the flat base is a chord of the sphere, not a visible foot), a
-  convex arc from the belly towards the rim and a small concave fillet into
-  the vertical rim band (tangent everywhere). Fine spiral grooves fade out
-  towards the base and the smooth rim.
+  flat base all the way to the opening — no outer rim band or collar.
+  Profile: a spherical arc from the base up to the belly (the flat base is
+  a chord of the sphere, not a visible foot), a convex arc from the belly
+  up to the opening, ending in a small rounded lip tangent to it. Spiral
+  grooves (depth following the local radius) run up to just below the lip
+  and fade out there. Inside, the wall thickens smoothly into the fixed
+  insert interface (``reservoir_inner_radius`` + 45 deg seat).
 
 Adding a form = a ``FormSpec`` type with its fields, a ``derive_*`` that
 checks it against the functional dimensions and a builder in ``model.py``.
@@ -38,19 +40,49 @@ _BOWL_FIELDS = (
     "base_diameter",
     "belly_diameter",
     "belly_height",
-    "rim_band_height",
+    "top_diameter",
+    "lip_radius",
     "wall_thickness",
     "groove_count",
     "groove_depth",
     "groove_twist_deg",
     "groove_fade_height",
-    "rim_fillet_radius",
+    "groove_top_fade_height",
 )
 
 # Groove-free base above the floor: room for the embossed label, built from
 # exact cones so the label never meets a B-spline skin (OCCT booleans of text
 # against B-spline faces were wrong — see the occt-pitfalls skill).
 _SMOOTH_BASE_ABOVE_FLOOR_MM = 2.0
+
+# The rounded lip is a circle arc tangent to the upper body; it ends at the
+# flat top face at this angle from vertical (90 = horizontal tangent: a
+# singular slope that a lofted skin cannot follow; 70 deg reads as round).
+_LIP_END_ANGLE_DEG = 70.0
+# Width (mm, on the radial gap) of the C1 blend in which the inner wall
+# leaves the offset profile and becomes the fixed insert-interface radius.
+_INNER_BLEND_MM = 3.0
+# Where the offset wall would end OUTSIDE the interface radius, the inner
+# wall is pulled in to it by a cone this steep (from vertical; < the 45 deg
+# overhang limit), ending this far below the 45 deg seat.
+_INTERFACE_CONE_DEG = 40.0
+_INTERFACE_BAND_MM = 1.0
+_CONE_BLEND_MM = 1.0
+
+
+def _smax(a: float, b: float, k: float) -> float:
+    """C1 smooth maximum: exactly max(a, b) when |a − b| >= k, never below it."""
+    d = a - b
+    if d >= k:
+        return a
+    if d <= -k:
+        return b
+    return b + (d + k) ** 2 / (4 * k)
+
+
+def _smin(a: float, b: float, k: float) -> float:
+    """C1 smooth minimum: exactly min(a, b) when |a − b| >= k, never above it."""
+    return -_smax(-a, -b, k)
 
 # Sampling of the analytic checks (deterministic grids).
 _Z_STEP_MM = 0.25
@@ -100,18 +132,21 @@ class BowlDimensions:
     base_radius_mm: float
     belly_radius_mm: float
     belly_height_mm: float
-    rim_radius_mm: float
-    rim_band_start_mm: float
+    top_radius_mm: float
+    """Outer radius of the flat top face (where the rounded lip ends)."""
+    lip_radius_mm: float
+    interface_radius_mm: float
+    """Fixed inner radius of the insert interface (``reservoir_inner_radius``)."""
     wall_thickness_mm: float
     groove_count: int
     groove_depth_mm: float
+    """Groove depth at the belly; elsewhere scaled by r(z) / belly radius."""
     groove_twist_deg: float
     groove_fade_height_mm: float
-    rim_fillet_radius_mm: float
+    groove_top_fade_height_mm: float
     floor_thickness_mm: float
     smooth_base_height_mm: float
-    """Below this height the bowl is groove-free and built from exact cones
-    (floor + embossed label); grooves fade in above it."""
+    """Below this height the bowl is groove-free; grooves fade in above it."""
     seat_chamfer_mm: float
     max_outer_slope_deg: float
     max_inner_slope_deg: float
@@ -120,72 +155,106 @@ class BowlDimensions:
 
     # --- profile functions (pure, used by the builder and the checks) -------
 
-    def _arcs(self) -> tuple[float, float, float, float]:
-        """(lower arc radius, upper arc radius, upper arc → fillet tangent z,
-        fillet centre r) of the profile.
+    def _arcs(self) -> tuple[float, float, float, float, float]:
+        """(lower arc radius, upper arc radius, lip start z, lip centre r,
+        lip centre z).
 
         Lower arc: circle through the base point with a vertical tangent at
-        the belly. Upper: circle with a vertical tangent at the belly, then a
-        concave fillet tangent to it and to the vertical rim band at its start
-        (radii add up to the single arc that would join belly and band).
+        the belly. Upper arc: circle with a vertical tangent at the belly,
+        internally tangent to the lip circle, which meets the top plane at
+        ``_LIP_END_ANGLE_DEG`` exactly at ``top_radius``.
         """
-        dr_lo = self.belly_radius_mm - self.base_radius_mm
-        r_lo = (self.belly_height_mm**2 + dr_lo**2) / (2 * dr_lo)
-        dr_up = self.belly_radius_mm - self.rim_radius_mm
-        dz_up = self.rim_band_start_mm - self.belly_height_mm
-        r_up = (dz_up**2 + dr_up**2) / (2 * dr_up) - self.rim_fillet_radius_mm
-        z_t = self.belly_height_mm + r_up * dz_up / (r_up + self.rim_fillet_radius_mm)
-        return r_lo, r_up, z_t, self.rim_radius_mm + self.rim_fillet_radius_mm
+        zb, rb, h = self.belly_height_mm, self.belly_radius_mm, self.reservoir_height_mm
+        dr_lo = rb - self.base_radius_mm
+        r_lo = (zb**2 + dr_lo**2) / (2 * dr_lo)
+        rl = self.lip_radius_mm
+        end = math.radians(_LIP_END_ANGLE_DEG)
+        cx = self.top_radius_mm - rl * math.cos(end)
+        cz = h - rl * math.sin(end)
+        a, d = cx - rb, cz - zb  # lip centre relative to (belly radius, belly z)
+        r_up = (a * a + d * d - rl * rl) / (-2 * (a + rl))
+        z_lip = zb + d * r_up / (r_up - rl)
+        return r_lo, r_up, z_lip, cx, cz
 
     def outer_radius(self, z: float) -> float:
         """Smooth (groove-free) outer profile r(z)."""
-        r_lo, r_up, z_t, c_f = self._arcs()
+        r_lo, r_up, z_lip, cx, cz = self._arcs()
         zb, rb = self.belly_height_mm, self.belly_radius_mm
         if z <= zb:
             return rb - r_lo + math.sqrt(max(0.0, r_lo**2 - (zb - z) ** 2))
-        if z <= z_t:
+        if z <= z_lip:
             return rb - r_up + math.sqrt(max(0.0, r_up**2 - (z - zb) ** 2))
-        if z <= self.rim_band_start_mm:
-            rf = self.rim_fillet_radius_mm
-            return c_f - math.sqrt(max(0.0, rf**2 - (z - self.rim_band_start_mm) ** 2))
-        return self.rim_radius_mm
+        return cx + math.sqrt(max(0.0, self.lip_radius_mm**2 - (z - cz) ** 2))
 
     def outer_slope(self, z: float) -> float:
         """dr/dz of the smooth outer profile (analytic)."""
-        r_lo, r_up, z_t, _c = self._arcs()
+        r_lo, r_up, z_lip, _cx, cz = self._arcs()
         zb = self.belly_height_mm
         if z <= zb:
             u = zb - z
             return u / math.sqrt(max(1e-12, r_lo**2 - u**2))
-        if z <= z_t:
+        if z <= z_lip:
             u = z - zb
             return -u / math.sqrt(max(1e-12, r_up**2 - u**2))
-        if z <= self.rim_band_start_mm:
-            u = self.rim_band_start_mm - z
-            return -u / math.sqrt(max(1e-12, self.rim_fillet_radius_mm**2 - u**2))
-        return 0.0
+        u = z - cz
+        return -u / math.sqrt(max(1e-12, self.lip_radius_mm**2 - u**2))
+
+    def lip_start_mm(self) -> float:
+        return self._arcs()[2]
 
     def groove_window(self, z: float) -> float:
-        """0..1 groove intensity: smoothstep fade-in above the base and fade-out
-        below the rim band (flat base, smooth rim)."""
-        lo, hi = self.smooth_base_height_mm, self.rim_band_start_mm - 2.0
+        """0..1 groove intensity: smoothstep fade-in above the flat base and a
+        short fade-out that ends where the rounded lip starts."""
+        lo, hi = self.smooth_base_height_mm, self.lip_start_mm()
         if z <= lo or z >= hi:
             return 0.0
         a = min(1.0, (z - lo) / self.groove_fade_height_mm)
-        b = min(1.0, (hi - z) / self.groove_fade_height_mm)
+        b = min(1.0, (hi - z) / self.groove_top_fade_height_mm)
         return (a * a * (3 - 2 * a)) * (b * b * (3 - 2 * b))
 
+    def groove_amplitude(self, z: float) -> float:
+        """Local groove depth: follows the bowl's radius (finer towards the
+        base and the opening, like flutes converging on a ball)."""
+        return (
+            self.groove_depth_mm * self.groove_window(z) * self.outer_radius(z)
+            / self.belly_radius_mm
+        )
+
     def textured_radius(self, theta: float, z: float) -> float:
-        """Outer surface with spiral grooves (depth × window × (1−cos N(θ−φ(z)))/2)."""
+        """Outer surface with spiral grooves (amplitude × (1−cos N(θ−φ(z)))/2)."""
         phi = math.radians(self.groove_twist_deg) * z / self.reservoir_height_mm
         g = (1 - math.cos(self.groove_count * (theta - phi))) / 2
-        return self.outer_radius(z) - self.groove_depth_mm * self.groove_window(z) * g
+        return self.outer_radius(z) - self.groove_amplitude(z) * g
+
+    def offset_inner_radius(self, z: float) -> float:
+        """Outer profile offset inwards by (groove + wall) along its normal."""
+        thick = self.groove_amplitude(z) + self.wall_thickness_mm
+        return self.outer_radius(z) - thick * math.sqrt(1 + self.outer_slope(z) ** 2)
+
+    def interface_cone_radius(self, z: float) -> float:
+        """Largest inner radius allowed at z so the wall reaches the interface
+        radius below the seat without an overhang (cone, then vertical)."""
+        z_band = self.reservoir_height_mm - self.seat_chamfer_mm - _INTERFACE_BAND_MM
+        lean = math.tan(math.radians(_INTERFACE_CONE_DEG))
+        return self.interface_radius_mm + max(0.0, z_band - z) * lean
 
     def inner_radius(self, z: float) -> float:
-        """Inner wall: the outer profile offset by (groove + wall) along its normal;
-        exactly ``rim_radius − wall`` in the rim band."""
-        thick = self.groove_depth_mm * self.groove_window(z) + self.wall_thickness_mm
-        return self.outer_radius(z) - thick * math.sqrt(1 + self.outer_slope(z) ** 2)
+        """Inner wall: the offset profile, blended (C1) into the fixed insert
+        interface near the opening — never closer to the insert than the
+        interface radius (the wall thickens) and pulled in to it by a
+        printable cone where the offset would end outside it."""
+        wall = _smax(self.offset_inner_radius(z), self.interface_radius_mm, _INNER_BLEND_MM)
+        wall = _smin(wall, self.interface_cone_radius(z), _CONE_BLEND_MM)
+        return max(wall, self.interface_radius_mm)  # exact interface radius at the seat
+
+    def interface_start_mm(self) -> float:
+        """Lowest z above the belly from which the inner wall is exactly the
+        interface radius up to the seat."""
+        z = self.reservoir_height_mm - self.seat_chamfer_mm
+        step = _Z_STEP_MM / 5
+        while z > self.belly_height_mm and abs(self.inner_radius(z) - self.interface_radius_mm) < 1e-12:
+            z -= step
+        return z + step
 
 
 def _insert_envelope_radius(z: float, functional: Any) -> float:
@@ -225,14 +294,15 @@ def derive_bowl(
         base_radius_mm=get("base_diameter") / 2,
         belly_radius_mm=get("belly_diameter") / 2,
         belly_height_mm=get("belly_height"),
-        rim_radius_mm=f.reservoir_inner_radius_mm + w,
-        rim_band_start_mm=h - get("rim_band_height"),
+        top_radius_mm=get("top_diameter") / 2,
+        lip_radius_mm=get("lip_radius"),
+        interface_radius_mm=f.reservoir_inner_radius_mm,
         wall_thickness_mm=w,
         groove_count=int(get("groove_count")),
         groove_depth_mm=get("groove_depth"),
         groove_twist_deg=get("groove_twist_deg"),
         groove_fade_height_mm=get("groove_fade_height"),
-        rim_fillet_radius_mm=get("rim_fillet_radius"),
+        groove_top_fade_height_mm=get("groove_top_fade_height"),
         floor_thickness_mm=floor_thickness,
         smooth_base_height_mm=floor_thickness + _SMOOTH_BASE_ABOVE_FLOOR_MM,
         seat_chamfer_mm=f.seat_radius_mm - f.reservoir_inner_radius_mm,
@@ -248,39 +318,50 @@ def derive_bowl(
             f"wall_thickness ({f.wall_outer_radius_mm - f.reservoir_inner_radius_mm} mm) — "
             "the rim band is the insert's seat interface."
         )
-    if not 0 < dims.belly_height_mm < dims.rim_band_start_mm:
+    if not 0 < dims.belly_height_mm < h - 2 * dims.lip_radius_mm:
         raise SpecificationError(f"Variant '{vid}': belly_height must be inside the bowl height.")
-    if dims.belly_radius_mm <= max(dims.base_radius_mm, dims.rim_radius_mm):
+    if dims.top_radius_mm < f.wall_outer_radius_mm:
+        raise SpecificationError(
+            f"Variant '{vid}': top_diameter ({2 * dims.top_radius_mm} mm) must be >= the "
+            f"cylinder's wall outer diameter ({2 * f.wall_outer_radius_mm} mm) — the top face "
+            "around the insert seat may not get narrower."
+        )
+    if dims.lip_radius_mm <= 0:
+        raise SpecificationError(f"Variant '{vid}': lip_radius must be > 0.")
+    if dims.belly_radius_mm <= max(dims.base_radius_mm, dims.top_radius_mm + dims.lip_radius_mm):
         raise SpecificationError(
             f"Variant '{vid}': belly_diameter must be the widest point of the bowl "
             "(wider than base_diameter and the rim)."
         )
-    r_lo, r_up, _z_t, _c = dims._arcs()
+    r_lo, r_up, z_lip, _cx, _cz = dims._arcs()
     if dims.belly_height_mm >= r_lo:
         raise SpecificationError(
             f"Variant '{vid}': the base ({2 * dims.base_radius_mm} mm) is too narrow for a "
             f"spherical lower body with belly_height {dims.belly_height_mm} mm (overhang)."
         )
-    if dims.rim_fillet_radius_mm <= 0 or r_up <= 0:
+    if r_up <= dims.lip_radius_mm or not dims.belly_height_mm < z_lip < h:
         raise SpecificationError(
-            f"Variant '{vid}': rim_fillet_radius must be > 0 and leave a convex upper arc."
+            f"Variant '{vid}': top_diameter/lip_radius leave no convex upper arc to the opening."
         )
     if 2 * dims.belly_radius_mm > min(max_diameter, bed_size):
         raise SpecificationError(
             f"Variant '{vid}': belly_diameter {2 * dims.belly_radius_mm} mm exceeds "
             f"outer_diameter_max/printer bed ({min(max_diameter, bed_size)} mm)."
         )
-    if get("rim_band_height") < dims.seat_chamfer_mm + 2 * w:
-        raise SpecificationError(
-            f"Variant '{vid}': rim_band_height must be >= seat chamfer + 2 walls "
-            f"({dims.seat_chamfer_mm + 2 * w} mm)."
-        )
     if dims.groove_count < 3 or not 0 <= dims.groove_depth_mm <= w:
         raise SpecificationError(
             f"Variant '{vid}': groove_count must be >= 3 and 0 <= groove_depth <= wall_thickness."
         )
-    if dims.groove_fade_height_mm <= 0:
-        raise SpecificationError(f"Variant '{vid}': groove_fade_height must be > 0.")
+    if dims.groove_fade_height_mm <= 0 or dims.groove_top_fade_height_mm <= 0:
+        raise SpecificationError(
+            f"Variant '{vid}': groove_fade_height and groove_top_fade_height must be > 0."
+        )
+    z_if = dims.interface_start_mm()
+    if z_if > h - dims.seat_chamfer_mm - _INTERFACE_BAND_MM + 0.01:
+        raise SpecificationError(
+            f"Variant '{vid}': the inner wall reaches the insert-interface radius only at "
+            f"z={z_if:.1f} mm — too close to the seat; widen top_diameter."
+        )
 
     # FDM: steepest downward-facing slope of the textured outer surface (lower
     # body widens upwards) and of the inner wall (shoulder narrows upwards).
@@ -290,7 +371,7 @@ def derive_bowl(
     def ring(z: float) -> np.ndarray:
         phi = math.radians(dims.groove_twist_deg) * z / h
         g = (1 - np.cos(dims.groove_count * (thetas - phi))) / 2
-        return dims.outer_radius(z) - dims.groove_depth_mm * dims.groove_window(z) * g
+        return dims.outer_radius(z) - dims.groove_amplitude(z) * g
 
     max_out = max(float(((ring(z + dz) - ring(z - dz)) / (2 * dz)).max()) for z in zs)
     max_in = max(
@@ -304,14 +385,24 @@ def derive_bowl(
             "lower the base/belly radius difference, raise belly_height, or reduce the grooves."
         )
 
+    # The inner wall may thicken towards the insert interface but never get
+    # thinner than wall_thickness: it is never outside the offset profile.
+    thinning = max(dims.inner_radius(z) - dims.offset_inner_radius(z)
+                   for z in zs if floor_thickness <= z < z_if)
+    if thinning > 1e-9:
+        raise SpecificationError(
+            f"Variant '{vid}': the bowl wall would come within fit_clearance of the insert "
+            f"(wall thinner than wall_thickness by {thinning:.2f} mm) — widen the bowl."
+        )
+
     # Insert compatibility: radial gap to the unchanged insert, below the
-    # rim band (the band itself is identical to the cylinder's seat interface).
+    # interface zone (from there up the wall is exactly the cylinder's).
     gaps = [
         dims.inner_radius(z) - _insert_envelope_radius(z, f)
         for z in zs
-        if floor_thickness <= z < dims.rim_band_start_mm
+        if floor_thickness <= z < z_if
     ]
-    band_gap = (dims.rim_radius_mm - w) - f.insert_outer_radius_mm
+    band_gap = dims.interface_radius_mm - f.insert_outer_radius_mm
     min_gap = min([*gaps, band_gap])
     if min_gap < fit_clearance - 1e-6:
         raise SpecificationError(

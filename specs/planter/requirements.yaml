@@ -175,9 +175,8 @@ requirements:
   - id: REQ-022
     text: "Nowy wariant osłonki „Organic Bowl”: obła misa boho — szeroki zaokrąglony korpus zwężający się przy podstawie i otworze, płynne przejścia, delikatna spiralna faktura (żłobienia), płaska podstawa, gładki rant; docelowo czarny PETG."
     source: "użytkownik, 2026-12-02 (opis „Organic Bowl” + obraz referencyjny)"
-    status: active
-    verified_by:
-      - "test:tests/planter/test_forms.py::test_bowl_shape_matches_the_design"
+    status: superseded
+    superseded_by: REQ-028
 
   - id: REQ-023
     text: "Pełna kompatybilność z istniejącym wkładem: geometria wkładu bez zmian, tolerancje montażowe zachowane."
@@ -217,4 +216,14 @@ requirements:
     status: active
     verified_by:
       - "test:tests/planter/test_forms.py::test_bowl_is_a_ball_on_a_wide_flat_base"
+      - "check:reservoir_printable_without_supports"
+
+  - id: REQ-028
+    text: "Organic Bowl bez rantu (v5.1.1): usunięty górny cylindryczny pas/kołnierz i gładki pas nad teksturą; zaokrąglone ścianki płynnie (bez uskoków i nagłych zmian krzywizny) aż do otworu; górna krawędź delikatnie zaokrąglona, bez dodatkowego rantu; spiralna tekstura dochodzi do krawędzi i subtelnie wygasa przy samym zakończeniu, bardziej szczegółowa i organiczna; zachowana kulista sylwetka, płaska podstawa, czarny PETG; bez podpór; wkład bez zmian; STL bez „pikselozy” (gładka siatka)."
+    source: "użytkownik, 2026-12-03 („zrób 5.1.1, zredukuj ten kołnierz …”, lista wymagań + zrzut ze slicera; „nie zmieniaj insertu … żeby nie było pixelozy”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_forms.py::test_bowl_shape_matches_the_design"
+      - "test:tests/planter/test_forms.py::test_bowl_has_no_rim_and_a_rounded_opening"
+      - "test:tests/planter/test_exports.py::test_bowl_stl_mesh_is_fine"
       - "check:reservoir_printable_without_supports"

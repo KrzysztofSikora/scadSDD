@@ -46,14 +46,19 @@
   na Bambu Lab P1S z 0.4 mm dyszą zalecane ≥ 3 obrysy. Kula „jak na
   zdjęciu” z małą podstawą (spód zaokrąglony do ~70°) wymagałaby podpór —
   odrzucona; zamiast tego podstawa Ø150 jako cięciwa kuli (stabilniejsza
-  niż cylinder Ø140). Przy rancie misa ma wklęsłe zaokrąglenie
-  (`rim_fillet_radius`) przechodzące w pionowy pas gniazda wkładu (luz
-  sprawdzany przed budową i na bryłach).
-  Skóra misy to loft (B-spline) — budowa ~30–60 s, skan nawisów ~30 s.
+  niż cylinder Ø140). Od v5.1.1 bez zewnętrznego rantu: ścianka dochodzi do
+  otworu i kończy się zaokrągleniem R2; od środka ścianka grubieje do
+  interfejsu wkładu (R_in + gniazdo 45°) stożkiem 40° — bez nawisów
+  (luz sprawdzany przed budową i na bryłach).
+  Skóra misy to loft (B-spline) — budowa ~60 s, skan nawisów ~65 s; bryła
+  jest zszywana z powierzchni (booleany ze skórą: minuty i do 8 GB RAM),
+  kontrole wnętrza liczone na wnęce (z analitycznym dowodem, że skóra jest
+  poza badanym obszarem).
   **Misa nie ma wytłoczonego oznaczenia na dnie** (booleany tekstu z
   powierzchnią B-spline w OCCT nierzetelne/wolne). Objętość zbiornika
   misy w raporcie jest przybliżona (±~1%, całkowanie OCCT na B-spline);
-  STL eksportowany z tolerancją cięciwy 0.01 mm.
+  STL eksportowany z **bezwzględną** tolerancją cięciwy 0.05 mm / 0.15 rad
+  (binarny, ~10 MB); build123d domyślnie stosuje tolerancję względną.
 * Stół 220×220 mm, z marginesem → średnica wariantu ≤ 200 mm.
 * Doniczka nie jest pojemnikiem ciśnieniowym ani na wodę pitną. PETG
   drukowany warstwowo może przeciekać: zalecane 3+ obrysy (ścianka 2 mm

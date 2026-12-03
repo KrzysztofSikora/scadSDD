@@ -11,7 +11,7 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Self-Watering Planter             |
 | Identyfikator modelu  | `self-watering-planter-001`       |
-| Wersja specyfikacji   | `5.1.0`                           |
+| Wersja specyfikacji   | `5.1.1`                           |
 | Jednostki             | milimetry (mm)                    |
 | Materiał / proces     | PETG, FDM, dysza 0.4 mm, stół 220×220 mm, bez podpór |
 
@@ -20,6 +20,11 @@
 wypukła od płaskiej podstawy do rantu) ze spiralnymi żłobieniami, w
 pełni zgodna z niezmienionym wkładem. Istniejące warianty bez zmian.
 Patrz „Formy zbiornika” niżej i `decisions.md` („v5.1.0”).
+
+**v5.1.1** (polecenie użytkownika): osłonka `organic-bowl` **bez
+zewnętrznego rantu** — kulista ścianka płynnie do otworu z zaokrągloną
+krawędzią, spiralna tekstura (48 żłobień) do samej krawędzi, gładki STL.
+Wkład i pozostałe warianty bez zmian (poza etykietą wersji na dnie).
 
 **v5.0.0** (polecenie użytkownika): lejek (dno wkładu) jest **gładki z
 obu stron** — gładki stożek 15°; spód lejka drukuje się na podporach w
@@ -140,7 +145,7 @@ Blok poniżej musi być identyczny z `parameters.yaml` (sprawdza to
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.1.0"
+  spec_version: "5.1.1"
   units: "mm"
 
 parameters:
@@ -549,7 +554,7 @@ variants:
       twist_deg: 50.0
 
   - id: organic-bowl
-    description: "Organic Bowl — kulista misa (płaska podstawa = cięciwa kuli) ze spiralnymi żłobieniami (czarny PETG)."
+    description: "Organic Bowl — kulista misa bez rantu (płaska podstawa = cięciwa kuli, zaokrąglona krawędź otworu) ze spiralnymi żłobieniami (czarny PETG)."
     outer_diameter: 140.0
     height: 130.0
     texture:
@@ -559,13 +564,14 @@ variants:
       base_diameter: 150.0
       belly_diameter: 180.0
       belly_height: 50.0
-      rim_band_height: 6.0
+      top_diameter: 140.0
+      lip_radius: 2.0
       wall_thickness: 2.0
-      groove_count: 36
-      groove_depth: 0.6
+      groove_count: 48
+      groove_depth: 0.8
       groove_twist_deg: 60.0
       groove_fade_height: 10.0
-      rim_fillet_radius: 10.0
+      groove_top_fade_height: 6.0
       render_color: [0.17, 0.17, 0.18]
 ```
 
@@ -576,35 +582,50 @@ Forma zmienia wyłącznie sylwetkę zewnętrznej osłonki; `outer_diameter`
 nadal wyznacza wkład i cały interfejs (`FunctionalDimensions` identyczne).
 
 **`organic_bowl`** — parametry: `base_diameter`, `belly_diameter`,
-`belly_height`, `rim_band_height`, `wall_thickness` (= `wall_thickness`
-systemu), `groove_count`, `groove_depth` (intensywność faktury),
-`groove_twist_deg`, `groove_fade_height`, `rim_fillet_radius`,
-opcjonalnie `render_color`.
+`belly_height`, `top_diameter`, `lip_radius`, `wall_thickness` (=
+`wall_thickness` systemu), `groove_count`, `groove_depth` (intensywność
+faktury), `groove_twist_deg`, `groove_fade_height`,
+`groove_top_fade_height`, opcjonalnie `render_color`.
 
-* Profil zewnętrzny `r(z)` — kulisty, wypukły od podstawy do rantu:
+* Profil zewnętrzny `r(z)` — kulisty, wypukły od podstawy **aż do otworu**,
+  bez zewnętrznego rantu/kołnierza (od v5.1.1), styczny (C1) w całości:
   * od podstawy do brzuśca: **łuk kuli** o promieniu
     `ρ_d = (z_b² + (R_belly − R_b)²) / (2(R_belly − R_b))` ze środkiem na
     wysokości brzuśca — płaska podstawa jest cięciwą kuli (nie widać
     stopki), ściana opuszcza stół pod kątem `asin(z_b/ρ_d)` od pionu;
-  * od brzuśca w górę: wypukły łuk (styczna pionowa na brzuścu), a przy
-    pasie rantu wklęsłe zaokrąglenie o promieniu `rim_fillet_radius`,
-    styczne do łuku i do pionowego pasa (`ρ_g + ρ_f = (Δz² + ΔR²)/(2ΔR)`,
-    `ΔR = R_belly − R_rim`, `Δz = z_pasa − z_b`);
-  * pas rantu `R_rim = R_in + w` (jak cylinder).
-* Żłobienia: `r − groove_depth·okno(z)·(1 − cos(N(θ − φ(z))))/2`,
-  `φ(z) = groove_twist·z/H_res`, `okno` = smoothstep wygaszenia
-  `groove_fade_height` od podstawy i do pasa rantu.
-* Wnętrze: `r(z) − (żłobienie + w)·√(1 + r'(z)²)`; w pasie rantu dokładnie
-  `R_in` + gniazdo 45°; dno płaskie na `floor_thickness`, pełne.
+  * od brzuśca do otworu: wypukły łuk (styczna pionowa na brzuścu),
+    wewnętrznie styczny do **zaokrąglenia krawędzi** o promieniu
+    `lip_radius`, które dochodzi do płaskiej górnej powierzchni pod kątem
+    70° od pionu dokładnie na `top_diameter`/2 (bez dodatkowego rantu);
+  * spód: fazowanie 45° `edge_chamfer` (stopa słonia).
+* Żłobienia: `r − A(z)·(1 − cos(N(θ − φ(z))))/2`, `φ(z) =
+  groove_twist·z/H_res`, `A(z) = groove_depth·okno(z)·r(z)/R_belly`
+  (głębokość podąża za promieniem misy — drobniejsze przy podstawie i
+  otworze); `okno` = smoothstep: narasta przez `groove_fade_height` nad
+  gładką podstawą i **wygasa przez `groove_top_fade_height` tuż pod
+  zaokrągloną krawędzią**.
+* Wnętrze: profil przesunięty o `(A + w)·√(1 + r'(z)²)` wzdłuż normalnej;
+  przy otworze ścianka płynnie (C1) przechodzi w **niezmieniony interfejs
+  wkładu**: nigdy bliżej wkładu niż `R_in`, a tam, gdzie przesunięty profil
+  kończy się dalej, ściąga go stożek 40° (bez nawisu) do `R_in` na 1 mm pod
+  gniazdem 45° — ścianka przy otworze grubieje, nigdy nie jest cieńsza niż
+  `w`. Dno płaskie na `floor_thickness`, pełne.
+* Bryła zbiornika jest **zszyta** z powierzchni (podstawa, fazowanie,
+  skóra z teksturą, górna powierzchnia, gniazdo, pas `R_in`, ścianka
+  wewnętrzna, dno) — bez operacji boolowskich na skórze B-spline.
+* STL misy: siatka z **bezwzględną** tolerancją cięciwy 0.05 mm / 0.15 rad
+  (domyślna tolerancja build123d jest względna — na misie kilka mm, czyli
+  „pikseloza” żłobień w slicerze).
 * Bez wytłoczonego oznaczenia na dnie (ograniczenie OCCT — patrz
   `constraints.md`); wersję identyfikują wariant, raport i manifest.
 * Stabilność: podstawa nie węższa niż `outer_diameter` (ślad cylindra) —
   wkład, ziemia i woda są wspólne, więc odporność na przewrócenie jest co
   najmniej taka jak doniczki cylindrycznej.
-* Warunki: spadki zewnątrz (ze żłobieniami) i wewnątrz `≤
-  max_overhang_angle_deg`; luz do obwiedni wkładu `≥ fit_clearance` na
+* Warunki: `top_diameter ≥ 2·R_ścianki` cylindra (górna powierzchnia wokół
+  gniazda nie węższa niż dotąd); spadki zewnątrz (ze żłobieniami) i wewnątrz `≤
+  max_overhang_angle_deg`; ścianka nigdy cieńsza niż `w`; luz do obwiedni wkładu `≥ fit_clearance` na
   całej wysokości; dno szersze niż kolumna; brzusiec ≤ `outer_diameter_max`
-  i stół; `rim_band_height ≥ fazowanie gniazda + 2w`; wzory dekoracyjne
+  i stół; wzory dekoracyjne
   (`texture`) tylko `smooth`.
 
 ## Geometria
@@ -729,10 +750,12 @@ Obie liczby są **mierzone na zbudowanej geometrii**.
 
 | Wielkość | Wartość |
 |---|---|
-| Średnica brzuśca / podstawy / rantu | 180.0 / 150.0 / 137.0 mm |
-| Najbardziej stroma ściana zewn. / wewn. | 33.2° / 30.7° |
+| Średnica brzuśca / podstawy / otworu (góra, po zaokrągleniu R2) | 180.0 / 150.0 / 140.0 mm |
+| Najbardziej stroma ściana zewn. / wewn. | 33.2° / 40.0° (stożek do gniazda) |
 | Kąt przewrócenia (napełniona, ziemia ~0.8 g/cm³) | ~48.7° (cylinder `medium`: ~46.9°) |
-| Najmniejszy luz do wkładu | 0.50 mm (przy rancie) |
+| Najmniejszy luz do wkładu | 0.50 mm (pas R_in pod gniazdem) |
+| Żłobienia | 48 × 0.8 mm (przy brzuścu), skręt 60°, wygaszenie 6 mm pod krawędzią |
+| STL zbiornika | binarny, cięciwa ≤ 0.05 mm (bezwzględnie) |
 | Woda / ziemia | ~205 ml / ~1.40 l (wkład bez zmian) |
 
 ## Wyjście

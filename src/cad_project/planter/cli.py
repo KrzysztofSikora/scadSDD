@@ -55,7 +55,10 @@ logger = logging.getLogger("cad_project.planter")
 EXTRA_PREVIEWS = ("assembly", "assembly-exploded", "assembly-section", "section-diagram")
 
 RESERVOIR_COLOR = (0.86, 0.83, 0.78)
-BOWL_STL_TOLERANCE_MM = 0.01
+# Organic Bowl STL: ABSOLUTE chordal deflection / angular deflection — smooth
+# grooves in the slicer (0.05 mm << 0.2 mm layers, 0.4 mm nozzle), ~10 MB.
+BOWL_STL_TOLERANCE_MM = 0.05
+BOWL_STL_ANGULAR_RAD = 0.15
 INSERT_COLOR = (0.45, 0.62, 0.48)
 
 
@@ -133,10 +136,12 @@ def _export(result: PlanterResult, paths: VariantPaths) -> dict[str, tuple[Expor
     for name, part in result.parts().items():
         step = export_step_file(part, paths.step(name))
         if name == RESERVOIR and result.dimensions.bowl is not None:
-            # Lofted freeform skin: mesh at 0.01 mm chord / 0.1 rad (well below
-            # the 0.4 mm nozzle); build123d's 0.001 mm default takes > 10 min.
+            # Lofted freeform skin: absolute deflection (build123d's is
+            # relative to edge size — several mm on the bowl: faceted texture).
             stl = export_stl_file(print_oriented(name, part), paths.stl(name),
-                                  tolerance_mm=BOWL_STL_TOLERANCE_MM)
+                                  tolerance_mm=BOWL_STL_TOLERANCE_MM,
+                                  angular_tolerance_rad=BOWL_STL_ANGULAR_RAD,
+                                  absolute=True)
         else:
             stl = export_stl_file(print_oriented(name, part), paths.stl(name))
         for o in (step, stl):
