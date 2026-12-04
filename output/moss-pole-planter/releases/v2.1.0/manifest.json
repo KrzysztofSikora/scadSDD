@@ -1,0 +1,85 @@
+{
+  "model_id": "moss-pole-planter-001",
+  "spec_version": "2.1.0",
+  "variant": null,
+  "released_at": "2026-12-04T20:33:34.990563+00:00",
+  "git": {
+    "commit": "a50089fa24e6ac527d2a382da1a8692df619311d",
+    "dirty": false
+  },
+  "validation_status": "passed",
+  "files": {
+    "previews/assembly.png": {
+      "sha256": "f26f14290b228c999a951d9d655f5aacbfcafa73f9f7f0f8f891acd99a2bd42f",
+      "size_bytes": 315965
+    },
+    "previews/exploded.png": {
+      "sha256": "8e540bb74865c94fbaf6c468145370cbd98f936673e22f757e8fdf9d13769706",
+      "size_bytes": 243943
+    },
+    "previews/joint.png": {
+      "sha256": "8571f7d41b43ce19f9ac139f6e7cfd0ef3764459db9027a36ab3233ab4815ce9",
+      "size_bytes": 405224
+    },
+    "previews/parts.png": {
+      "sha256": "6255da3aac2aed7db023ecd4bf03598658fa1544f097aecc536ed9b6e57efdea",
+      "size_bytes": 561293
+    },
+    "previews/pot-section.png": {
+      "sha256": "0c4effad1e2d3e7bff51725292cba05ebc5173b293d5e374ce59323346596254",
+      "size_bytes": 740674
+    },
+    "previews/section.png": {
+      "sha256": "5c6714c8b8bc50528fbbdaafe58e9808419ff2bb1fafc9587f21a2656bab63bb",
+      "size_bytes": 345787
+    },
+    "reports/validation-report.json": {
+      "sha256": "6165fe8f7fe20787e39d24b32856333c36478c000e974b1db79e6208a46f271c",
+      "size_bytes": 16736
+    },
+    "step/assembly.step": {
+      "sha256": "7685e758a1308617368e74c2d0e2fe348a34a11e666168f3dd3b3f622715d21a",
+      "size_bytes": 32582407
+    },
+    "step/cover.step": {
+      "sha256": "a8a7937e30028e2c64ce270ab5344491ed7fb1563be396d7ef735e13c1e5e6de",
+      "size_bytes": 17258767
+    },
+    "step/insert.step": {
+      "sha256": "b321dd97f33e02446539765f88bd473379dc44b047a8f0b2a80a1b26de3bd95e",
+      "size_bytes": 1373756
+    },
+    "step/lid.step": {
+      "sha256": "3d2a9931cb4be5d56d643a055e759c1f6fc0ed9e1d97d25063269548fc602486",
+      "size_bytes": 315307
+    },
+    "step/reservoir.step": {
+      "sha256": "a3c93dbd1c0988a756bf209b77247c73ec6dab2aa22d5870a2ce0d35e0e0dda7",
+      "size_bytes": 945806
+    },
+    "step/segment.step": {
+      "sha256": "e4b45b08403617a0dc6351e4c17968ba6136bf95c87ffaa30c19979a35fbf098",
+      "size_bytes": 2947343
+    },
+    "stl/cover.stl": {
+      "sha256": "867a4723d1a01235f6ad32f61e0d6470b8d2dc05f815e67ae5ded78c0c0ea4c7",
+      "size_bytes": 7787984
+    },
+    "stl/insert.stl": {
+      "sha256": "936e3997e19e0c6c3e1c7e82331513162f8624404419f7ffa6a673cb8d4e4fd5",
+      "size_bytes": 1050184
+    },
+    "stl/lid.stl": {
+      "sha256": "5d4cbffa6abfc9ca27f3a434c47e85d373963353670173dda6db50552b33019c",
+      "size_bytes": 317834
+    },
+    "stl/reservoir.stl": {
+      "sha256": "9988add7281d718534efb96d92fc57db6831d6b8d8977a7af970afb81caad292",
+      "size_bytes": 784084
+    },
+    "stl/segment.stl": {
+      "sha256": "a6271bb288c3d8a142868d21c4c9f13966d4335153f083a3d0fa2c73a699acc0",
+      "size_bytes": 969284
+    }
+  }
+}

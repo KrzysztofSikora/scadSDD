@@ -2,7 +2,7 @@
   "status": "passed",
   "model_id": "moss-pole-planter-001",
   "spec_version": "2.1.0",
-  "generated_at": "2026-12-04T20:29:34.676947+00:00",
+  "generated_at": "2026-12-04T20:33:34.921650+00:00",
   "dimensions": {
     "pole_r_mm": 30.0,
     "pole_inner_r_mm": 28.0,
