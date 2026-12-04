@@ -7,6 +7,11 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`moss-pole-planter-001` v2.1.0 — osłonka twist**: 12 spiralnych
+  grzbietów 3 mm skręconych o 90° na wysokości osłonki (obrys Ø206);
+  wnętrze osłonki, wkład, segmenty, zbiornik i pokrywka bez zmian
+  (porównane z wydaniem v2.0.0). Nowe checki `cover_twist_ribs`,
+  `cover_min_wall`, `cover_outline_diameter`.
 - **`moss-pole-planter-001` v2.0.0 — dno wkładu jak w doniczce v5.1.0**:
   lejek 15° gładki z obu stron zamiast fałd, spód na podporach w slicerze
   (jedyne podpory, kontrola `insert_supports_only_under_funnel`). Ziemia

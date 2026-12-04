@@ -12,9 +12,9 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from build123d import Align, Cylinder, Part, Pos
+from build123d import Align, Cylinder, Part, Plane, Pos, Rot
 
-from cad_project.geom_utils import revolve_profile
+from cad_project.geom_utils import as_part, revolve_profile
 from cad_project.measurements import measure
 from cad_project.moss_pole_planter import parameters as p
 from cad_project.moss_pole_planter.model import (
@@ -110,10 +110,28 @@ def _polar(r: float, deg: float) -> tuple[float, float]:
     return r * math.cos(math.radians(deg)), r * math.sin(math.radians(deg))
 
 
-def _cover_insert_checks(result: PlanterResult, placed: dict[str, Part]) -> list[Check]:
+def cover_fit_core(result: PlanterResult) -> Part:
+    """The real cover clipped 0.05 mm inside its twist valleys.
+
+    Keeps the cover's actual interior, seat, floor and rim (everything the insert
+    and the water touch) but drops the lofted B-spline twist skin, which makes
+    OCCT booleans/distances against the whole cover ~10× slower. The twist only
+    adds material outside the plain wall (REQ-019), so fit checks on this core
+    are equivalent; the skin itself is measured by ``_twist_checks``.
+    """
+    c = result.dimensions.cover
+    h = c.height_mm
+    clip = revolve_profile([(0.0, -1.0), (c.bottom_r_mm - c.lean - 0.05, -1.0),
+                            (c.bottom_r_mm + c.lean * (h + 1) - 0.05, h + 1),
+                            (0.0, h + 1)])
+    return as_part(result.cover.part & clip)
+
+
+def _cover_insert_checks(result: PlanterResult, placed: dict[str, Part],
+                         cover: Part) -> list[Check]:
     d = result.dimensions
     c, t = d.cover, d.thread
-    cover, insert = result.cover.part, result.insert.part
+    insert = result.insert.part
     out: list[Check] = []
     # seat: insert hangs on the cover seat, clearance below it, collar proud of the rim
     overlap = _volume(cover & insert)
@@ -240,6 +258,85 @@ def _insert_supports_check(result: PlanterResult, oriented: Part) -> Check:
                  f"unexpected overhangs (angle, z): {offending}")
 
 
+_TWIST_BIN_DEG = 2.0
+_TWIST_SAMPLES_PER_EDGE = 3600
+
+_Samples = list[tuple[float, float]]          # (θ deg, r mm)
+
+
+def _twist_section(result: PlanterResult, z: float) -> tuple[_Samples, _Samples]:
+    """Outer and inner contour samples (θ, r) of the cover's horizontal section at z.
+
+    One planar section (BRepAlgo) per height, its edges sampled densely; samples
+    are split into outer skin / inner wall by a radius threshold halfway through
+    the plain wall (the twist only adds material outside it).
+    """
+    c = result.dimensions.cover
+    split_r = c.cover_inner_r(z) + c.wall_mm / 2
+    section = result.cover.part.intersect(Plane.XY.offset(z))
+    outer: _Samples = []
+    inner: _Samples = []
+    for e in section.edges() if section is not None else []:
+        for i in range(_TWIST_SAMPLES_PER_EDGE):
+            v = e.position_at(i / _TWIST_SAMPLES_PER_EDGE)
+            r = math.hypot(v.X, v.Y)
+            (outer if r > split_r else inner).append((math.degrees(math.atan2(v.Y, v.X)) % 360.0, r))
+    return outer, inner
+
+
+def _binned(samples: _Samples, pick: Any) -> dict[int, float]:
+    bins: dict[int, list[float]] = {}
+    for th, r in samples:
+        bins.setdefault(int(th // _TWIST_BIN_DEG), []).append(r)
+    return {k: pick(rs) for k, rs in bins.items()}
+
+
+def _crest_phase_deg(samples: _Samples, n_ribs: int) -> float:
+    """Angle of a crest from the N-th Fourier component of r(θ) (2° bin means)."""
+    prof = _binned(samples, lambda rs: sum(rs) / len(rs))
+    re = sum(r * math.cos(n_ribs * math.radians((k + 0.5) * _TWIST_BIN_DEG)) for k, r in prof.items())
+    im = sum(r * math.sin(n_ribs * math.radians((k + 0.5) * _TWIST_BIN_DEG)) for k, r in prof.items())
+    return math.degrees(math.atan2(im, re)) / n_ribs
+
+
+def _twist_checks(result: PlanterResult) -> list[Check]:
+    c = result.dimensions.cover
+    z1, z2 = 0.1 * c.height_mm, 0.9 * c.height_mm
+    (out1, in1), (out2, in2) = _twist_section(result, z1), _twist_section(result, z2)
+    prof = _binned(out1, lambda rs: sum(rs) / len(rs))
+    n_bins = int(round(360.0 / _TWIST_BIN_DEG))
+    rs1 = [prof[k] for k in range(n_bins) if k in prof]
+    crests = sum(1 for i in range(len(rs1)) if rs1[i] > rs1[i - 1] and rs1[i] >= rs1[(i + 1) % len(rs1)])
+    height = max(r for _, r in out1) - min(r for _, r in out1)
+    period = 360.0 / c.twist_rib_count
+    turn = (_crest_phase_deg(out2, c.twist_rib_count) - _crest_phase_deg(out1, c.twist_rib_count))
+    turn = (turn + period / 2) % period - period / 2          # crest shift, modulo one rib
+    expected_turn = c.twist_angle_deg * (z2 - z1) / c.height_mm
+    expected_turn_mod = (expected_turn + period / 2) % period - period / 2
+    ok = (crests == c.twist_rib_count
+          and abs(height - c.twist_rib_height_mm) <= p.tolerance("twist_rib_height") + 1e-6
+          and abs(turn - expected_turn_mod) <= p.tolerance("twist_angle_deg") + 1e-6)
+    out = [_flag("cover_twist_ribs",
+                 "Osłonka twist: liczba grzbietów, ich wysokość (max − min promienia obrysu) i skręt "
+                 "między 10% a 90% wysokości (przekrój poziomy; skręt modulo podziałka grzbietów).", ok,
+                 {"crests": crests, "rib_height_mm": round(height, 3),
+                  "crest_turn_deg_mod_pitch": round(turn, 2),
+                  "expected_turn_deg_mod_pitch": round(expected_turn_mod, 2),
+                  "expected_turn_deg": round(expected_turn, 2)},
+                 "twist ribs differ from the specification")]
+    walls = []
+    for o, i in ((out1, in1), (out2, in2)):
+        omin, imax = _binned(o, min), _binned(i, max)
+        walls += [omin[k] - imax[k] for k in omin if k in imax]   # conservative per 2° bin
+    out.append(_flag("cover_min_wall",
+                     "Najcieńsza ścianka osłonki (w dolinie twistu) ≥ cover_wall − tolerancja; wnętrze "
+                     "bez zmian (pozioma grubość z przekroju, w koszykach 2° zachowawczo min − max).",
+                     min(walls) >= c.wall_mm - p.tolerance("cover_wall") - 1e-6,
+                     {"min_wall_mm": round(min(walls), 3), "max_wall_mm": round(max(walls), 3)},
+                     f"wall {min(walls):.3f} mm < {c.wall_mm} mm"))
+    return out
+
+
 def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat list of checks
     d = result.dimensions
     t = d.thread
@@ -251,9 +348,10 @@ def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat li
               p.tolerance("pole_outer_diameter")),
         _near("segment_length", "Wysokość segmentu (obrys Z, z przewężeniem).",
               p.value("segment_length"), seg_bb.size.Z, p.tolerance("segment_length")),
-        _near("cover_top_diameter", "Średnica osłonki przy krawędzi (obrys X/Y).",
-              p.value("cover_top_diameter"), max(cover_bb.size.X, cover_bb.size.Y),
-              p.tolerance("cover_top_diameter")),
+        _near("cover_outline_diameter",
+              "Obrys osłonki twist (X/Y) = cover_top_diameter + 2 × twist_rib_height.",
+              p.value("cover_top_diameter") + 2 * p.value("twist_rib_height"),
+              max(cover_bb.size.X, cover_bb.size.Y), p.tolerance("cover_top_diameter")),
         _near("cover_height", "Wysokość osłonki (obrys Z).",
               p.value("cover_height"), cover_bb.size.Z, p.tolerance("cover_height")),
     ]
@@ -282,8 +380,12 @@ def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat li
                         water > 0, {"volume_ml": round(water, 1)}, "no closed water cavity"))
 
     # --- cover + insert ------------------------------------------------------------
+    checks += _twist_checks(result)
     placed = dict(result.assembled())
-    checks += _cover_insert_checks(result, placed)
+    core = cover_fit_core(result)                 # interior of the real cover, no twist skin
+    cover_pl = next(pl for pl in result.placements if pl.name == "cover")
+    placed["cover"] = as_part(Pos(0, 0, cover_pl.z_mm) * Rot(0, 0, cover_pl.angle_deg) * core)
+    checks += _cover_insert_checks(result, placed, core)
 
     # --- joints -----------------------------------------------------------------------
     names = [n for n, _ in result.assembled()]

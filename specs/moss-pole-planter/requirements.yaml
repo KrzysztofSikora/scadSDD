@@ -39,7 +39,7 @@ requirements:
     text: "Doniczka Ø200 × 190 mm."
     source: "użytkownik, 2026-12-04 (wybór „Ø200 × 190 mm”)"
     status: superseded
-    superseded_by: REQ-015
+    superseded_by: REQ-020
   - id: REQ-007
     text: "Tyczka wkręcana w gniazdo z gwintem w dnie doniczki."
     source: "użytkownik, 2026-12-04 (wybór „Gniazdo z gwintem w dnie”)"
@@ -91,10 +91,8 @@ requirements:
   - id: REQ-015
     text: "Wymiar Ø200 × 190 mm dotyczy osłonki (wkład wpasowany do środka)."
     source: "użytkownik, 2026-12-04 (wybór „Osłonka” dla REQ-006)"
-    status: active
-    verified_by:
-      - "check:cover_top_diameter"
-      - "check:cover_height"
+    status: superseded
+    superseded_by: REQ-020
   - id: REQ-016
     text: "Dno wkładu nie żebrowane — tak jak w v5.1.0: lejek gładki z obu stron; gniazdo tyczki przechodzi w kolumnę do wody."
     source: "użytkownik, 2026-12-04 („popraw insert aby nie był tak żebrowany jeśli chodzi o dno, ma być tak jak w 5.1.0”)"
@@ -115,3 +113,19 @@ requirements:
     status: active
     verified_by:
       - "test:tests/test_releases.py::test_dirty_ignores_generated_output"
+  - id: REQ-019
+    text: "Osłonka w klimacie twist (spiralne skręcone grzbiety); zmieniona tylko osłonka, wszystko ma dalej pasować."
+    source: "użytkownik, 2026-12-04 („zmodyfikuj tylko osłonkę ma być w klimacie twist … sprawdź czy wszystko pasuje”)"
+    status: active
+    verified_by:
+      - "check:cover_twist_ribs"
+      - "check:insert_seated_in_cover"
+      - "test:tests/moss_pole_planter/test_model.py::test_only_cover_changed_since_v2"
+  - id: REQ-020
+    text: "Twist: grzbiety 3 mm na zewnątrz, obrys osłonki Ø206 × 190 mm; wnętrze osłonki i wkład bez zmian."
+    source: "użytkownik, 2026-12-04 (wybór „A: grzbiety 3 mm, Ø206”)"
+    status: active
+    verified_by:
+      - "check:cover_outline_diameter"
+      - "check:cover_height"
+      - "check:cover_min_wall"

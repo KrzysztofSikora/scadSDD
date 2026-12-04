@@ -16,6 +16,19 @@
   luz wkład–osłonka `fit_clearance` (0,5 mm) nie skalują się z błędem FDM
   — `tools/check_print_scale.py moss-pole-planter`.
 
+### Osłonka twist (v2.1.0)
+
+* Grzbiety skręcone o `twist_angle_deg` na `cover_height` mają nawis
+  ~13° od pionu — druk bez podpór, dnem na stole. Na grzbietach ścianka
+  5,5 mm (slicer wypełni ją infillem lub ścieżkami — bez wpływu na
+  szczelność dna).
+* Skóra jest loftem B-spline; boole na niej są ~10× wolniejsze niż na
+  bryłach obrotowych. Checki pasowania (wkład, woda, dno, kolizje) liczą
+  się na prawdziwej osłonce przyciętej 0,05 mm wewnątrz dolin twistu
+  (`cover_fit_core`) — wnętrze, gniazdo i dno są te same, twist dodaje
+  materiał tylko na zewnątrz; skórę mierzą `cover_twist_ribs`,
+  `cover_min_wall`, `cover_outline_diameter` i drukowalność (cała bryła).
+
 ## Woda
 
 * Bez rurki przelewowej: osłonka mieści ~760 ml do poziomu spodu lejka przy kolumnie

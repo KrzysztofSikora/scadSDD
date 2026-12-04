@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from build123d import Align, Cylinder, Pos
 
+from cad_project.measurements import measure
 from cad_project.moss_pole_planter import parameters as p
 from cad_project.moss_pole_planter.model import lid_print_oriented
+from cad_project.moss_pole_planter.validation import print_oriented_parts
 from cad_project.parameters import SpecificationError
 
 _BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
@@ -117,3 +122,24 @@ def test_insert_prints_on_column_and_cover_closed(built, checks):
     assert checks["cover_holds_drainage"].status == "passed"
     assert checks["funnel_soil_side_slope"].actual == pytest.approx(p.value("funnel_soil_slope_deg"),
                                                                     abs=0.5)
+
+
+_V2_REPORT = (Path(__file__).resolve().parents[2]
+              / "output/moss-pole-planter/releases/v2.0.0/reports/validation-report.json")
+
+
+@pytest.mark.skipif(not _V2_REPORT.exists(), reason="release v2.0.0 archive not present")
+def test_only_cover_changed_since_v2(built):
+    """REQ-019: v2.1.0 changes only the cover — every other part matches release v2.0.0."""
+    old = json.loads(_V2_REPORT.read_text(encoding="utf-8"))["parts"]
+    now = print_oriented_parts(built)
+    for name in ("insert", "segment", "reservoir", "lid"):
+        ref, m = old[name]["model"], measure(now[name])
+        assert m.volume_mm3 == pytest.approx(ref["volume_mm3"], rel=1e-6), name
+        assert m.surface_area_mm2 == pytest.approx(ref["surface_area_mm2"], rel=1e-6), name
+        bb = ref["bounding_box_mm"]
+        assert (m.bounding_box_mm.x_mm, m.bounding_box_mm.y_mm, m.bounding_box_mm.z_mm) == (
+            pytest.approx(bb["x"], abs=1e-3), pytest.approx(bb["y"], abs=1e-3),
+            pytest.approx(bb["z"], abs=1e-3)), name
+    cover = measure(now["cover"])
+    assert cover.volume_mm3 > old["cover"]["model"]["volume_mm3"]   # twist relief adds material

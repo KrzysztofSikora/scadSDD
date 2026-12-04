@@ -19,11 +19,16 @@ from build123d import (
     Align,
     Box,
     Cylinder,
+    Edge,
     Part,
     Plane,
     Polygon,
     Pos,
     Rot,
+    Solid,
+    Vector,
+    VectorLike,
+    Wire,
     extrude,
 )
 
@@ -215,16 +220,49 @@ def lid_print_oriented(lid: Part) -> Part:
 
 # --- cover + hanging insert (assembly coordinates) ----------------------------
 
-def build_cover(d: Dimensions) -> BuiltPart:
-    """Outer cover: closed floor (holds the drainage, REQ-011), 45° seat at the rim."""
+_TWIST_SECTIONS = 24        # loft sections over the cover height
+_TWIST_POINTS = 240         # samples per section (periodic spline)
+
+
+def twist_rib_offset(d: Dimensions, theta: float, z: float) -> float:
+    """Radial height of the twist relief above the base cone at (θ, z): 0 in
+    the valleys (base cone = plain cover wall), ``twist_rib_height`` on the crests."""
     c = d.cover
-    Rb, Rt, H, fc = c.bottom_r_mm, c.top_r_mm, c.height_mm, c.floor_mm
-    # inner 45° seat line r = seat_r − (H − z) meets the inner wall at z_c
-    z_c = (c.bottom_r_mm - c.wall_mm - c.seat_r_mm + H) / (1 - c.lean)
-    body = revolve_profile([(0, 0), (Rb, 0), (Rt, H), (c.seat_r_mm, H),
-                            (c.cover_inner_r(z_c), z_c), (c.cover_inner_r(fc), fc), (0, fc)])
+    phi = math.radians(c.twist_angle_deg) * z / c.height_mm
+    return c.twist_rib_height_mm * (1 + math.cos(c.twist_rib_count * (theta - phi))) / 2
+
+
+def _twist_skin(d: Dimensions) -> Part:
+    c = d.cover
+    wires = []
+    for i in range(_TWIST_SECTIONS + 1):
+        z = c.height_mm * i / _TWIST_SECTIONS
+        base = c.bottom_r_mm + c.lean * z
+        pts: list[VectorLike] = []
+        for k in range(_TWIST_POINTS):
+            th = 2 * math.pi * k / _TWIST_POINTS
+            r = base + twist_rib_offset(d, th, z)
+            pts.append(Vector(r * math.cos(th), r * math.sin(th), z))
+        wires.append(Wire(Edge.make_spline(pts, periodic=True)))
+    return as_part(Solid.make_loft(wires, ruled=False))
+
+
+def build_cover(d: Dimensions) -> BuiltPart:
+    """Outer twist cover (REQ-019/020): lofted skin with spiral ribs minus the
+    unchanged interior — closed floor (REQ-011) and 45° seat at the rim."""
+    body = as_part(_twist_skin(d) - plain_cover_interior(d))
     check_single_valid_solid(body, "cover")
     return BuiltPart(body, PartFeatures("cover", False, False, None))
+
+
+def plain_cover_interior(d: Dimensions) -> Part:
+    """The cover's interior as a solid (identical for every cover look)."""
+    c = d.cover
+    H, fc = c.height_mm, c.floor_mm
+    # inner 45° seat line r = seat_r − (H − z) meets the inner wall at z_c
+    z_c = (c.bottom_r_mm - c.wall_mm - c.seat_r_mm + H) / (1 - c.lean)
+    return revolve_profile([(0, fc), (c.cover_inner_r(fc), fc), (c.cover_inner_r(z_c), z_c),
+                            (c.seat_r_mm, H), (c.seat_r_mm, H + 1), (0, H + 1)])
 
 
 def below_funnel_underside(d: Dimensions) -> Part:

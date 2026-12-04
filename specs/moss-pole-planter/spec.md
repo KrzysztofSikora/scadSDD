@@ -8,8 +8,14 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Doniczka z tyczką mchową — system skręcany |
 | Identyfikator modelu  | `moss-pole-planter-001` |
-| Wersja specyfikacji   | `2.0.0`                           |
+| Wersja specyfikacji   | `2.1.0`                           |
 | Jednostki             | milimetry (mm)                    |
+
+**v2.1.0** (polecenie użytkownika): **osłonka twist** — na zewnątrz
+`twist_rib_count` łagodnych grzbietów wysokości `twist_rib_height`
+skręconych spiralnie o `twist_angle_deg` na wysokości osłonki (obrys
+Ø206). Wnętrze osłonki, gniazdo, luz i wszystkie pozostałe części bez
+zmian. Patrz `decisions.md` („v2.1.0”), REQ-019, REQ-020.
 
 **v2.0.0** (polecenie użytkownika): dno wkładu **bez fałd — jak w
 doniczce v5.1.0**: lejek 15° gładki z obu stron, spód drukowany na
@@ -26,14 +32,14 @@ osłonce; bez rurki. Patrz `decisions.md` („v1.0.0”), REQ-011 – REQ-015.
 
 Doniczka z modułową, skręcaną tyczką mchową i zbiornikiem wody na szczycie
 (REQ-001, REQ-002). Zasada działania jak w znanych tyczkach modułowych,
-wygląd własny: ażurowe segmenty z rombowymi oknami, stożkowa osłonka z
-wiszącym wkładem (bez podstawki — REQ-011).
+wygląd własny: ażurowe segmenty z rombowymi oknami, stożkowa osłonka
+twist (spiralne grzbiety) z wiszącym wkładem (bez podstawki — REQ-011).
 
 Części (każda ≤ `max_part_size` = 220 mm, zapas względem P1S — REQ-004):
 
 | Część | Sztuk | Orientacja druku |
 |---|---|---|
-| Osłonka Ø200 × 190, pełne dno (REQ-011, REQ-015) | 1 | dnem na stole |
+| Osłonka twist Ø200 (obrys Ø206 z grzbietami) × 190, pełne dno (REQ-011, REQ-019, REQ-020) | 1 | dnem na stole |
 | Wkład wiszący w osłonce: gładki lejek, kolumna-gniazdo tyczki z gwintem (REQ-007, REQ-012, REQ-016) | 1 | pionowo, na dnie kolumny; podpory w slicerze tylko pod lejkiem (REQ-017) |
 | Segment tyczki Ø60 × 200 (REQ-003) | `segment_count` (dowolnie więcej) | pionowo, przewężeniem w dół |
 | Zbiornik z lejkowym dnem i otworkami kroplującymi (REQ-005) | 1 | pionowo, przewężeniem w dół |
@@ -55,7 +61,7 @@ Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py moss-p
 project:
   name: "Doniczka z tyczką mchową — system skręcany"
   model_id: "moss-pole-planter-001"
-  spec_version: "2.0.0"
+  spec_version: "2.1.0"
   units: "mm"
 
 parameters:
@@ -109,6 +115,12 @@ parameters:
      description: "Grubość ścianki osłonki; przy krawędzi faza 45° gniazda do połowy ścianki."}
   - {id: cover_floor, name: "Dno osłonki", value: 3.0, unit: mm, tolerance: 0.1,
      description: "Pełne dno osłonki — zbiera wodę z wkładu, bez podstawki (REQ-011)."}
+  - {id: twist_rib_count, name: "Grzbiety twist", value: 12, unit: "-", tolerance: 0,
+     description: "Spiralne grzbiety na zewnątrz osłonki (REQ-019)."}
+  - {id: twist_rib_height, name: "Wysokość grzbietu twist", value: 3.0, unit: mm, tolerance: 0.1,
+     description: "Grzbiet wystaje ponad stożek bazowy; obrys = cover_top_diameter + 2 × wysokość (REQ-020)."}
+  - {id: twist_angle_deg, name: "Skręt grzbietów", value: 90.0, unit: deg, tolerance: 0.5,
+     description: "Obrót grzbietów od dna do krawędzi osłonki."}
   - {id: fit_clearance, name: "Luz wkład–osłonka", value: 0.5, unit: mm, tolerance: 0.05,
      description: "Luz promieniowy między wkładem a osłonką poniżej gniazda (jak doniczka v5.1.0)."}
   - {id: insert_wall, name: "Ścianka wkładu", value: 2.0, unit: mm, tolerance: 0.1,
@@ -179,10 +191,17 @@ parameters:
   na okręgu r = 5 mm).
 * **Pokrywka** — przewężenie z gwintem zewnętrznym + dysk
   Ø`pole_outer_diameter` grubości `lid_thickness`; otwór Ø`vent_hole_diameter`.
-* **Osłonka** (REQ-011, REQ-015) — stożek Ø`cover_bottom_diameter` →
+* **Osłonka** (REQ-011, REQ-019, REQ-020) — stożek Ø`cover_bottom_diameter` →
   Ø`cover_top_diameter`, wysokość `cover_height`, ścianka `cover_wall`,
   pełne dno `cover_floor`. Przy krawędzi od środka faza 45° do połowy
-  ścianki = gniazdo wkładu (jak v5.1.0).
+  ścianki = gniazdo wkładu (jak v5.1.0). Twist (REQ-019): na zewnątrz
+  stożka relief promieniowy `twist_rib_height`·(1 + cos(N·(θ − φ(z))))/2,
+  N = `twist_rib_count`, φ(z) = `twist_angle_deg`·z/`cover_height` —
+  w dolinach ścianka = `cover_wall`, na grzbietach `cover_wall` +
+  `twist_rib_height`; obrys = `cover_top_diameter` + 2·`twist_rib_height`.
+  Wnętrze (stożek, gniazdo, dno) identyczne jak w v2.0.0, więc wkład i
+  luz bez zmian. Grzbiety skręcone o ≤ 90° na 190 mm mają nawis ≤
+  `max_overhang_angle_deg` — druk bez podpór.
 * **Wkład** (REQ-012) — w pozycji złożonej: ścianka zewnętrzna =
   wnętrze osłonki − `fit_clearance` (równoległa do stożka), grubość
   `insert_wall`; przy krawędzi stożek 45° leżący na gnieździe osłonki i
@@ -230,7 +249,8 @@ parameters:
 
 Raport `output/moss-pole-planter/reports/validation-report.json`, checki
 zmierzone na bryłach: `pole_outer_diameter`, `segment_length`,
-`cover_top_diameter`, `cover_height`, `parts_fit_with_margin`,
+`cover_outline_diameter`, `cover_height`, `cover_twist_ribs`,
+`cover_min_wall`, `parts_fit_with_margin`,
 `drip_holes_open`, `reservoir_water_volume`, `insert_seated_in_cover`,
 `funnel_soil_side_slope`, `funnel_smooth_underside`,
 `insert_supports_only_under_funnel`, `wick_reaches_water` (z wodą w osłonce, ml),

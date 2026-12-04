@@ -7,7 +7,7 @@
 project:
   name: "Doniczka z tyczką mchową — system skręcany"
   model_id: "moss-pole-planter-001"
-  spec_version: "2.0.0"
+  spec_version: "2.1.0"
   units: "mm"
 
 parameters:
@@ -61,6 +61,12 @@ parameters:
      description: "Grubość ścianki osłonki; przy krawędzi faza 45° gniazda do połowy ścianki."}
   - {id: cover_floor, name: "Dno osłonki", value: 3.0, unit: mm, tolerance: 0.1,
      description: "Pełne dno osłonki — zbiera wodę z wkładu, bez podstawki (REQ-011)."}
+  - {id: twist_rib_count, name: "Grzbiety twist", value: 12, unit: "-", tolerance: 0,
+     description: "Spiralne grzbiety na zewnątrz osłonki (REQ-019)."}
+  - {id: twist_rib_height, name: "Wysokość grzbietu twist", value: 3.0, unit: mm, tolerance: 0.1,
+     description: "Grzbiet wystaje ponad stożek bazowy; obrys = cover_top_diameter + 2 × wysokość (REQ-020)."}
+  - {id: twist_angle_deg, name: "Skręt grzbietów", value: 90.0, unit: deg, tolerance: 0.5,
+     description: "Obrót grzbietów od dna do krawędzi osłonki."}
   - {id: fit_clearance, name: "Luz wkład–osłonka", value: 0.5, unit: mm, tolerance: 0.05,
      description: "Luz promieniowy między wkładem a osłonką poniżej gniazda (jak doniczka v5.1.0)."}
   - {id: insert_wall, name: "Ścianka wkładu", value: 2.0, unit: mm, tolerance: 0.1,

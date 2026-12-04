@@ -152,3 +152,41 @@ szczeliny, segmenty, zbiornik, pokrywka, gwint.
 
 **Wartości do potwierdzenia przez użytkownika**: brak nowych (spadek 15°
 jak v5.1.0); pozostają do potwierdzenia wartości z v1.0.0.
+
+## 2026-12-04 — v2.1.0 — Osłonka twist: 12 spiralnych grzbietów 3 mm, skręt 90°, obrys Ø206; wnętrze i wkład bez zmian
+
+**Wymagania**: REQ-019, REQ-020 (`requirements.yaml`)
+
+**Problem**: użytkownik chce osłonkę „w klimacie twist” przy zmianie
+wyłącznie osłonki — wkład, tyczka, zbiornik i pokrywka bez zmian, wszystko
+ma nadal pasować.
+
+**Rozważone opcje** (skill `design-options`, prototyp w scratchpadzie):
+* **A (wybrana przez użytkownika: „grzbiety 3 mm, Ø206”)** — relief tylko
+  na zewnątrz: wnętrze, gniazdo i luz do wkładu identyczne jak v2.0.0;
+  obrys rośnie o 2 × 3 mm do Ø206 (≤ 220 mm). Ścianka w dolinach =
+  `cover_wall`, na grzbietach 5,5 mm; nawis prototypu 13,4° (bez podpór).
+* B — twist „wcięty” w ściankę (obrys Ø200 zachowany): wymagałby grubszej
+  ścianki albo mniejszego wnętrza, czyli zmiany luzu/wkładu — łamie zakres
+  „tylko osłonka”.
+
+**Decyzja**: A. Zewnętrzna skóra = loft 25 przekrojów (periodyczny spline,
+240 punktów) po r(θ, z) = stożek + h·(1 + cos(N·(θ − φ(z))))/2, minus
+wnętrze osłonki z v2.0.0 (ta sama bryła obrotowa). Walidacja na przekrojach
+poziomych w 10% i 90% wysokości: liczba grzbietów, ich wysokość i skręt
+modulo podziałka; najcieńsza ścianka.
+
+**Zmienione parametry / konsekwencje**: nowe `twist_rib_count` = 12,
+`twist_rib_height` = 3,0 mm (tol. 0,1), `twist_angle_deg` = 90° (tol. 0,5);
+check `cover_top_diameter` zastąpiony `cover_outline_diameter`
+(206 mm), nowe `cover_twist_ribs`, `cover_min_wall`. Zmierzone: 12
+grzbietów, wysokość 2,993 mm, skręt 12,03° mod 30° (oczekiwane 12,00°),
+ścianka min 2,503 mm, nawis osłonki 12,7°, obrys 206,0 mm. Wkład, segment,
+zbiornik i pokrywka identyczne z wydaniem v2.0.0 (test
+`test_only_cover_changed_since_v2`). REQ-015 → REQ-020 (wymiar osłonki z
+grzbietami), REQ-019 nowe. Wersja minor (geometria osłonki się zmienia,
+interfejsy nie).
+
+**Wartości do potwierdzenia przez użytkownika**: 12 grzbietów, skręt 90°
+(dobrane do wyglądu — liczba i skręt nie wpływają na pasowanie);
+wysokość 3 mm wybrana przez użytkownika.

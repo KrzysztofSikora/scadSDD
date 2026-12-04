@@ -26,7 +26,7 @@ _REQUIRED_PARAMETER_IDS: set[str] = {
     "thread_clearance", "thread_engagement", "window_size", "windows_per_row", "window_row_pitch",
     "window_margin", "reservoir_length", "drip_hole_diameter", "drip_hole_count",
     "vent_hole_diameter", "lid_thickness", "cover_bottom_diameter", "cover_wall", "cover_floor",
-    "fit_clearance", "insert_wall", "insert_rim_height", "socket_wall", "wick_column_floor_gap",
+    "twist_rib_count", "twist_rib_height", "twist_angle_deg", "fit_clearance", "insert_wall", "insert_rim_height", "socket_wall", "wick_column_floor_gap",
     "wick_column_height", "wick_bottom_thickness", "wick_bottom_slot_width",
     "wick_bottom_slot_pitch", "wick_slot_width", "wick_slot_height", "wick_slot_count",
     "funnel_soil_slope_deg", "floor_slot_count", "floor_slot_width",
@@ -121,6 +121,9 @@ class CoverInsertDims:
     floor_slot_inner_offset_mm: float
     grip_notch_width_mm: float
     grip_notch_depth_mm: float
+    twist_rib_count: int         # outer twist ribs (decor only — the interior is unchanged)
+    twist_rib_height_mm: float
+    twist_angle_deg: float
 
     @property
     def lean(self) -> float:
@@ -220,6 +223,11 @@ def _cover_insert(t: ThreadDims) -> CoverInsertDims:
         raise SpecificationError("Funnel slots reach the insert wall.")
     if value("grip_notch_depth") >= rim:
         raise SpecificationError("grip_notch_depth must be < insert_rim_height.")
+    n_ribs, rib_h, twist = int(value("twist_rib_count")), value("twist_rib_height"), value("twist_angle_deg")
+    if n_ribs < 3 or rib_h <= 0:
+        raise SpecificationError("Twist needs >= 3 ribs of positive height.")
+    if 2 * (top_r + rib_h) > value("max_part_size"):
+        raise SpecificationError("Twist ribs make the cover wider than max_part_size.")
     funnel_top_at_wall = socket_top + math.tan(math.radians(soil_deg)) * (r_ii_low - col_r)
     if seat_start < funnel_top_at_wall + 40.0:
         raise SpecificationError("Cover too low: less than 40 mm of soil above the funnel at the wall.")
@@ -238,6 +246,7 @@ def _cover_insert(t: ThreadDims) -> CoverInsertDims:
         floor_slot_length_mm=value("floor_slot_length"),
         floor_slot_inner_offset_mm=value("floor_slot_inner_offset"),
         grip_notch_width_mm=value("grip_notch_width"), grip_notch_depth_mm=value("grip_notch_depth"),
+        twist_rib_count=n_ribs, twist_rib_height_mm=rib_h, twist_angle_deg=twist,
     )
 
 
