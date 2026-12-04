@@ -1,0 +1,70 @@
+# Requirements ledger for moss-pole-planter-001 — see .claude/skills/requirements-ledger.
+# status: active | superseded | open-conflict
+# verified_by: ["test:tests/<pkg>/<file>.py::<function>", "check:<validation check id>"]
+model_id: "moss-pole-planter-001"
+requirements:
+  - id: REQ-001
+    text: "Nowy model: doniczka z modułową tyczką mchową (jak na zrzutach — ta sama zasada działania, własny wygląd); tyczka skręcana z segmentów, na górze zbiornik z wodą."
+    source: "użytkownik, 2026-12-04 (zrzuty z Instagrama; „system skręcany, u góry zbiornik ma wodę”)"
+    status: active
+    verified_by:
+      - "check:assembly_no_interference"
+      - "check:reservoir_water_volume"
+  - id: REQ-002
+    text: "Zakres: tyczka + doniczka."
+    source: "użytkownik, 2026-12-04 (wybór „Tyczka + doniczka”)"
+    status: active
+    verified_by:
+      - "test:tests/moss_pole_planter/test_model.py::test_system_has_all_parts"
+  - id: REQ-003
+    text: "Tyczka Ø60 mm, segment 200 mm."
+    source: "użytkownik, 2026-12-04 (wybór Ø60, segment 200 mm)"
+    status: active
+    verified_by:
+      - "check:pole_outer_diameter"
+      - "check:segment_length"
+  - id: REQ-004
+    text: "Drukarka Bambu Lab P1S, nie projektować pod maksimum — zachować zapas (każda część ≤ 220 mm)."
+    source: "użytkownik, 2026-12-04 („bambu lab p1s nie rób pod maks zachowaj zapas”)"
+    status: active
+    verified_by:
+      - "check:parts_fit_with_margin"
+  - id: REQ-005
+    text: "Woda ze zbiornika kapie do mchu przez otworki w dnie zbiornika."
+    source: "użytkownik, 2026-12-04 (wybór „Kapanie przez otworki”)"
+    status: active
+    verified_by:
+      - "check:drip_holes_open"
+  - id: REQ-006
+    text: "Doniczka Ø200 × 190 mm."
+    source: "użytkownik, 2026-12-04 (wybór „Ø200 × 190 mm”)"
+    status: active
+    verified_by:
+      - "check:pot_top_diameter"
+      - "check:pot_height"
+  - id: REQ-007
+    text: "Tyczka wkręcana w gniazdo z gwintem w dnie doniczki."
+    source: "użytkownik, 2026-12-04 (wybór „Gniazdo z gwintem w dnie”)"
+    status: active
+    verified_by:
+      - "check:pot_socket_thread_fits"
+  - id: REQ-008
+    text: "Odpływ: otwory w dnie doniczki + osobna podstawka."
+    source: "użytkownik, 2026-12-04 (wybór „Otwory + podstawka”)"
+    status: active
+    verified_by:
+      - "check:pot_drain_holes_open"
+      - "check:saucer_catches_pot"
+  - id: REQ-009
+    text: "Złącze segmentów: gwint wprost na segmencie (dół — gwint zewnętrzny na przewężeniu, góra — wewnętrzny); ten sam gwint w gnieździe doniczki, zbiorniku i pokrywce."
+    source: "użytkownik, 2026-12-04 (design-options: wybór A)"
+    status: active
+    verified_by:
+      - "check:thread_fit_clearance"
+      - "test:tests/moss_pole_planter/test_model.py::test_one_thread_everywhere"
+  - id: REQ-010
+    text: "Druk FDM bez podpór."
+    source: "użytkownik, 2026-12-04 (zatwierdzony opis opcji A: „drukuje się pionowo bez podpór”)"
+    status: active
+    verified_by:
+      - "check:all_parts_printable_without_supports"

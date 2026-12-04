@@ -4,7 +4,8 @@
 	planter-variants planter-build planter-validate planter-render planter-all \
 	planter-clean planter-view planter-release planter-releases \
 	pipe-cover-build pipe-cover-validate pipe-cover-render pipe-cover-all \
-	pipe-cover-release pipe-cover-releases pipe-cover-clean
+	pipe-cover-release pipe-cover-releases pipe-cover-clean \
+	moss-build moss-validate moss-render moss-all moss-release moss-releases moss-clean
 
 VENV_PYTHON := .venv/bin/python
 VENV_PYTEST := .venv/bin/pytest
@@ -48,8 +49,10 @@ process-check:
 	$(VENV_PYTHON) tools/spec_sync.py rifle-mount --check
 	$(VENV_PYTHON) tools/spec_sync.py planter --check
 	$(VENV_PYTHON) tools/spec_sync.py pipe-cover --check
+	$(VENV_PYTHON) tools/spec_sync.py moss-pole-planter --check
 	$(VENV_PYTHON) tools/check_requirements.py planter
 	$(VENV_PYTHON) tools/check_requirements.py pipe-cover
+	$(VENV_PYTHON) tools/check_requirements.py moss-pole-planter
 	$(VENV_PYTHON) tools/check_print_scale.py --lint
 
 # Allowed slicer scale: make scale-check MODEL=planter SCALE=21.95
@@ -124,3 +127,7 @@ planter-releases:
 # Pipe cover (split rosette) — output/pipe-cover/
 pipe-cover-build pipe-cover-validate pipe-cover-render pipe-cover-all pipe-cover-release pipe-cover-releases pipe-cover-clean:
 	$(VENV_PYTHON) -m cad_project.pipe_cover.cli $(subst pipe-cover-,,$@)
+
+# Moss-pole planter (screw-together moss pole + pot) — output/moss-pole-planter/
+moss-build moss-validate moss-render moss-all moss-release moss-releases moss-clean:
+	$(VENV_PYTHON) -m cad_project.moss_pole_planter.cli $(subst moss-,,$@)

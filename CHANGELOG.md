@@ -7,6 +7,12 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **Nowy model `moss-pole-planter-001` — doniczka z tyczką mchową, system
+  skręcany v0.1.0**: doniczka Ø200 × 190 z gniazdem gwintowanym w dnie,
+  podstawka, segmenty Ø60 × 200 (ażur rombowy), zbiornik z lejkowym dnem i
+  otworkami kroplującymi, pokrywka. Jeden gwint (skok 5, flanki 40° od
+  pionu) we wszystkich złączach; druk bez podpór, każda część ≤ 220 mm.
+  `python -m cad_project.moss_pole_planter.cli all`, `make moss-all`.
 - **Nowy model `pipe-cover-001` — zaślepka rury (dzielona rozeta) v0.1.0**:
   Ø60, stożek 10 → 3 mm, otwór sześciokątny 24,2 + 2 × 0,3 mm (narożniki
   na linii podziału), dwie identyczne połówki (jeden STL) z drukowanym
