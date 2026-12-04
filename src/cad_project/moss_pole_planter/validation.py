@@ -26,7 +26,7 @@ from cad_project.moss_pole_planter.model import (
     insert_print_oriented,
     lid_print_oriented,
 )
-from cad_project.printability import analyse
+from cad_project.printability import analyse, overhang_faces
 
 REPORT_PATH = p.REPO_ROOT / "output" / "moss-pole-planter" / "reports" / "validation-report.json"
 _BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
@@ -132,18 +132,33 @@ def _cover_insert_checks(result: PlanterResult, placed: dict[str, Part]) -> list
                       "clearance_below_seat_mm": round(side_gap, 4),
                       "expected_clearance_mm": round(expected_side, 4), "rim_proud_mm": round(proud, 3)},
                      "insert does not sit on the seat with the declared clearance"))
-    # soil-side funnel slope, measured at an odd valley (no slot there)
-    a_free = 360.0 / c.pleat_count
+    # funnel slope, both sides, measured half-way between two slots
+    a_free = 180.0 / c.floor_slot_count
     r1, r2 = c.column_r_mm + 20.0, c.column_r_mm + 45.0
     z1 = _top_of_material(insert, *_polar(r1, a_free), c.column_bottom_z_mm, c.seat_start_z_mm - 20)
     z2 = _top_of_material(insert, *_polar(r2, a_free), c.column_bottom_z_mm, c.seat_start_z_mm - 20)
     slope = math.degrees(math.atan2((z2 or 0) - (z1 or 0), r2 - r1))
     out.append(_near("funnel_soil_side_slope", "Spadek gładkiego lejka od strony ziemi (sondy na r1, r2).",
                      c.soil_slope_deg, slope, p.tolerance("funnel_soil_slope_deg")))
-    # water: lowest underside of the funnel at a valley next to the column = water level
-    valley = _bottom_of_material(insert, *_polar(c.column_r_mm + 1.0, a_free),
-                                 c.column_bottom_z_mm + 0.5, c.seat_start_z_mm)
-    level = valley if valley is not None else 0.0
+    b1 = _bottom_of_material(insert, *_polar(r1, a_free), c.column_bottom_z_mm + 0.5, c.seat_start_z_mm)
+    b2 = _bottom_of_material(insert, *_polar(r2, a_free), c.column_bottom_z_mm + 0.5, c.seat_start_z_mm)
+    under_deg = math.degrees(math.atan2((b2 or 0) - (b1 or 0), r2 - r1))
+    thick = [round((z or 0) - (b or 0), 3) for z, b in ((z1, b1), (z2, b2))]
+    # a probe of radius ρ on a slope reads 2·ρ·tan(slope) more (top max, bottom min)
+    t_expected = (c.insert_wall_mm / math.cos(math.radians(c.soil_slope_deg))
+                  + 2 * _PROBE_R_MM * math.tan(math.radians(c.soil_slope_deg)))
+    ok = (abs(under_deg - c.soil_slope_deg) <= p.tolerance("funnel_soil_slope_deg") + 1e-6
+          and all(abs(x - t_expected) < 0.05 for x in thick))
+    out.append(_flag("funnel_smooth_underside",
+                     "Spód lejka gładki (jak v5.1.0): ten sam spadek co strona ziemi, stała grubość "
+                     "(sondy od dołu i od góry na r1, r2).", ok,
+                     {"underside_slope_deg": round(under_deg, 3), "vertical_thickness_mm": thick,
+                      "expected_thickness_mm": round(t_expected, 3)},
+                     "funnel underside is not a smooth cone parallel to the soil side"))
+    # water level = funnel underside next to the column
+    cup = _bottom_of_material(insert, *_polar(c.column_r_mm + 1.0, a_free),
+                              c.column_bottom_z_mm + 0.5, c.seat_start_z_mm)
+    level = cup if cup is not None else 0.0
     col_bottom = insert.bounding_box().min.Z
     spigot_bottom = placed["segment-1"].bounding_box().min.Z
     slots = bottom_slot_offsets(d)
@@ -155,7 +170,7 @@ def _cover_insert_checks(result: PlanterResult, placed: dict[str, Part]) -> list
     ok = col_bottom < level and spigot_bottom < level and n_bottom == len(slots)
     out.append(_flag("wick_reaches_water",
                      "Kolumna (gniazdo tyczki) i dół tyczki z mchem sięgają poniżej poziomu wody "
-                     "(doliny lejka); szczeliny dna kolumny przelotowe.", ok,
+                     "(spód lejka przy kolumnie); szczeliny dna kolumny przelotowe.", ok,
                      {"water_level_z_mm": round(level, 2), "column_bottom_z_mm": round(col_bottom, 2),
                       "pole_bottom_z_mm": round(spigot_bottom, 2),
                       "bottom_slots_open": f"{n_bottom}/{len(slots)}",
@@ -196,6 +211,33 @@ def _cover_insert_checks(result: PlanterResult, placed: dict[str, Part]) -> list
     out.append(_flag("soil_volume", "Objętość ziemi we wkładzie (do 10 mm pod krawędzią, bez tyczki).",
                      soil > 0, {"soil_l": round(soil, 3)}, "no soil space"))
     return out
+
+
+def _insert_supports_check(result: PlanterResult, oriented: Part) -> Check:
+    """REQ-017: the only insert faces steeper than the limit are the smooth
+    funnel underside (slicer supports, as planter v5.1.0) — measured on the solid."""
+    d = result.dimensions
+    c = d.cover
+    shift = oriented.bounding_box().min.Z - result.insert.part.bounding_box().min.Z
+    m = math.tan(math.radians(c.soil_slope_deg))
+    z_lo = c.cup_z_mm + shift - 0.01
+    z_hi = c.cup_z_mm + m * (c.insert_outer_r(c.seat_start_z_mm) - c.column_r_mm) + shift + 0.01
+    underside, offending = 0.0, []
+    for angle, face in overhang_faces(oriented, d.max_overhang_deg):
+        bb = face.bounding_box()
+        if z_lo <= bb.min.Z and z_hi >= bb.max.Z and abs(angle - (90.0 - c.soil_slope_deg)) <= 0.5:
+            underside += face.area
+        else:
+            offending.append((round(angle, 1), round(bb.min.Z, 2)))
+    rep = analyse(oriented)
+    ok = not offending and not rep.horizontal_ceilings and underside > 0
+    return _flag("insert_supports_only_under_funnel",
+                 "Wkład: jedyne nawisy > limitu to gładki spód lejka (podpory w slicerze, jak v5.1.0); "
+                 "poza nim nawisy ≤ limit, brak poziomych sufitów.", ok,
+                 {"funnel_underside_area_mm2": round(underside, 1), "other_overhangs": offending,
+                  "horizontal_ceilings": list(rep.horizontal_ceilings),
+                  "bed_contact_mm2": round(rep.bed_contact_area_mm2, 1)},
+                 f"unexpected overhangs (angle, z): {offending}")
 
 
 def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat list of checks
@@ -262,6 +304,8 @@ def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat li
     # --- printability -----------------------------------------------------------------
     reports, problems = {}, []
     for name, part in printed.items():
+        if name == "insert":
+            continue  # the smooth funnel underside is supported: insert_supports_only_under_funnel
         rep = analyse(part)
         reports[name] = {"max_overhang_deg": round(rep.max_overhang_deg, 2),
                          "horizontal_ceilings": list(rep.horizontal_ceilings),
@@ -270,8 +314,10 @@ def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat li
             max_overhang_deg=d.max_overhang_deg, bed_size_mm=d.max_part_size_mm,
             min_bed_contact_mm2=0.0)]
     checks.append(_flag("all_parts_printable_without_supports",
-                        "Każda część w orientacji druku: nawisy ≤ limit, brak poziomych sufitów.",
+                        "Osłonka, segment, zbiornik, pokrywka w orientacji druku: nawisy ≤ limit, "
+                        "brak poziomych sufitów (bez podpór).",
                         not problems, reports, "; ".join(problems)))
+    checks.append(_insert_supports_check(result, printed["insert"]))
     bad = {n: {"solids": m.solid_count, "valid": m.is_valid}
            for n, m in ((n, measure(part)) for n, part in printed.items())
            if not (m.solid_count == 1 and m.is_valid)}

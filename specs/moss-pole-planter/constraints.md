@@ -7,21 +7,20 @@
   pionu), więc gwint zewnętrzny (przewężeniem w dół) i wewnętrzny (u góry
   tej samej części) drukują się pionowo bez podpór.
 * Pokrywka drukuje się do góry nogami (dysk na stole, gwint do góry).
-* Wkład drukuje się pionowo, stojąc na dnie kolumny (~2300 mm² styku);
-  spód lejka to fałdy ze ściankami 45°. Doliny fałd to krawędzie o spadku
-  ~10° — drukują się jako krótkie mosty między ściankami (jak doniczka v4);
-  walidacja mierzy ściany, nie krawędzie.
-* Segment stoi na stole przewężeniem (pierścień ~320 mm²) — przy wysokim
-  wydruku zalecany brim (to zalecenie slicera, nie wymóg geometrii).
+* Wkład drukuje się pionowo, stojąc na dnie kolumny (~2300 mm² styku),
+  z **podporami w slicerze pod gładkim spodem lejka** (nawis 75°, jak
+  doniczka v5.1.0 — REQ-017). Zalecane podpory „tylko od stołu” lub drzewo:
+  pod lejkiem jest pusta przestrzeń osłonki, kolumna stoi w środku.
+  Kontrola `insert_supports_only_under_funnel` odrzuca każdy inny nawis.
 * **Nie skalować w slicerze.** Luz gwintu `thread_clearance` (0,3 mm) i
   luz wkład–osłonka `fit_clearance` (0,5 mm) nie skalują się z błędem FDM
   — `tools/check_print_scale.py moss-pole-planter`.
 
 ## Woda
 
-* Bez rurki przelewowej: osłonka mieści ~760 ml do poziomu dolin lejka
-  (zmierzone), zbiornik na tyczce ~352 ml, więc jedno pełne napełnienie
-  zbiornika nie przeleje osłonki. Woda powyżej dolin wchodzi szczelinami
+* Bez rurki przelewowej: osłonka mieści ~760 ml do poziomu spodu lejka przy kolumnie
+  (zmierzone, v2.0.0: ~761 ml), zbiornik na tyczce ~352 ml, więc jedno pełne napełnienie
+  zbiornika nie przeleje osłonki. Woda powyżej spodu lejka wchodzi szczelinami
   do ziemi (podlewanie od dołu); przelanie osłonki jest możliwe tylko przy
   wielokrotnym dolewaniu bez zużycia — do obserwacji w użyciu.
 

@@ -61,9 +61,8 @@ requirements:
   - id: REQ-010
     text: "Druk FDM bez podpór."
     source: "użytkownik, 2026-12-04 (zatwierdzony opis opcji A: „drukuje się pionowo bez podpór”)"
-    status: active
-    verified_by:
-      - "check:all_parts_printable_without_supports"
+    status: superseded
+    superseded_by: REQ-017
   - id: REQ-011
     text: "Doniczka i osłonka zaprojektowane tak, żeby nie trzeba było podstawki."
     source: "użytkownik, 2026-12-04 („rozwiń i zaprojektuj doniczkę oraz osłonkę tak żeby nie trzeba było podstawki”)"
@@ -87,10 +86,8 @@ requirements:
   - id: REQ-014
     text: "Dno wkładu: lejek 15° gładki od strony ziemi, fałdy 45° od spodu, bez podpór; gniazdo tyczki przechodzi w kolumnę do wody (mech w tyczce jako knot)."
     source: "użytkownik, 2026-12-04 (design-options: wybór A „15° + fałdy pod”)"
-    status: active
-    verified_by:
-      - "check:funnel_soil_side_slope"
-      - "check:all_parts_printable_without_supports"
+    status: superseded
+    superseded_by: REQ-016
   - id: REQ-015
     text: "Wymiar Ø200 × 190 mm dotyczy osłonki (wkład wpasowany do środka)."
     source: "użytkownik, 2026-12-04 (wybór „Osłonka” dla REQ-006)"
@@ -98,3 +95,23 @@ requirements:
     verified_by:
       - "check:cover_top_diameter"
       - "check:cover_height"
+  - id: REQ-016
+    text: "Dno wkładu nie żebrowane — tak jak w v5.1.0: lejek gładki z obu stron; gniazdo tyczki przechodzi w kolumnę do wody."
+    source: "użytkownik, 2026-12-04 („popraw insert aby nie był tak żebrowany jeśli chodzi o dno, ma być tak jak w 5.1.0”)"
+    status: active
+    verified_by:
+      - "check:funnel_soil_side_slope"
+      - "check:funnel_smooth_underside"
+  - id: REQ-017
+    text: "Druk FDM bez podpór, z wyjątkiem gładkiego spodu lejka wkładu (podpory w slicerze, jak v5.1.0)."
+    source: "użytkownik, 2026-12-04 (wybór dna „jak w 5.1.0” = opcja B z design-options, opisana jako drukowana na podporach)"
+    status: active
+    verified_by:
+      - "check:all_parts_printable_without_supports"
+      - "check:insert_supports_only_under_funnel"
+  - id: REQ-018
+    text: "Każda zmiana = nowa wersja i nowe wydanie; poprzednich wydań nie nadpisywać."
+    source: "użytkownik, 2026-12-04 („zrób kolejnego release a nie nadpisuj to samo”)"
+    status: active
+    verified_by:
+      - "test:tests/test_releases.py::test_dirty_ignores_generated_output"

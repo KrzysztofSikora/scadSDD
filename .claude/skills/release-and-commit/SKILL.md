@@ -22,6 +22,10 @@ description: Fixed end-of-change sequence — full checks, requirements check, i
    `make rifle-release`, `make release`) — manifest wydania wskaże wtedy
    czysty commit (`"dirty": false`). Jeśli użytkownik nie chce commitu,
    wydanie z `"dirty": true` jest dopuszczalne, ale powiedz to wprost.
+   Potem osobny commit samego archiwum `releases/v<wersja>/` (+ push).
+   `dirty` liczy tylko źródła — generowany `output/` jest pomijany.
+   Każda zmiana geometrii = **nowa wersja i nowe wydanie** obok
+   poprzednich (nigdy wydanie przed commitem kodu tej wersji).
 8. Podsumowanie dla użytkownika: wersja, ścieżka wydania, wyniki,
    wartości do potwierdzenia, dopuszczalna skala wydruku
    („drukuj w 100%”), znane ograniczenia, otwarte pytania.

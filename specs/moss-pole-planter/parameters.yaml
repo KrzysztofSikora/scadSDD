@@ -7,7 +7,7 @@
 project:
   name: "Doniczka z tyczką mchową — system skręcany"
   model_id: "moss-pole-planter-001"
-  spec_version: "1.0.0"
+  spec_version: "2.0.0"
   units: "mm"
 
 parameters:
@@ -72,7 +72,7 @@ parameters:
   - {id: wick_column_floor_gap, name: "Kolumna nad dnem osłonki", value: 2.0, unit: mm, tolerance: 0.1,
      description: "Odstęp dna kolumny od dna osłonki (jak v5.1.0)."}
   - {id: wick_column_height, name: "Wysokość kolumny do dolin lejka", value: 33.0, unit: mm, tolerance: 0.1,
-     description: "Od dna kolumny do dolin fałd przy kolumnie = nominalny poziom wody w osłonce."}
+     description: "Od dna kolumny do spodu lejka przy kolumnie = nominalny poziom wody w osłonce."}
   - {id: wick_bottom_thickness, name: "Dno kolumny", value: 1.2, unit: mm, tolerance: 0.1,
      description: "Dno kolumny ze szczelinami — mech nie wypada do wody (jak v5.1.0)."}
   - {id: wick_bottom_slot_width, name: "Szczeliny w dnie kolumny", value: 1.2, unit: mm, tolerance: 0.1,
@@ -85,12 +85,10 @@ parameters:
      description: "Wysokość rombowej szczeliny."}
   - {id: wick_slot_count, name: "Liczba szczelin w ściance kolumny", value: 8, unit: "-", tolerance: 0,
      description: "Jeden rząd na obwodzie kolumny."}
-  - {id: funnel_soil_slope_deg, name: "Spadek lejka od strony ziemi", value: 15.0, unit: deg, tolerance: 0.5,
-     description: "Gładki stożek od strony ziemi (REQ-014); fałdy tylko od spodu."}
-  - {id: funnel_pleat_count, name: "Liczba fałd pod lejkiem", value: 32, unit: "-", tolerance: 0,
-     description: "Fałdy od spodu: ścianki = płaskie trójkąty nachylone max_overhang_angle_deg (druk bez podpór)."}
+  - {id: funnel_soil_slope_deg, name: "Spadek lejka", value: 15.0, unit: deg, tolerance: 0.5,
+     description: "Lejek gładki z obu stron, jak doniczka v5.1.0 (REQ-016); spód na podporach w slicerze (REQ-017)."}
   - {id: floor_slot_count, name: "Szczeliny w lejku", value: 16, unit: "-", tolerance: 0,
-     description: "Pionowe promieniowe szczeliny w co drugiej dolinie: odpływ nadmiaru wody do osłonki, napowietrzenie."}
+     description: "Pionowe promieniowe szczeliny rozłożone równo od 0°: odpływ nadmiaru wody do osłonki, napowietrzenie."}
   - {id: floor_slot_width, name: "Szerokość szczeliny w lejku", value: 2.0, unit: mm, tolerance: 0.1,
      description: "Szerokość szczeliny w lejku."}
   - {id: floor_slot_length, name: "Długość szczeliny w lejku", value: 15.0, unit: mm, tolerance: 0.1,

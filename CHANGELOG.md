@@ -7,6 +7,13 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`moss-pole-planter-001` v2.0.0 — dno wkładu jak w doniczce v5.1.0**:
+  lejek 15° gładki z obu stron zamiast fałd, spód na podporach w slicerze
+  (jedyne podpory, kontrola `insert_supports_only_under_funnel`). Ziemia
+  2,89 l, woda 761 ml. Wydanie v1.0.0 bez zmian.
+- **Wydania: flaga `dirty` w manifeście ignoruje generowany `output/`**
+  (`releases._git_state`) — wydanie robione po commicie kodu wskazuje ten
+  commit z `dirty: false`.
 - **`moss-pole-planter-001` v1.0.0 — osłonka + wiszący wkład zamiast
   doniczki z podstawką** (system jak doniczka v5.1.0): osłonka Ø200 × 190 z
   pełnym dnem, wkład na gnieździe 45° z lejkiem 15° (gładki od ziemi, 32

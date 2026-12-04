@@ -8,8 +8,13 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Doniczka z tyczką mchową — system skręcany |
 | Identyfikator modelu  | `moss-pole-planter-001` |
-| Wersja specyfikacji   | `1.0.0`                           |
+| Wersja specyfikacji   | `2.0.0`                           |
 | Jednostki             | milimetry (mm)                    |
+
+**v2.0.0** (polecenie użytkownika): dno wkładu **bez fałd — jak w
+doniczce v5.1.0**: lejek 15° gładki z obu stron, spód drukowany na
+podporach w slicerze (jedyne podpory w systemie). Reszta bez zmian. Patrz
+`decisions.md` („v2.0.0”), REQ-016 – REQ-018.
 
 **v1.0.0** (polecenie użytkownika): doniczka = **osłonka + wiszący wkład**
 (system jak doniczka samonawadniająca v5.1.0) zamiast doniczki z
@@ -29,7 +34,7 @@ Części (każda ≤ `max_part_size` = 220 mm, zapas względem P1S — REQ-004):
 | Część | Sztuk | Orientacja druku |
 |---|---|---|
 | Osłonka Ø200 × 190, pełne dno (REQ-011, REQ-015) | 1 | dnem na stole |
-| Wkład wiszący w osłonce: lejek z fałdami, kolumna-gniazdo tyczki z gwintem (REQ-007, REQ-012 – REQ-014) | 1 | pionowo, na dnie kolumny |
+| Wkład wiszący w osłonce: gładki lejek, kolumna-gniazdo tyczki z gwintem (REQ-007, REQ-012, REQ-016) | 1 | pionowo, na dnie kolumny; podpory w slicerze tylko pod lejkiem (REQ-017) |
 | Segment tyczki Ø60 × 200 (REQ-003) | `segment_count` (dowolnie więcej) | pionowo, przewężeniem w dół |
 | Zbiornik z lejkowym dnem i otworkami kroplującymi (REQ-005) | 1 | pionowo, przewężeniem w dół |
 | Pokrywka z otworem napowietrzającym | 1 | do góry nogami (dysk na stole) |
@@ -50,7 +55,7 @@ Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py moss-p
 project:
   name: "Doniczka z tyczką mchową — system skręcany"
   model_id: "moss-pole-planter-001"
-  spec_version: "1.0.0"
+  spec_version: "2.0.0"
   units: "mm"
 
 parameters:
@@ -115,7 +120,7 @@ parameters:
   - {id: wick_column_floor_gap, name: "Kolumna nad dnem osłonki", value: 2.0, unit: mm, tolerance: 0.1,
      description: "Odstęp dna kolumny od dna osłonki (jak v5.1.0)."}
   - {id: wick_column_height, name: "Wysokość kolumny do dolin lejka", value: 33.0, unit: mm, tolerance: 0.1,
-     description: "Od dna kolumny do dolin fałd przy kolumnie = nominalny poziom wody w osłonce."}
+     description: "Od dna kolumny do spodu lejka przy kolumnie = nominalny poziom wody w osłonce."}
   - {id: wick_bottom_thickness, name: "Dno kolumny", value: 1.2, unit: mm, tolerance: 0.1,
      description: "Dno kolumny ze szczelinami — mech nie wypada do wody (jak v5.1.0)."}
   - {id: wick_bottom_slot_width, name: "Szczeliny w dnie kolumny", value: 1.2, unit: mm, tolerance: 0.1,
@@ -128,12 +133,10 @@ parameters:
      description: "Wysokość rombowej szczeliny."}
   - {id: wick_slot_count, name: "Liczba szczelin w ściance kolumny", value: 8, unit: "-", tolerance: 0,
      description: "Jeden rząd na obwodzie kolumny."}
-  - {id: funnel_soil_slope_deg, name: "Spadek lejka od strony ziemi", value: 15.0, unit: deg, tolerance: 0.5,
-     description: "Gładki stożek od strony ziemi (REQ-014); fałdy tylko od spodu."}
-  - {id: funnel_pleat_count, name: "Liczba fałd pod lejkiem", value: 32, unit: "-", tolerance: 0,
-     description: "Fałdy od spodu: ścianki = płaskie trójkąty nachylone max_overhang_angle_deg (druk bez podpór)."}
+  - {id: funnel_soil_slope_deg, name: "Spadek lejka", value: 15.0, unit: deg, tolerance: 0.5,
+     description: "Lejek gładki z obu stron, jak doniczka v5.1.0 (REQ-016); spód na podporach w slicerze (REQ-017)."}
   - {id: floor_slot_count, name: "Szczeliny w lejku", value: 16, unit: "-", tolerance: 0,
-     description: "Pionowe promieniowe szczeliny w co drugiej dolinie: odpływ nadmiaru wody do osłonki, napowietrzenie."}
+     description: "Pionowe promieniowe szczeliny rozłożone równo od 0°: odpływ nadmiaru wody do osłonki, napowietrzenie."}
   - {id: floor_slot_width, name: "Szerokość szczeliny w lejku", value: 2.0, unit: mm, tolerance: 0.1,
      description: "Szerokość szczeliny w lejku."}
   - {id: floor_slot_length, name: "Długość szczeliny w lejku", value: 15.0, unit: mm, tolerance: 0.1,
@@ -185,17 +188,16 @@ parameters:
   `insert_wall`; przy krawędzi stożek 45° leżący na gnieździe osłonki i
   kołnierz wystający o `insert_rim_height`; dwa łukowe wycięcia na palce
   (`grip_notch_*`, 90° i 270°).
-* **Lejek** (REQ-014) — od strony ziemi gładki stożek
-  `funnel_soil_slope_deg` od kolumny; od spodu `funnel_pleat_count` fałd:
-  płaskie trójkąty przez wierzchołek na osi, nachylone dokładnie
-  `90° − max_overhang_angle_deg` (doliny opadają ku kolumnie, grzbiety
-  równoległe do stożka ziemi, grubość normalna `insert_wall` nad
-  grzbietami — jak doniczka v4). `floor_slot_count` pionowych szczelin
-  `floor_slot_width × floor_slot_length` w dolinach, od
-  `floor_slot_inner_offset` za kolumną — odpływ do osłonki.
+* **Lejek** (REQ-016) — gładki z obu stron jak doniczka v5.1.0: spód =
+  stożek od kolumny na poziomie wody, spadek `funnel_soil_slope_deg`;
+  strona ziemi równoległa, grubość normalna `insert_wall`. Spód lejka
+  (nawis `90° − funnel_soil_slope_deg` = 75°) drukuje się na podporach w
+  slicerze — jedyne podpory w systemie (REQ-017). `floor_slot_count`
+  pionowych szczelin `floor_slot_width × floor_slot_length`, równo od 0°,
+  od `floor_slot_inner_offset` za kolumną — odpływ do osłonki.
 * **Kolumna = gniazdo tyczki** (REQ-007, REQ-012) — w osi, promień
   zewnętrzny = dno rowka gwintu + `socket_wall`, od
-  `wick_column_floor_gap` nad dnem osłonki do stożka ziemi; doliny fałd
+  `wick_column_floor_gap` nad dnem osłonki do stożka ziemi; spód lejka
   przy kolumnie na wysokości `wick_column_height` nad jej dnem = nominalny
   poziom wody. Wnętrze: dno `wick_bottom_thickness` z równoległymi
   szczelinami (`wick_bottom_slot_width` co `wick_bottom_slot_pitch`),
@@ -208,8 +210,9 @@ parameters:
 ## Reguły
 
 1. Każda część mieści się w `max_part_size` w każdym kierunku (REQ-004).
-2. Druk bez podpór (REQ-010): nawisy ≤ `max_overhang_angle_deg` od pionu,
-   brak poziomych sufitów — także w gwincie (flanki 40° od pionu).
+2. Druk bez podpór (REQ-017): nawisy ≤ `max_overhang_angle_deg` od pionu,
+   brak poziomych sufitów — także w gwincie (flanki 40° od pionu). Jedyny
+   wyjątek: gładki spód lejka wkładu (podpory w slicerze, jak v5.1.0).
 3. Złożenie nie ma kolizji; najmniejsza szczelina gwintu =
    `thread_clearance` × sin(`thread_flank_angle_deg`).
 4. Zbiornik bez okien; otworki kroplujące przelotowe.
@@ -218,8 +221,8 @@ parameters:
 6. `thread_clearance` i `fit_clearance` są zablokowane na skalę: modelu
    nie wolno skalować w slicerze (skill `print-scale-guard`).
 7. Wkład: styk na gnieździe bez kolizji, luz poniżej gniazda ≥
-   `fit_clearance`; spadek lejka od strony ziemi zmierzony na bryle =
-   `funnel_soil_slope_deg` ± tolerancja; kolumna i dół tyczki poniżej
+   `fit_clearance`; spadek lejka z obu stron zmierzony na bryle =
+   `funnel_soil_slope_deg` ± tolerancja, grubość stała; kolumna i dół tyczki poniżej
    poziomu wody; szczeliny lejka i dna kolumny przelotowe; osłonka bez
    otworów; brak rurki.
 
@@ -229,7 +232,8 @@ Raport `output/moss-pole-planter/reports/validation-report.json`, checki
 zmierzone na bryłach: `pole_outer_diameter`, `segment_length`,
 `cover_top_diameter`, `cover_height`, `parts_fit_with_margin`,
 `drip_holes_open`, `reservoir_water_volume`, `insert_seated_in_cover`,
-`funnel_soil_side_slope`, `wick_reaches_water` (z wodą w osłonce, ml),
+`funnel_soil_side_slope`, `funnel_smooth_underside`,
+`insert_supports_only_under_funnel`, `wick_reaches_water` (z wodą w osłonce, ml),
 `cover_holds_drainage`, `insert_socket_thread_fits`, `soil_volume`,
 `assembly_no_interference`,
 `thread_fit_clearance`, `all_parts_printable_without_supports`,

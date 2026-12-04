@@ -29,7 +29,7 @@ _REQUIRED_PARAMETER_IDS: set[str] = {
     "fit_clearance", "insert_wall", "insert_rim_height", "socket_wall", "wick_column_floor_gap",
     "wick_column_height", "wick_bottom_thickness", "wick_bottom_slot_width",
     "wick_bottom_slot_pitch", "wick_slot_width", "wick_slot_height", "wick_slot_count",
-    "funnel_soil_slope_deg", "funnel_pleat_count", "floor_slot_count", "floor_slot_width",
+    "funnel_soil_slope_deg", "floor_slot_count", "floor_slot_width",
     "floor_slot_length", "floor_slot_inner_offset", "grip_notch_width", "grip_notch_depth",
     "segment_count", "max_overhang_angle_deg",
 }
@@ -106,12 +106,9 @@ class CoverInsertDims:
     seat_start_z_mm: float       # insert outer wall turns into the 45° seat cone
     column_r_mm: float           # wick column = pole socket, outer radius
     column_bottom_z_mm: float
-    valley_z_mm: float           # pleat valleys at the column = nominal water level
+    cup_z_mm: float              # funnel underside at the column = nominal water level
     socket_top_z_mm: float       # = soil-side funnel surface at the column
-    soil_slope_deg: float
-    valley_slope_deg: float
-    pleat_count: int
-    pleat_k_per_mm: float        # ridge rise above the valley per mm of radius
+    soil_slope_deg: float        # smooth funnel, both sides parallel (as planter v5.1.0)
     bottom_thickness_mm: float
     bottom_slot_width_mm: float
     bottom_slot_pitch_mm: float
@@ -194,33 +191,6 @@ def _thread() -> ThreadDims:
                       E, female_len, insertion)
 
 
-def _facet_angle_deg(n: int, valley_slope: float, k: float) -> float:
-    """Inclination from horizontal of one planar pleat facet (triangle through
-    the apex on the axis: valley ray at angle 0, ridge ray at π/n rising k·r
-    more) — independent of the radius (as planter v4)."""
-    phi = math.pi / n
-    vx, vy, vz = 1.0, 0.0, valley_slope
-    rx, ry, rz = math.cos(phi), math.sin(phi), valley_slope + k
-    nx, ny, nz = vy * rz - vz * ry, vz * rx - vx * rz, vx * ry - vy * rx
-    return math.degrees(math.acos(abs(nz) / math.sqrt(nx * nx + ny * ny + nz * nz)))
-
-
-def pleat_valley_slope(n: int, ridge_slope_deg: float, facet_deg: float) -> float:
-    """Valley slope (tan) such that facets between the valleys and ridges rising
-    at ``ridge_slope_deg`` are inclined exactly ``facet_deg`` — bisection."""
-    ridge = math.tan(math.radians(ridge_slope_deg))
-    if _facet_angle_deg(n, ridge, 0.0) >= facet_deg:
-        return ridge
-    lo, hi = -1.0, ridge  # lower valleys = steeper facets
-    for _ in range(80):
-        mid = (lo + hi) / 2
-        if _facet_angle_deg(n, mid, ridge - mid) < facet_deg:
-            hi = mid
-        else:
-            lo = mid
-    return lo
-
-
 def _cover_insert(t: ThreadDims) -> CoverInsertDims:
     top_r, bot_r = value("cover_top_diameter") / 2, value("cover_bottom_diameter") / 2
     H, wc, fc = value("cover_height"), value("cover_wall"), value("cover_floor")
@@ -235,25 +205,17 @@ def _cover_insert(t: ThreadDims) -> CoverInsertDims:
     seat_start = H - (wc / 2 + clr) / (1 - lean)
     col_r = t.female_root_r_mm + value("socket_wall")
     z_cb = fc + value("wick_column_floor_gap")
-    valley_z = z_cb + value("wick_column_height")
+    cup_z = z_cb + value("wick_column_height")
     soil_deg = value("funnel_soil_slope_deg")
-    n = int(value("funnel_pleat_count"))
     if not 0 < soil_deg < max_ovh:
         raise SpecificationError(f"funnel_soil_slope_deg {soil_deg} must be in (0, {max_ovh}).")
-    valley = pleat_valley_slope(n, soil_deg, 90 - max_ovh)
-    if valley <= 0:
-        raise SpecificationError(
-            f"{n} pleats cannot give {90 - max_ovh}° facets under a {soil_deg}° funnel: "
-            "the valleys would not fall towards the column (more pleats needed)."
-        )
-    k = math.tan(math.radians(soil_deg)) - valley
-    # soil-side cone parallel to the ridges, normal thickness insert_wall above them
-    socket_top = valley_z + k * col_r + wi / math.cos(math.radians(soil_deg))
+    # smooth funnel: soil side parallel to the underside, normal thickness insert_wall
+    socket_top = cup_z + wi / math.cos(math.radians(soil_deg))
     thread_bottom = socket_top - t.female_length_mm - (t.female_root_r_mm - t.female_bore_r_mm)
     slot_top = z_cb + value("wick_bottom_thickness") + 1.0 + value("wick_slot_height")
-    if slot_top > min(thread_bottom, valley_z) - 1.0:
+    if slot_top > min(thread_bottom, cup_z) - 1.0:
         raise SpecificationError("Wick slots do not fit below the socket thread / water level.")
-    r_ii_low = bot_r - wc + lean * valley_z - clr - wi
+    r_ii_low = bot_r - wc + lean * cup_z - clr - wi
     if col_r + value("floor_slot_inner_offset") + value("floor_slot_length") > r_ii_low - wi:
         raise SpecificationError("Funnel slots reach the insert wall.")
     if value("grip_notch_depth") >= rim:
@@ -265,8 +227,7 @@ def _cover_insert(t: ThreadDims) -> CoverInsertDims:
         top_r_mm=top_r, bottom_r_mm=bot_r, height_mm=H, wall_mm=wc, floor_mm=fc,
         clearance_mm=clr, insert_wall_mm=wi, rim_height_mm=rim, seat_r_mm=seat_r,
         seat_start_z_mm=seat_start, column_r_mm=col_r, column_bottom_z_mm=z_cb,
-        valley_z_mm=valley_z, socket_top_z_mm=socket_top, soil_slope_deg=soil_deg,
-        valley_slope_deg=math.degrees(math.atan(valley)), pleat_count=n, pleat_k_per_mm=k,
+        cup_z_mm=cup_z, socket_top_z_mm=socket_top, soil_slope_deg=soil_deg,
         bottom_thickness_mm=value("wick_bottom_thickness"),
         bottom_slot_width_mm=value("wick_bottom_slot_width"),
         bottom_slot_pitch_mm=value("wick_bottom_slot_pitch"),

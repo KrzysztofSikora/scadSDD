@@ -30,7 +30,6 @@ from build123d import (
 from cad_project.geom_utils import (
     as_part,
     check_single_valid_solid,
-    convex_hull_solid,
     revolve_profile,
     safe_fuse,
 )
@@ -56,7 +55,6 @@ class PartFeatures:
     floor_slot_count: int = 0
     wick_slot_count: int = 0
     bottom_slot_count: int = 0
-    pleat_count: int = 0
     fill_tube: bool = False
 
 
@@ -229,30 +227,19 @@ def build_cover(d: Dimensions) -> BuiltPart:
     return BuiltPart(body, PartFeatures("cover", False, False, None))
 
 
-def _below_pleated_surface(d: Dimensions) -> Part:
-    """Region below the pleated funnel underside (as planter v4): 2N planar
-    triangles through an apex on the axis — valleys at 2πj/N rising with the
-    valley slope, ridges half-way rising k·r higher; each sector is convex."""
+def below_funnel_underside(d: Dimensions) -> Part:
+    """Region below the smooth funnel underside (cone through the water level
+    at the column, as planter v5.1.0 — printed on slicer supports, REQ-017)."""
     c = d.cover
-    n, r_c = c.pleat_count, c.column_r_mm
-    s = math.tan(math.radians(c.valley_slope_deg))
-    z_apex = c.valley_z_mm - s * r_c
-    r_out = (c.seat_r_mm + 5.0) / math.cos(math.pi / n)
-    z_bot = c.column_bottom_z_mm - 5.0
-    sectors = []
-    for j in range(n):
-        pts = [(0.0, 0.0, z_apex), (0.0, 0.0, z_bot)]
-        for step in (0, 1, 2):
-            a = 2 * math.pi * j / n + step * math.pi / n
-            z_top = z_apex + (s + (c.pleat_k_per_mm if step == 1 else 0.0)) * r_out
-            x, y = r_out * math.cos(a), r_out * math.sin(a)
-            pts += [(x, y, z_top), (x, y, z_bot)]
-        sectors.append(convex_hull_solid(pts))
-    return safe_fuse(sectors)
+    m = math.tan(math.radians(c.soil_slope_deg))
+    r_c, z0 = c.column_r_mm, c.cup_z_mm
+    r_big, z_bot = c.seat_r_mm + 5.0, c.column_bottom_z_mm - 5.0
+    return revolve_profile([(0, z_bot), (r_big, z_bot), (r_big, z0 + m * (r_big - r_c)),
+                            (0, z0 - m * r_c)])
 
 
 def below_soil_cone(d: Dimensions) -> Part:
-    """Region below the smooth soil-side funnel cone (REQ-014)."""
+    """Region below the smooth soil-side funnel cone (REQ-016)."""
     c = d.cover
     m = math.tan(math.radians(c.soil_slope_deg))
     r_c, z0 = c.column_r_mm, c.socket_top_z_mm
@@ -270,10 +257,9 @@ def bottom_slot_offsets(d: Dimensions) -> list[float]:
 
 
 def floor_slot_angles(d: Dimensions) -> list[float]:
-    """Funnel slots: evenly spread over the valleys (deg)."""
-    c = d.cover
-    step = max(c.pleat_count // c.floor_slot_count, 1)
-    return [360.0 * j / c.pleat_count for j in range(0, c.pleat_count, step)][: c.floor_slot_count]
+    """Funnel slots: evenly spread from 0° (deg)."""
+    n = d.cover.floor_slot_count
+    return [360.0 * j / n for j in range(n)]
 
 
 def wick_slot_z(d: Dimensions) -> float:
@@ -282,7 +268,7 @@ def wick_slot_z(d: Dimensions) -> float:
 
 
 def build_insert(d: Dimensions) -> BuiltPart:
-    """Insert hanging on the cover seat: pleated funnel, central column = pole socket."""
+    """Insert hanging on the cover seat: smooth funnel, central column = pole socket."""
     c, t = d.cover, d.thread
     H, rim = c.height_mm, c.rim_height_mm
     r_c, z_cb, top = c.column_r_mm, c.column_bottom_z_mm, c.socket_top_z_mm
@@ -290,7 +276,7 @@ def build_insert(d: Dimensions) -> BuiltPart:
     envelope = revolve_profile([(0, z_cb), (c.insert_outer_r(z_cb), z_cb),
                                 (c.insert_outer_r(c.seat_start_z_mm), c.seat_start_z_mm),
                                 (c.seat_r_mm, H), (c.seat_r_mm, z_top), (0, z_top)])
-    shell = as_part(envelope - _below_pleated_surface(d))
+    shell = as_part(envelope - below_funnel_underside(d))
     sleeve = revolve_profile([(0, z_cb - 1), (c.insert_inner_r(z_cb - 1), z_cb - 1),
                               (c.insert_inner_r(z_top + 1), z_top + 1), (0, z_top + 1)])
     cavity = as_part(sleeve - below_soil_cone(d))
@@ -320,11 +306,11 @@ def build_insert(d: Dimensions) -> BuiltPart:
     zs = wick_slot_z(d)
     cutters += [as_part(Pos(0, 0, zs) * Rot(0, 0, (k + 0.5) * 360.0 / c.wick_slot_count) * rhombus)
                 for k in range(c.wick_slot_count)]
-    # vertical radial slots through the funnel along valleys (drain to the cover)
+    # vertical radial slots through the funnel (drain to the cover)
     r1 = r_c + c.floor_slot_inner_offset_mm
     L = c.floor_slot_length_mm
     m = math.tan(math.radians(c.soil_slope_deg))
-    z0 = c.valley_z_mm - 5.0
+    z0 = c.cup_z_mm - 5.0
     prism = Pos(r1 + L / 2, 0, z0) * Box(L, c.floor_slot_width_mm,
                                          top + m * (r1 + L - r_c) + 2 - z0, align=_BOTTOM)
     cutters += [as_part(Rot(0, 0, a) * prism) for a in floor_slot_angles(d)]
@@ -340,7 +326,7 @@ def build_insert(d: Dimensions) -> BuiltPart:
     return BuiltPart(body, PartFeatures(
         "insert", False, True, origin, floor_slot_count=len(floor_slot_angles(d)),
         wick_slot_count=c.wick_slot_count, bottom_slot_count=len(bottom_slot_offsets(d)),
-        pleat_count=c.pleat_count, fill_tube=False))
+        fill_tube=False))
 
 
 def insert_print_oriented(insert: Part) -> Part:

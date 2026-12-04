@@ -55,15 +55,21 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+#: pipeline outputs (STEP/STL/PNG/reports/releases) — not source code
+GENERATED_DIR = "output"
+
+
 def _git_state(repo_root: Path) -> dict[str, Any]:
     """Best-effort git commit and dirty flag (``None`` outside a git checkout)."""
     try:
         commit = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=repo_root, capture_output=True, text=True, check=True
         ).stdout.strip()
+        # generated files under output/ are rewritten by the pipeline that
+        # precedes every release — only source changes make a release dirty
         status = subprocess.run(
-            ["git", "status", "--porcelain"], cwd=repo_root, capture_output=True, text=True,
-            check=True,
+            ["git", "status", "--porcelain", "--", ".", f":(exclude){GENERATED_DIR}"],
+            cwd=repo_root, capture_output=True, text=True, check=True,
         ).stdout
     except (OSError, subprocess.CalledProcessError):
         return {"commit": None, "dirty": None}

@@ -1,8 +1,8 @@
 {
   "status": "passed",
   "model_id": "moss-pole-planter-001",
-  "spec_version": "1.0.0",
-  "generated_at": "2026-12-04T18:41:22.674875+00:00",
+  "spec_version": "2.0.0",
+  "generated_at": "2026-12-04T19:04:10.628473+00:00",
   "dimensions": {
     "pole_r_mm": 30.0,
     "pole_inner_r_mm": 28.0,
@@ -52,12 +52,9 @@
       "seat_start_z_mm": 188.1,
       "column_r_mm": 31.0,
       "column_bottom_z_mm": 5.0,
-      "valley_z_mm": 38.0,
-      "socket_top_z_mm": 43.03797157544062,
+      "cup_z_mm": 38.0,
+      "socket_top_z_mm": 40.070552360820166,
       "soil_slope_deg": 15.0,
-      "valley_slope_deg": 9.771957120095594,
-      "pleat_count": 32,
-      "pleat_k_per_mm": 0.09572320047162769,
       "bottom_thickness_mm": 1.2,
       "bottom_slot_width_mm": 1.2,
       "bottom_slot_pitch_mm": 4.0,
@@ -87,21 +84,19 @@
       "floor_slot_count": 0,
       "wick_slot_count": 0,
       "bottom_slot_count": 0,
-      "pleat_count": 0,
       "fill_tube": false
     },
     "insert": {
       "name": "insert",
       "male_thread": false,
       "female_thread": true,
-      "female_origin_z_mm": 21.73797157544062,
+      "female_origin_z_mm": 18.770552360820165,
       "window_count": 0,
       "drip_hole_count": 0,
       "vent_hole_count": 0,
       "floor_slot_count": 16,
       "wick_slot_count": 8,
       "bottom_slot_count": 13,
-      "pleat_count": 32,
       "fill_tube": false
     },
     "segment": {
@@ -115,7 +110,6 @@
       "floor_slot_count": 0,
       "wick_slot_count": 0,
       "bottom_slot_count": 0,
-      "pleat_count": 0,
       "fill_tube": false
     },
     "reservoir": {
@@ -129,7 +123,6 @@
       "floor_slot_count": 0,
       "wick_slot_count": 0,
       "bottom_slot_count": 0,
-      "pleat_count": 0,
       "fill_tube": false
     },
     "lid": {
@@ -143,7 +136,6 @@
       "floor_slot_count": 0,
       "wick_slot_count": 0,
       "bottom_slot_count": 0,
-      "pleat_count": 0,
       "fill_tube": false
     }
   },
@@ -160,33 +152,33 @@
     },
     {
       "name": "segment-1",
-      "z_mm": 27.73797157544062,
+      "z_mm": 24.770552360820165,
       "angle_deg": 72.0
     },
     {
       "name": "segment-2",
-      "z_mm": 212.4379715754406,
+      "z_mm": 209.47055236082016,
       "angle_deg": 144.0
     },
     {
       "name": "segment-3",
-      "z_mm": 397.1379715754406,
-      "angle_deg": 216.0
+      "z_mm": 394.1705523608202,
+      "angle_deg": 216.0000000000041
     },
     {
       "name": "segment-4",
-      "z_mm": 581.8379715754406,
-      "angle_deg": 288.0
+      "z_mm": 578.8705523608203,
+      "angle_deg": 288.0000000000123
     },
     {
       "name": "reservoir",
-      "z_mm": 766.5379715754407,
-      "angle_deg": 0.0
+      "z_mm": 763.5705523608203,
+      "angle_deg": 1.2278178473934531e-11
     },
     {
       "name": "lid",
-      "z_mm": 951.2379715754407,
-      "angle_deg": 72.0
+      "z_mm": 948.2705523608204,
+      "angle_deg": 72.00000000001228
     }
   ],
   "parts": {
@@ -204,8 +196,8 @@
     },
     "insert": {
       "model": {
-        "volume_mm3": 284578.924,
-        "surface_area_mm2": 231651.356,
+        "volume_mm3": 226625.506,
+        "surface_area_mm2": 222592.871,
         "bounding_box_mm": {
           "x": 197.5,
           "y": 197.5,
@@ -351,15 +343,31 @@
       "message": ""
     },
     {
-      "id": "wick_reaches_water",
-      "description": "Kolumna (gniazdo tyczki) i dół tyczki z mchem sięgają poniżej poziomu wody (doliny lejka); szczeliny dna kolumny przelotowe.",
+      "id": "funnel_smooth_underside",
+      "description": "Spód lejka gładki (jak v5.1.0): ten sam spadek co strona ziemi, stała grubość (sondy od dołu i od góry na r1, r2).",
       "expected": true,
       "actual": {
-        "water_level_z_mm": 38.16,
+        "underside_slope_deg": 15.0,
+        "vertical_thickness_mm": [
+          2.124,
+          2.124
+        ],
+        "expected_thickness_mm": 2.124
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "wick_reaches_water",
+      "description": "Kolumna (gniazdo tyczki) i dół tyczki z mchem sięgają poniżej poziomu wody (spód lejka przy kolumnie); szczeliny dna kolumny przelotowe.",
+      "expected": true,
+      "actual": {
+        "water_level_z_mm": 38.24,
         "column_bottom_z_mm": 5.0,
-        "pole_bottom_z_mm": 27.74,
+        "pole_bottom_z_mm": 24.77,
         "bottom_slots_open": "13/13",
-        "cover_water_ml": 759.8
+        "cover_water_ml": 761.3
       },
       "tolerance": null,
       "status": "passed",
@@ -394,7 +402,7 @@
       "description": "Objętość ziemi we wkładzie (do 10 mm pod krawędzią, bez tyczki).",
       "expected": true,
       "actual": {
-        "soil_l": 2.827
+        "soil_l": 2.885
       },
       "tolerance": null,
       "status": "passed",
@@ -428,18 +436,13 @@
     },
     {
       "id": "all_parts_printable_without_supports",
-      "description": "Każda część w orientacji druku: nawisy ≤ limit, brak poziomych sufitów.",
+      "description": "Osłonka, segment, zbiornik, pokrywka w orientacji druku: nawisy ≤ limit, brak poziomych sufitów (bez podpór).",
       "expected": true,
       "actual": {
         "cover": {
           "max_overhang_deg": 4.51,
           "horizontal_ceilings": [],
           "bed_contact_mm2": 22698.0
-        },
-        "insert": {
-          "max_overhang_deg": 45.0,
-          "horizontal_ceilings": [],
-          "bed_contact_mm2": 2295.2
         },
         "segment": {
           "max_overhang_deg": 45.0,
@@ -456,6 +459,20 @@
           "horizontal_ceilings": [],
           "bed_contact_mm2": 2825.7
         }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "insert_supports_only_under_funnel",
+      "description": "Wkład: jedyne nawisy > limitu to gładki spód lejka (podpory w slicerze, jak v5.1.0); poza nim nawisy ≤ limit, brak poziomych sufitów.",
+      "expected": true,
+      "actual": {
+        "funnel_underside_area_mm2": 20525.9,
+        "other_overhangs": [],
+        "horizontal_ceilings": [],
+        "bed_contact_mm2": 2295.2
       },
       "tolerance": null,
       "status": "passed",

@@ -110,3 +110,45 @@ zastąpione przez `cover_holds_drainage`, `insert_seated_in_cover`,
 v5.1.0); `funnel_pleat_count` 32; `floor_slot_*` 16 × 2 × 15 mm, odsunięcie
 3 mm; `grip_notch_*` 20 × 2 mm; `cover_bottom_diameter` 170, `cover_wall`
 2,5, `cover_floor` 3 (przejęte z doniczki v0.1.0).
+
+## 2026-12-04 — v2.0.0 — Lejek wkładu gładki z obu stron jak w v5.1.0 (bez fałd), podpory tylko pod lejkiem
+
+**Wymagania**: REQ-016, REQ-017, REQ-018 (`requirements.yaml`)
+
+**Problem**: użytkownik: „popraw insert aby nie był tak żebrowany jeśli
+chodzi o dno, ma być tak jak w 5.1.0, zrób kolejnego release a nie
+nadpisuj to samo”, oraz „miałeś zrobić nową wersję a napisałeś poprzednią”
+— manifest wydania v1.0.0 wskazywał poprzedni commit (`dbe3ac7`) z
+`dirty: true`, bo wydanie powstało przed commitem, a pipeline nadpisuje
+śledzone pliki w `output/`.
+
+**Rozważone opcje**: przedstawione przy v1.0.0 (design-options): A — fałdy
+pod spodem, B — gładki z obu stron na podporach (jak v5.1.0, opisany jako
+łamiący „bez podpór”), C — 45°. Teraz użytkownik wybrał wprost wariant
+z v5.1.0 = **B**.
+
+**Decyzja**:
+
+* Lejek gładki z obu stron, spadek 15° (bez zmiany wartości), grubość
+  normalna 2 mm; spód = stożek od kolumny na poziomie wody 38 mm. 16
+  szczelin równo od 0°.
+* REQ-010 (bez podpór) → REQ-017: bez podpór poza spodem lejka; nowa
+  kontrola `insert_supports_only_under_funnel` (jak w doniczce v5.0.0+) i
+  `funnel_smooth_underside` (spadek spodu i stała grubość mierzone sondami;
+  oczekiwana grubość pionowa uwzględnia błąd sondy Ø0,2 mm na stoku:
+  2·0,1·tan 15° = 0,054 mm).
+* Wersjonowanie (REQ-018): `releases._git_state` liczy `dirty` bez
+  generowanego `output/`; kolejność: commit kodu → wydanie → commit
+  archiwum wydania, więc manifest wskazuje commit z kodem tej wersji.
+  Wydanie v1.0.0 zostaje nietknięte (niezmienne).
+
+Wyniki zmierzone: ziemia **2,89 l** (v1: 2,83), woda w osłonce **761 ml**,
+spód lejka 15,0°, powierzchnia na podporach ~20 500 mm²; dół tyczki na
+24,8 mm (~13 mm w wodzie).
+
+**Zmienione parametry / konsekwencje**: usunięte `funnel_pleat_count`;
+`funnel_soil_slope_deg` = spadek obu stron. Bez zmian: osłonka, kolumna,
+szczeliny, segmenty, zbiornik, pokrywka, gwint.
+
+**Wartości do potwierdzenia przez użytkownika**: brak nowych (spadek 15°
+jak v5.1.0); pozostają do potwierdzenia wartości z v1.0.0.

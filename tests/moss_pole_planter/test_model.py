@@ -82,7 +82,6 @@ def _derive_with(**overrides: float):
     ({"thread_pitch": 3.0}, "does not fit in the pitch"),
     ({"segment_length": 240.0}, "max_part_size"),
     ({"cover_bottom_diameter": 210.0}, "overhang"),
-    ({"funnel_pleat_count": 4}, "more pleats needed"),
     ({"funnel_soil_slope_deg": 50.0}, "funnel_soil_slope_deg"),
     ({"grip_notch_depth": 3.0}, "grip_notch_depth"),
     ({"cover_height": 90.0}, "Cover too low"),
@@ -107,12 +106,14 @@ def test_no_fill_tube(built):
 
 
 def test_insert_prints_on_column_and_cover_closed(built, checks):
-    """REQ-014 / REQ-011: insert stands on the column plate; cover floor closed."""
+    """REQ-016 / REQ-017 / REQ-011: insert stands on the column plate, smooth funnel
+    (supports only under it); cover floor closed."""
     from cad_project.moss_pole_planter.model import insert_print_oriented
 
     ins = insert_print_oriented(built.insert.part)
     assert abs(ins.bounding_box().min.Z) < 1e-6
-    assert built.insert.features.pleat_count == p.value("funnel_pleat_count")
+    assert checks["funnel_smooth_underside"].status == "passed"
+    assert checks["insert_supports_only_under_funnel"].status == "passed"
     assert checks["cover_holds_drainage"].status == "passed"
     assert checks["funnel_soil_side_slope"].actual == pytest.approx(p.value("funnel_soil_slope_deg"),
                                                                     abs=0.5)
