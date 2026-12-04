@@ -61,6 +61,7 @@ class PartFeatures:
     wick_slot_count: int = 0
     bottom_slot_count: int = 0
     fill_tube: bool = False
+    sieve_hole_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -81,14 +82,16 @@ class PlanterResult:
     dimensions: Dimensions
     cover: BuiltPart
     insert: BuiltPart
+    stem: BuiltPart                     # underground stem (REQ-022)
+    sieve: BuiltPart                    # drop-in sieve at the soil surface (REQ-021)
     segment: BuiltPart
     reservoir: BuiltPart
     lid: BuiltPart
     placements: tuple[Placement, ...]   # assembly stack, bottom to top
 
     def assembled(self) -> list[tuple[str, Part]]:
-        parts = {"cover": self.cover, "insert": self.insert, "reservoir": self.reservoir,
-                 "lid": self.lid}
+        parts = {"cover": self.cover, "insert": self.insert, "stem": self.stem,
+                 "sieve": self.sieve, "reservoir": self.reservoir, "lid": self.lid}
         out = []
         for pl in self.placements:
             src = self.segment if pl.name.startswith("segment") else parts[pl.name]
@@ -146,12 +149,14 @@ def _tube(d: Dimensions, length: float) -> tuple[Part, float]:
     return body, origin
 
 
-def _window_cutters(d: Dimensions) -> list[Part]:
-    s = d.window_size_mm
+def _rhombus_cutter(s: float, r_out: float, depth: float) -> Part:
     rhombus = Polygon((0, -s / 2), (s / 2, 0), (0, s / 2), (-s / 2, 0), align=None)
-    depth = d.wall_mm + 4.0
-    proto = as_part(extrude(Plane.YZ.offset(d.pole_r_mm - depth + 1.0) * rhombus, amount=depth,
-                            dir=(1, 0, 0)))
+    return as_part(extrude(Plane.YZ.offset(r_out - depth + 1.0) * rhombus, amount=depth,
+                           dir=(1, 0, 0)))
+
+
+def _window_cutters(d: Dimensions) -> list[Part]:
+    proto = _rhombus_cutter(d.window_size_mm, d.pole_r_mm, d.wall_mm + 4.0)
     z0, _ = d.window_z_range_mm
     out = []
     for row in range(d.window_rows):
@@ -169,6 +174,60 @@ def build_segment(d: Dimensions) -> BuiltPart:
     body = as_part(body.cut(*cutters))
     check_single_valid_solid(body, "segment")
     return BuiltPart(body, PartFeatures("segment", True, True, origin, window_count=len(cutters)))
+
+
+def stem_outer_profile(d: Dimensions) -> list[tuple[float, float]]:
+    """(r, z) outer outline of the stem, stem-local (closed to the axis)."""
+    t, st = d.thread, d.stem
+    rs = t.male_root_r_mm + _SPIGOT_OVERLAP_MM
+    E, R = t.engagement_mm, d.pole_r_mm
+    return [(0, 0), (rs, 0), (rs, E), (R, E + d.shoulder_mm), (st.outer_r_mm, st.narrow_end_z_mm),
+            (st.outer_r_mm, st.widen_start_z_mm), (R, st.widen_end_z_mm), (R, st.length_mm),
+            (0, st.length_mm)]
+
+
+def _stem_inner_profile(d: Dimensions) -> list[tuple[float, float]]:
+    t, st = d.thread, d.stem
+    rf, lead, bore = t.female_bore_r_mm, p.LEAD_IN_MM, d.spigot_bore_r_mm
+    ri, L = st.inner_r_mm, st.length_mm
+    return [(0, -1), (bore, -1), (bore, st.inner_narrow_start_z_mm),
+            (ri, st.inner_narrow_start_z_mm + (bore - ri)), (ri, st.inner_cone_bottom_z_mm),
+            (rf, st.seat_top_z_mm), (rf, L - lead), (rf + lead, L), (rf + lead, L + 1), (0, L + 1)]
+
+
+def stem_window_positions(d: Dimensions) -> list[tuple[float, float]]:
+    """(angle°, stem-local z) of every wick window centre."""
+    st = d.stem
+    return [((k + (0.5 if row % 2 else 0.0)) * 360.0 / st.windows_per_row, z)
+            for row, z in enumerate(st.window_z_mm) for k in range(st.windows_per_row)]
+
+
+def build_stem(d: Dimensions) -> BuiltPart:
+    """Underground stem (REQ-022): threaded into the insert socket, narrow in
+    the soil, widening to the pole under the soil surface, socket on top."""
+    t, st = d.thread, d.stem
+    body = as_part(revolve_profile(stem_outer_profile(d)) - revolve_profile(_stem_inner_profile(d)))
+    cutter, origin = female_cutter(t, st.thread_start_z_mm, t.female_length_mm)
+    body = as_part(body - (cutter & (Pos(0, 0, st.thread_start_z_mm)
+                                     * Cylinder(d.pole_r_mm + 1, st.length_mm, align=_BOTTOM))))
+    body = safe_fuse([body, male_thread(t)])
+    proto = _rhombus_cutter(st.window_size_mm, st.outer_r_mm, d.wall_mm + 4.0)
+    cutters = [as_part(Pos(0, 0, z) * Rot(0, 0, a) * proto) for a, z in stem_window_positions(d)]
+    body = as_part(body.cut(*cutters))
+    check_single_valid_solid(body, "stem")
+    return BuiltPart(body, PartFeatures("stem", True, True, origin, window_count=len(cutters)))
+
+
+def build_sieve(d: Dimensions) -> BuiltPart:
+    """Flat drop-in sieve (REQ-021), printed flat; local Z = 0 at its underside."""
+    st = d.stem
+    body = Cylinder(st.sieve_r_mm, st.sieve_thickness_mm, align=_BOTTOM)
+    holes = [Pos(x, y, -1) * Cylinder(st.sieve_hole_d_mm / 2, st.sieve_thickness_mm + 2, align=_BOTTOM)
+             for x, y in st.sieve_holes]
+    body = as_part(body.cut(*holes))
+    check_single_valid_solid(body, "sieve")
+    return BuiltPart(body, PartFeatures("sieve", False, False, None,
+                                        sieve_hole_count=len(st.sieve_holes)))
 
 
 def drip_positions(d: Dimensions) -> list[tuple[float, float]]:
@@ -374,7 +433,7 @@ def insert_print_oriented(insert: Part) -> Part:
 
 # --- assembly ---------------------------------------------------------------
 
-def _stack(d: Dimensions, insert: BuiltPart, segment: BuiltPart,
+def _stack(d: Dimensions, insert: BuiltPart, stem: BuiltPart, segment: BuiltPart,
            reservoir: BuiltPart) -> tuple[Placement, ...]:
     t = d.thread
     P = t.pitch_mm
@@ -382,14 +441,17 @@ def _stack(d: Dimensions, insert: BuiltPart, segment: BuiltPart,
     rim = d.cover.socket_top_z_mm
     below_origin = insert.features.female_origin_z_mm or 0.0
     below_angle = 0.0
-    names = [f"segment-{i + 1}" for i in range(d.segment_count)] + ["reservoir", "lid"]
-    lengths = {"reservoir": d.reservoir_length_mm}
-    origins = {"reservoir": reservoir.features.female_origin_z_mm}
+    names = ["stem"] + [f"segment-{i + 1}" for i in range(d.segment_count)] + ["reservoir", "lid"]
+    lengths = {"stem": d.stem.length_mm, "reservoir": d.reservoir_length_mm}
+    origins = {"stem": stem.features.female_origin_z_mm,
+               "reservoir": reservoir.features.female_origin_z_mm}
     for name in names:
         z = rim - t.insertion_mm
         # male helix starts at local z = 0; match the internal helix below
         angle = (below_angle + 360.0 * (z - below_origin) / P) % 360.0
         out.append(Placement(name, z, angle))
+        if name == "stem":   # the sieve drops in and rests on the stem seat cone
+            out.append(Placement("sieve", z + d.stem.sieve_z_mm, 0.0))
         if name == "lid":
             break
         length = lengths.get(name, d.segment_length_mm)
@@ -402,11 +464,13 @@ def _stack(d: Dimensions, insert: BuiltPart, segment: BuiltPart,
 def build_model() -> PlanterResult:
     d = p.derive_dimensions()
     insert = build_insert(d)
+    stem = build_stem(d)
     segment = build_segment(d)
     reservoir = build_reservoir(d)
     return PlanterResult(
-        dimensions=d, cover=build_cover(d), insert=insert, segment=segment, reservoir=reservoir,
-        lid=build_lid(d), placements=_stack(d, insert, segment, reservoir),
+        dimensions=d, cover=build_cover(d), insert=insert, stem=stem, sieve=build_sieve(d),
+        segment=segment, reservoir=reservoir, lid=build_lid(d),
+        placements=_stack(d, insert, stem, segment, reservoir),
     )
 
 

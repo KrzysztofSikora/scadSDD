@@ -140,6 +140,39 @@ class CoverInsertDims:
 
 
 @dataclass(frozen=True)
+class StemDims:
+    """Underground stem (REQ-022) + drop-in sieve (REQ-021), stem-local Z (spigot bottom = 0).
+
+    Outer: threaded spigot, 45° shoulder to the pole radius (stop on the insert
+    socket chamfer), 45° narrowing to the stem radius, straight stem, 45°
+    widening back to the pole radius under the soil surface, socket for the
+    first segment on top. Inner surfaces are parallel to the outer ones
+    (normal thickness ``pole_wall``). The sieve rests on the inner 45° cone
+    below the socket thread; the segment spigot keeps it from lifting.
+    """
+    length_mm: float
+    outer_r_mm: float            # narrow stem, outside
+    inner_r_mm: float            # narrow stem, bore
+    narrow_end_z_mm: float       # outer narrowing reaches outer_r
+    inner_narrow_start_z_mm: float   # spigot bore starts narrowing (parallel to the outer cone)
+    widen_start_z_mm: float      # outer widening starts (z_t1)
+    widen_end_z_mm: float        # outer widening reaches the pole radius
+    inner_cone_bottom_z_mm: float    # inner 45° seat cone at inner_r
+    seat_top_z_mm: float         # top of the inner cone (bore = female bore above)
+    thread_start_z_mm: float     # internal thread zone [thread_start, length]
+    window_size_mm: float
+    windows_per_row: int
+    window_rows: int
+    window_z_mm: tuple[float, ...]   # window row centres
+    sieve_r_mm: float
+    sieve_thickness_mm: float
+    sieve_z_mm: float            # stem-local Z of the sieve underside (resting on the cone)
+    sieve_hole_d_mm: float
+    sieve_holes: tuple[tuple[float, float], ...]
+    soil_z_mm: float             # assembly Z of the nominal soil surface
+
+
+@dataclass(frozen=True)
 class Dimensions:
     pole_r_mm: float
     pole_inner_r_mm: float
@@ -160,6 +193,7 @@ class Dimensions:
     lid_thickness_mm: float
     funnel_apex_z_mm: float                  # reservoir-local, lower surface of the funnel apex
     cover: CoverInsertDims
+    stem: StemDims
     segment_count: int
     max_part_size_mm: float
     max_overhang_deg: float
@@ -250,6 +284,82 @@ def _cover_insert(t: ThreadDims) -> CoverInsertDims:
     )
 
 
+def _sieve_holes(r_free: float, d_hole: float, pitch: float) -> tuple[tuple[float, float], ...]:
+    """Hexagonal grid of hole centres whose holes lie fully within r_free."""
+    out = []
+    n = int(r_free // pitch) + 2
+    row_h = pitch * math.sqrt(3) / 2
+    for j in range(-n, n + 1):
+        y = j * row_h
+        shift = pitch / 2 if j % 2 else 0.0
+        for i in range(-n, n + 1):
+            x = i * pitch + shift
+            if math.hypot(x, y) + d_hole / 2 <= r_free + 1e-9:
+                out.append((round(x, 6), round(y, 6)))
+    return tuple(out)
+
+
+def _stem(t: ThreadDims, c: CoverInsertDims, R: float, w: float, bore: float,
+          shoulder: float, window_size: float, row_pitch: float, margin: float,
+          max_ovh: float) -> StemDims:
+    r_s = value("stem_outer_diameter") / 2
+    r_si = r_s - w
+    if r_si <= 0:
+        raise SpecificationError("stem_outer_diameter leaves no bore inside the stem wall.")
+    if r_s > t.male_root_r_mm - w:
+        raise SpecificationError("stem_outer_diameter is not narrower than the threaded spigot.")
+    if max_ovh < 45.0 - 1e-9:
+        raise SpecificationError("Stem transitions are 45° cones: max_overhang_angle_deg must be ≥ 45°.")
+    E, k = t.engagement_mm, w * math.sqrt(2)          # k = horizontal thickness of a 45° wall
+    narrow_end = E + shoulder + (R - r_s)
+    z_i = E + shoulder - (R - bore) + k
+    if z_i < E:
+        raise SpecificationError("Stem narrowing would cut into the threaded spigot.")
+    soil_z = c.height_mm + c.rim_height_mm - value("soil_surface_below_rim")
+    clr, ts = value("fit_clearance"), value("sieve_thickness")
+    rf = t.female_bore_r_mm
+    # sieve top at the soil surface: solve the stem length from the assembly stack
+    stem_len = soil_z - c.socket_top_z_mm + t.insertion_mm + t.female_length_mm + AXIAL_SLACK_MM + clr
+    f0 = stem_len - t.female_length_mm
+    seat_top = f0 - (ts + AXIAL_SLACK_MM)
+    cone_bottom = seat_top - (rf - r_si)
+    widen_start = cone_bottom - (k - w)
+    widen_end = widen_start + (R - r_s)
+    if widen_end > stem_len:
+        raise SpecificationError("Stem too short for the 45° widening below the socket.")
+    rows = int(value("stem_window_rows"))
+    n_win = int(value("stem_windows_per_row"))
+    z_w0 = narrow_end + margin + window_size / 2
+    win_z = tuple(z_w0 + i * row_pitch for i in range(rows))
+    if rows < 1 or n_win < 1:
+        raise SpecificationError("The stem needs at least one row of wick windows.")
+    if win_z[-1] + window_size / 2 + margin > widen_start:
+        raise SpecificationError("Stem wick windows do not fit below the widening.")
+    if 2 * math.pi * r_s / n_win - window_size < 2 * w:
+        raise SpecificationError("Web between stem windows < 2 × wall.")
+    if c.socket_top_z_mm - t.insertion_mm + win_z[0] - window_size / 2 < c.socket_top_z_mm:
+        raise SpecificationError("Stem wick windows would sit inside the insert socket.")
+    if stem_len > value("max_part_size"):
+        raise SpecificationError(f"Stem ({stem_len:.1f} mm) exceeds max_part_size.")
+    sieve_r = rf - clr
+    if sieve_r <= r_si + 1.0:
+        raise SpecificationError("Sieve would not rest on the stem seat cone.")
+    d_hole, pitch = value("sieve_hole_diameter"), value("sieve_hole_pitch")
+    if pitch - d_hole < w:
+        raise SpecificationError("Sieve web between holes < pole_wall.")
+    holes = _sieve_holes(sieve_r - w, d_hole, pitch)
+    if not holes:
+        raise SpecificationError("No sieve hole fits in the sieve.")
+    return StemDims(
+        length_mm=stem_len, outer_r_mm=r_s, inner_r_mm=r_si, narrow_end_z_mm=narrow_end,
+        inner_narrow_start_z_mm=z_i, widen_start_z_mm=widen_start, widen_end_z_mm=widen_end,
+        inner_cone_bottom_z_mm=cone_bottom, seat_top_z_mm=seat_top, thread_start_z_mm=f0,
+        window_size_mm=window_size, windows_per_row=n_win, window_rows=rows, window_z_mm=win_z,
+        sieve_r_mm=sieve_r, sieve_thickness_mm=ts, sieve_z_mm=seat_top - (rf - sieve_r),
+        sieve_hole_d_mm=d_hole, sieve_holes=holes, soil_z_mm=soil_z,
+    )
+
+
 def derive_dimensions() -> Dimensions:
     t = _thread()
     R = value("pole_outer_diameter") / 2
@@ -283,6 +393,7 @@ def derive_dimensions() -> Dimensions:
     if funnel_top + 20 > res_L - t.female_length_mm:
         raise SpecificationError("Reservoir too short for the funnel floor and the lid thread.")
     cover = _cover_insert(t)
+    stem = _stem(t, cover, R, w, bore, shoulder, s, pitch, m, value("max_overhang_angle_deg"))
     size = value("max_part_size")
     insert_h = cover.height_mm + cover.rim_height_mm - cover.column_bottom_z_mm
     for name, dim in (("cover", max(2 * cover.top_r_mm, cover.height_mm)),
@@ -298,7 +409,7 @@ def derive_dimensions() -> Dimensions:
         drip_hole_d_mm=value("drip_hole_diameter"), drip_hole_count=int(value("drip_hole_count")),
         vent_hole_d_mm=value("vent_hole_diameter"), lid_thickness_mm=value("lid_thickness"),
         funnel_apex_z_mm=funnel_apex,
-        cover=cover, segment_count=int(value("segment_count")),
+        cover=cover, stem=stem, segment_count=int(value("segment_count")),
         max_part_size_mm=size, max_overhang_deg=value("max_overhang_angle_deg"),
     )
 

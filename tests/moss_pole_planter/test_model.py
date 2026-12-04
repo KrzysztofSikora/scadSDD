@@ -23,11 +23,12 @@ def test_all_validation_checks_pass(checks):
 
 
 def test_system_has_all_parts(built):
-    """REQ-002 / REQ-011: pole (segments + reservoir + lid) and pot = cover + insert, no saucer."""
+    """REQ-002 / REQ-011 / REQ-021 / REQ-022: pole (stem + sieve + segments + reservoir + lid)
+    and pot = cover + insert, no saucer."""
     names = [pl.name for pl in built.placements]
     n = p.value("segment_count")
-    assert names == ["cover", "insert", *[f"segment-{i + 1}" for i in range(int(n))], "reservoir",
-                     "lid"]
+    assert names == ["cover", "insert", "stem", "sieve", *[f"segment-{i + 1}" for i in range(int(n))],
+                     "reservoir", "lid"]
     zs = [pl.z_mm for pl in built.placements]
     assert zs == sorted(zs)
 
@@ -43,15 +44,16 @@ def test_one_thread_everywhere(built, checks):
     same internal thread in segment, reservoir and the insert socket."""
     t = built.dimensions.thread
     z_lo, z_hi = t.pitch_mm, t.engagement_mm - t.pitch_mm  # full-depth turns, away from the fades
-    for name in ("segment", "reservoir", "lid"):
+    for name in ("stem", "segment", "reservoir", "lid"):
         bp = getattr(built, name)
         assert bp.features.male_thread
         assert _spigot_outer_diameter(bp.part, z_lo, z_hi) == pytest.approx(2 * t.male_apex_r_mm, abs=0.05)
-    for name in ("segment", "reservoir", "insert"):
+    for name in ("stem", "segment", "reservoir", "insert"):
         assert getattr(built, name).features.female_thread
     assert not built.lid.features.female_thread
     # the same male part screws into each kind of socket without collision
     assert checks["insert_socket_thread_fits"].status == "passed"
+    assert checks["stem_socket_thread_fits"].status == "passed"
     assert checks["assembly_no_interference"].status == "passed"
 
 
@@ -94,6 +96,11 @@ def _derive_with(**overrides: float):
     ({"wick_column_height": 8.0}, "Wick slots"),
     ({"windows_per_row": 16}, "Web between windows"),
     ({"reservoir_length": 40.0}, "Reservoir too short"),
+    ({"stem_outer_diameter": 52.0}, "not narrower"),
+    ({"stem_window_rows": 12}, "Stem wick windows do not fit"),
+    ({"stem_windows_per_row": 8}, "Web between stem windows"),
+    ({"sieve_hole_pitch": 4.0}, "Sieve web"),
+    ({"soil_surface_below_rim": 150.0}, "Stem wick windows do not fit|too short"),
 ])
 def test_infeasible_specs_are_refused(overrides, fragment):
     with pytest.raises(SpecificationError, match=fragment):
@@ -143,3 +150,14 @@ def test_only_cover_changed_since_v2(built):
             pytest.approx(bb["z"], abs=1e-3)), name
     cover = measure(now["cover"])
     assert cover.volume_mm3 > old["cover"]["model"]["volume_mm3"]   # twist relief adds material
+
+
+def test_stem_and_sieve_declared(built):
+    """REQ-021 / REQ-022: declared wick windows and sieve holes match the geometry; the sieve
+    prints flat and is the only part between the stem bore and the moss."""
+    st = built.dimensions.stem
+    assert built.stem.features.window_count == st.window_rows * st.windows_per_row
+    assert built.sieve.features.sieve_hole_count == len(st.sieve_holes) > 0
+    bb = built.sieve.part.bounding_box()
+    assert pytest.approx(0.0, abs=1e-6) == bb.min.Z
+    assert pytest.approx(st.sieve_thickness_mm, abs=1e-6) == bb.size.Z

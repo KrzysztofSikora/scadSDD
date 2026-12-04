@@ -33,7 +33,7 @@ from cad_project.releases import ReleaseError, create_release, list_releases
 from cad_project.rendering import RenderOutcome, render_scene_png
 
 OUTPUT_ROOT = p.REPO_ROOT / "output" / "moss-pole-planter"
-PART_NAMES = ("cover", "insert", "segment", "reservoir", "lid")
+PART_NAMES = ("cover", "insert", "stem", "sieve", "segment", "reservoir", "lid")
 PART_STEP = {n: OUTPUT_ROOT / "step" / f"{n}.step" for n in PART_NAMES}
 PART_STL = {n: OUTPUT_ROOT / "stl" / f"{n}.stl" for n in PART_NAMES}
 ASSEMBLY_STEP = OUTPUT_ROOT / "step" / "assembly.step"
@@ -42,7 +42,8 @@ PREVIEWS = {name: OUTPUT_ROOT / "previews" / f"{name}.png"
 LOG_PATH = OUTPUT_ROOT / "logs" / "build.log"
 STL_TOLERANCE_MM = 0.02
 STL_ANGULAR_RAD = 0.1
-_COLOURS = {"cover": (0.86, 0.84, 0.80), "insert": (0.72, 0.55, 0.40), "segment": (0.47, 0.62, 0.45),
+_COLOURS = {"cover": (0.86, 0.84, 0.80), "insert": (0.72, 0.55, 0.40), "stem": (0.40, 0.40, 0.42),
+            "sieve": (0.85, 0.60, 0.25), "segment": (0.47, 0.62, 0.45),
             "reservoir": (0.55, 0.70, 0.85), "lid": (0.35, 0.50, 0.70)}
 
 logger = logging.getLogger("cad_project.moss_pole_planter")
@@ -118,7 +119,7 @@ def _render(result: PlanterResult) -> dict[str, RenderOutcome]:
         "section": render_scene_png([(_half_cut(part), _colour(n)) for n, part in stack],
                                     PREVIEWS["section"], elevation_deg=10.0, azimuth_deg=-80.0 + _SECTION_ROT_DEG),
         "pot-section": render_scene_png(
-            [(_half_cut(placed[n]), _colour(n)) for n in ("cover", "insert")]
+            [(_half_cut(placed[n]), _colour(n)) for n in ("cover", "insert", "stem", "sieve")]
             + [(_half_cut(as_part(placed["segment-1"] & Box(
                 400, 400, d.cover.height_mm + 30, align=(Align.CENTER, Align.CENTER, Align.MIN)))),
                 _colour("segment"))],

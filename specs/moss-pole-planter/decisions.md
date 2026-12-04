@@ -190,3 +190,53 @@ interfejsy nie).
 **Wartości do potwierdzenia przez użytkownika**: 12 grzbietów, skręt 90°
 (dobrane do wyglądu — liczba i skręt nie wpływają na pasowanie);
 wysokość 3 mm wybrana przez użytkownika.
+
+## 2026-12-04 — v3.0.0 — Trzon podziemny ze zwężeniem i sitko: mech tylko nad ziemią (wariant B), podłoże w trzonie jako knot
+
+**Wymagania**: REQ-021, REQ-022 (`requirements.yaml`)
+
+**Problem**: w v2.x dolny segment z oknami stał w ziemi (~150 mm ażuru),
+a dolne ~13 mm mechu stale w wodzie w kolumnie (mech jako knot, v1.0.0).
+Research (BravePot: osobny odpływ tyczki; semi-hydro / Hunker / soil.ninja:
+dół tyczki bez mechu lub z keramzytem; poradniki sphagnum: mech stale
+mokry rozkłada się w 8–16 mies., „nigdy nie stawiać w warstwie wody”;
+ModuGrow: pełny odcinek podziemny, PETG pod ziemią) potwierdził ryzyko
+gnicia mechu i korzeni.
+
+**Rozważone opcje** (przedstawione użytkownikowi): A — pełny segment
+podziemny; B — dno mechu nad wodą z przegrodą/podłożem poniżej; C — tylko
+instrukcja (keramzyt w dolnym segmencie). **Wybór użytkownika: B + zwężenie
+(zrzut trzonu z podstawą) + sitko**, „żeby mech nie wpadał poniżej poziomu
+ziemi”.
+
+**Decyzja**: nowa część **trzon podziemny** (ten sam gwint co segmenty:
+wkręca się w gniazdo wkładu, ma gniazdo dla segmentu 1) zwężony w ziemi do
+Ø32 i rozszerzony do Ø60 tuż pod powierzchnią ziemi + **wkładane sitko**
+(płaski krążek, druk na płasko, bez nawisów) leżące na stożku 45° pod
+gwintem trzonu i dociskane od góry segmentem 1. Górna powierzchnia sitka =
+poziom ziemi = dno komory mechu (140 mm nad wodą). Pod sitkiem trzon
+wypełnia się podłożem: dół trzonu stoi w wodzie kolumny, okna knota w
+dolnej części trzonu łączą podłoże z ziemią — zachowana funkcja knota z
+REQ-012 (jak v5.1.0), bez mechu w wodzie. Sitko płaskie i wyjmowane
+zamiast wbudowanej przegrody: wbudowana pozioma przegroda byłaby sufitem
+(podpory), a lejek wierzchołkiem w dół zaczynałby się „w powietrzu”;
+wyjmowane sitko pozwala też wymienić mech i podłoże. Major: nowe części i
+zmiana składu tyczki (segment 1 wkręca się w trzon, nie we wkład).
+
+**Zmienione parametry / konsekwencje**: nowe `soil_surface_below_rim` 15,
+`stem_outer_diameter` 32, `stem_windows_per_row` 4, `stem_window_rows` 2,
+`sieve_thickness` 2, `sieve_hole_diameter` 3, `sieve_hole_pitch` 5;
+średnica sitka = wierzchołki gwintu trzonu − `fit_clearance` (51,8 mm).
+Zmierzone: trzon 171,0 mm, Ø32 w ziemi, nawis 45°, bez sufitów; sitko 73
+otwory (19 nad otworem trzonu), luz do gwintu 0,5 mm, podniesienie ≤ 2,5 mm;
+ziemia 3,16 l (było 2,89 l — węższy trzon); okna knota od 62,7 mm (nad
+gniazdem 40,1 mm). Osłonka, wkład, segment, zbiornik, pokrywka bez zmian
+(test `test_only_cover_changed_since_v2` nadal przechodzi). Nowe checki:
+`stem_outer_diameter`, `stem_socket_thread_fits`, `moss_above_soil`,
+`sieve_fits_and_retained`, `sieve_holes_open`, `stem_wick_windows_open`.
+
+**Wartości do potwierdzenia przez użytkownika**: poziom ziemi 15 mm pod
+kołnierzem wkładu, Ø32 trzonu, 2 × 4 okna knota, sitko 2 mm z otworami
+Ø3 co 5 mm (dobrane pod długie włókna sphagnum — drobny/cięty mech może
+przechodzić). Zalecenie z researchu (nie geometria): części w ziemi i w
+stałej wilgoci drukować z PETG.

@@ -7,7 +7,7 @@
 project:
   name: "Doniczka z tyczką mchową — system skręcany"
   model_id: "moss-pole-planter-001"
-  spec_version: "2.1.0"
+  spec_version: "3.0.0"
   units: "mm"
 
 parameters:
@@ -105,6 +105,20 @@ parameters:
      description: "Dwa łukowe wycięcia w kołnierzu wkładu (90° i 270°) do wyjmowania."}
   - {id: grip_notch_depth, name: "Wycięcie na palce — głębokość", value: 2.0, unit: mm, tolerance: 0.1,
      description: "Mniejsza niż insert_rim_height."}
+  - {id: soil_surface_below_rim, name: "Poziom ziemi pod krawędzią wkładu", value: 15.0, unit: mm, tolerance: 0.5,
+     description: "Nominalna powierzchnia ziemi; tu zaczyna się mech (sitko) — poniżej tylko podłoże (REQ-021)."}
+  - {id: stem_outer_diameter, name: "Średnica trzonu podziemnego", value: 32.0, unit: mm, tolerance: 0.2,
+     description: "Zwężony odcinek tyczki w ziemi (REQ-022); rozszerza się 45° do pole_outer_diameter pod poziomem ziemi."}
+  - {id: stem_windows_per_row, name: "Okna knota w trzonie — w rzędzie", value: 4, unit: "-", tolerance: 0,
+     description: "Rombowe okna (window_size) w dolnej części trzonu: podłoże w trzonie łączy się z ziemią (knot jak v5.1.0)."}
+  - {id: stem_window_rows, name: "Okna knota w trzonie — rzędy", value: 2, unit: "-", tolerance: 0,
+     description: "Rzędy okien nad kołnierzem trzonu, przesunięte o pół podziałki (window_row_pitch)."}
+  - {id: sieve_thickness, name: "Grubość sitka", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Płaskie sitko wkładane w trzon (druk na płasko), oparte na stożku pod gwintem, dociskane segmentem."}
+  - {id: sieve_hole_diameter, name: "Otwory sitka", value: 3.0, unit: mm, tolerance: 0.1,
+     description: "Przepuszczają wodę, zatrzymują długie włókna sphagnum."}
+  - {id: sieve_hole_pitch, name: "Podziałka otworów sitka", value: 5.0, unit: mm, tolerance: 0.1,
+     description: "Siatka heksagonalna otworów."}
   - {id: segment_count, name: "Segmentów w zestawie", value: 4, unit: "-", tolerance: 0,
      description: "Liczba segmentów w złożeniu (rendery, wysokość); system dowolnie rozszerzalny."}
   - {id: max_overhang_angle_deg, name: "Maks. nawis (od pionu)", value: 45.0, unit: deg, tolerance: 0.5,

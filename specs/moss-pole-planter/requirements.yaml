@@ -77,6 +77,7 @@ requirements:
     verified_by:
       - "check:insert_seated_in_cover"
       - "check:wick_reaches_water"
+      - "check:stem_wick_windows_open"
   - id: REQ-013
     text: "Bez rurki (z v5.1.0) — niepotrzebna w tym systemie."
     source: "użytkownik, 2026-12-04 („rurka przelewowa nie będzie potrzebna”)"
@@ -129,3 +130,19 @@ requirements:
       - "check:cover_outline_diameter"
       - "check:cover_height"
       - "check:cover_min_wall"
+  - id: REQ-021
+    text: "Wariant B: mech tylko nad ziemią — nie stoi w wodzie i nie dotyka ziemi; poniżej poziomu ziemi brak mechu (podłoże/keramzyt), sitko zatrzymuje mech na poziomie ziemi."
+    source: "użytkownik, 2026-12-04 („zastosuj wariant B … dodaj sitko aby mech nie wpadał poniżej poziomu ziemi”; research: mech nad linią ziemi, nie w stojącej wodzie)"
+    status: active
+    verified_by:
+      - "check:moss_above_soil"
+      - "check:sieve_fits_and_retained"
+      - "check:sieve_holes_open"
+  - id: REQ-022
+    text: "Zwężenie: odcinek tyczki w ziemi węższy niż tyczka (trzon podziemny), rozszerza się do średnicy tyczki na poziomie ziemi."
+    source: "użytkownik, 2026-12-04 („zrób też zwężenie”, zrzut trzonu z podstawą)"
+    status: active
+    verified_by:
+      - "check:stem_outer_diameter"
+      - "check:stem_socket_thread_fits"
+      - "check:soil_volume"

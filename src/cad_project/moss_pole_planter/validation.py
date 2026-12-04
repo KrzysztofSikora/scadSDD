@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from build123d import Align, Cylinder, Part, Plane, Pos, Rot
+from build123d import Align, Box, Cylinder, Part, Plane, Pos, Rot
 
 from cad_project.geom_utils import as_part, revolve_profile
 from cad_project.measurements import measure
@@ -25,6 +25,8 @@ from cad_project.moss_pole_planter.model import (
     floor_slot_angles,
     insert_print_oriented,
     lid_print_oriented,
+    stem_outer_profile,
+    stem_window_positions,
 )
 from cad_project.printability import analyse, overhang_faces
 
@@ -65,6 +67,7 @@ def _volume(shape: Any) -> float:
 def print_oriented_parts(result: PlanterResult) -> dict[str, Part]:
     """Every distinct printed part, resting on Z = 0 as it is printed."""
     return {"cover": result.cover.part, "insert": insert_print_oriented(result.insert.part),
+            "stem": result.stem.part, "sieve": result.sieve.part,
             "segment": result.segment.part, "reservoir": result.reservoir.part,
             "lid": lid_print_oriented(result.lid.part)}
 
@@ -178,7 +181,7 @@ def _cover_insert_checks(result: PlanterResult, placed: dict[str, Part],
                               c.column_bottom_z_mm + 0.5, c.seat_start_z_mm)
     level = cup if cup is not None else 0.0
     col_bottom = insert.bounding_box().min.Z
-    spigot_bottom = placed["segment-1"].bounding_box().min.Z
+    spigot_bottom = placed["stem"].bounding_box().min.Z
     slots = bottom_slot_offsets(d)
     n_bottom = _open_holes(insert, [(0.0, y) for y in slots], c.bottom_slot_width_mm + 2 * _PROBE_MARGIN_MM
                            - 0.4, col_bottom - 1, c.bottom_thickness_mm + 2)
@@ -187,8 +190,8 @@ def _cover_insert_checks(result: PlanterResult, placed: dict[str, Part],
     water = _volume(cavity - cover - insert) / 1000.0
     ok = col_bottom < level and spigot_bottom < level and n_bottom == len(slots)
     out.append(_flag("wick_reaches_water",
-                     "Kolumna (gniazdo tyczki) i dół tyczki z mchem sięgają poniżej poziomu wody "
-                     "(spód lejka przy kolumnie); szczeliny dna kolumny przelotowe.", ok,
+                     "Kolumna (gniazdo tyczki) i dół trzonu z podłożem (knot) sięgają poniżej poziomu "
+                     "wody (spód lejka przy kolumnie); szczeliny dna kolumny przelotowe.", ok,
                      {"water_level_z_mm": round(level, 2), "column_bottom_z_mm": round(col_bottom, 2),
                       "pole_bottom_z_mm": round(spigot_bottom, 2),
                       "bottom_slots_open": f"{n_bottom}/{len(slots)}",
@@ -211,22 +214,26 @@ def _cover_insert_checks(result: PlanterResult, placed: dict[str, Part],
                      {"funnel_slots_open": f"{n_open}/{c.floor_slot_count}",
                       "cover_floor_closed_probes": f"{floor_hits}/{len(angles) + 1}"},
                      "funnel slots blocked or cover floor open"))
-    # pole socket in the insert
-    seg = placed["segment-1"]
+    # pole socket in the insert (the underground stem screws in)
+    seg = placed["stem"]
     ov = _volume(placed["insert"] & seg)
     caught = _volume(placed["insert"] & (Pos(0, 0, t.pitch_mm / 2) * seg))
     out.append(_flag("insert_socket_thread_fits",
-                     "Segment wkręcony w gniazdo wkładu: brak kolizji, a wyciągnięty bez obrotu o pół "
+                     "Trzon wkręcony w gniazdo wkładu: brak kolizji, a wyciągnięty bez obrotu o pół "
                      "skoku zahacza gwintem (gwint w zazębieniu).",
                      ov < _OVERLAP_LIMIT_MM3 and caught > 1.0,
                      {"overlap_mm3": round(ov, 6), "pulled_half_pitch_overlap_mm3": round(caught, 2)},
                      "socket thread collides or does not engage"))
     fill = c.height_mm - 10.0  # soil up to 10 mm below the rim
     z0 = c.column_bottom_z_mm
-    region = revolve_profile([(c.column_r_mm, z0), (c.insert_inner_r(z0), z0),
-                              (c.insert_inner_r(fill), fill), (c.column_r_mm, fill)])
-    soil = _volume(region - below_soil_cone(d) - insert) / 1e6
-    out.append(_flag("soil_volume", "Objętość ziemi we wkładzie (do 10 mm pod krawędzią, bez tyczki).",
+    region = revolve_profile([(0, z0), (c.insert_inner_r(z0), z0),
+                              (c.insert_inner_r(fill), fill), (0, fill)])
+    stem_pl = next(pl for pl in result.placements if pl.name == "stem")
+    stem_env = Pos(0, 0, stem_pl.z_mm) * revolve_profile(stem_outer_profile(d))
+    soil = _volume(region - below_soil_cone(d) - insert - stem_env) / 1e6
+    out.append(_flag("soil_volume",
+                     "Objętość ziemi we wkładzie (do 10 mm pod krawędzią, na zewnątrz trzonu; "
+                     "podłoże w trzonie nie wliczone).",
                      soil > 0, {"soil_l": round(soil, 3)}, "no soil space"))
     return out
 
@@ -337,6 +344,88 @@ def _twist_checks(result: PlanterResult) -> list[Check]:
     return out
 
 
+def _radial_open(part: Part, angle_deg: float, z: float, r0: float, r1: float, half: float) -> bool:
+    """A radial probe (square ``2·half``) through the wall at (angle, z) meets no material."""
+    probe = Rot(0, 0, angle_deg) * Pos((r0 + r1) / 2, 0, z) * Box(r1 - r0, 2 * half, 2 * half)
+    return _volume(part & probe) < 1e-6
+
+
+def _stem_checks(result: PlanterResult, placed: dict[str, Part]) -> list[Check]:
+    """REQ-021 / REQ-022: narrow stem in the soil, moss only above the soil surface."""
+    d = result.dimensions
+    t, st, c = d.thread, d.stem, d.cover
+    stem, sieve, seg1 = placed["stem"], placed["sieve"], placed["segment-1"]
+    stem_z = next(pl.z_mm for pl in result.placements if pl.name == "stem")
+    out: list[Check] = []
+    # stem diameter, measured on a 1 mm slice half-way along the narrow part
+    z_mid = stem_z + (st.narrow_end_z_mm + st.widen_start_z_mm) / 2
+    sl = stem & (Pos(0, 0, z_mid - 0.5) * Cylinder(d.pole_r_mm + 5, 1.0, align=_BOTTOM))
+    dia = max(sl.bounding_box().size.X, sl.bounding_box().size.Y) if sl.solids() else 0.0
+    out.append(_near("stem_outer_diameter",
+                     "Średnica zwężonego trzonu w ziemi (przekrój w połowie zwężenia, obrys X/Y).",
+                     p.value("stem_outer_diameter"), dia, p.tolerance("stem_outer_diameter")))
+    # segment 1 in the stem socket
+    ov = _volume(stem & seg1)
+    caught = _volume(stem & (Pos(0, 0, t.pitch_mm / 2) * seg1))
+    out.append(_flag("stem_socket_thread_fits",
+                     "Segment 1 wkręcony w gniazdo trzonu: brak kolizji, a wyciągnięty bez obrotu o pół "
+                     "skoku zahacza gwintem.", ov < _OVERLAP_LIMIT_MM3 and caught > 1.0,
+                     {"overlap_mm3": round(ov, 6), "pulled_half_pitch_overlap_mm3": round(caught, 2)},
+                     "stem socket thread collides or does not engage"))
+    # moss starts on the sieve, at the soil surface, far above the water
+    sieve_top = sieve.bounding_box().max.Z
+    water = c.cup_z_mm
+    seg_bottom = seg1.bounding_box().min.Z
+    tol = p.tolerance("soil_surface_below_rim")
+    ok = abs(sieve_top - st.soil_z_mm) <= tol + 1e-6 and seg_bottom > sieve_top and sieve_top > water
+    out.append(_flag("moss_above_soil",
+                     "Mech zaczyna się na sitku na poziomie ziemi (± tolerancja), segment 1 nad sitkiem, "
+                     "całość wysoko nad wodą; poniżej sitka tylko trzon z podłożem.", ok,
+                     {"sieve_top_z_mm": round(sieve_top, 3), "soil_surface_z_mm": round(st.soil_z_mm, 3),
+                      "segment1_bottom_z_mm": round(seg_bottom, 3), "water_level_z_mm": round(water, 2),
+                      "moss_above_water_mm": round(sieve_top - water, 1)},
+                     "moss would reach below the soil surface"))
+    # sieve: passes the socket thread tips, rests on the seat cone, held by the segment
+    sieve_d = max(sieve.bounding_box().size.X, sieve.bounding_box().size.Y)
+    rest_gap = sieve.distance_to(stem)
+    lift = seg_bottom - sieve_top
+    ov_s = _volume(sieve & stem) + _volume(sieve & seg1)
+    ok = (sieve_d / 2 < t.female_bore_r_mm - p.tolerance("fit_clearance")
+          and rest_gap < 0.01 and ov_s < _OVERLAP_LIMIT_MM3
+          and 0 < lift <= st.sieve_thickness_mm + p.AXIAL_SLACK_MM + 1e-6)
+    out.append(_flag("sieve_fits_and_retained",
+                     "Sitko przechodzi przez gwint gniazda trzonu (luz fit_clearance), leży na stożku "
+                     "(styk, bez kolizji), a spód segmentu 1 nie pozwala mu się podnieść o więcej niż "
+                     "grubość + luz osiowy.", ok,
+                     {"sieve_diameter_mm": round(sieve_d, 3),
+                      "thread_tip_diameter_mm": round(2 * t.female_bore_r_mm, 3),
+                      "rest_gap_mm": round(rest_gap, 4), "overlap_mm3": round(ov_s, 6),
+                      "max_lift_mm": round(lift, 3)},
+                     "sieve does not fit, does not rest on the seat or is not retained"))
+    sv = result.sieve.part
+    n_open = _open_holes(sv, list(st.sieve_holes), st.sieve_hole_d_mm, -1.0, st.sieve_thickness_mm + 2)
+    over_bore = sum(1 for x, y in st.sieve_holes if math.hypot(x, y) + st.sieve_hole_d_mm / 2 < st.inner_r_mm)
+    out.append(_flag("sieve_holes_open",
+                     "Każdy otwór sitka przelotowy (sonda); część otworów nad otworem trzonu — "
+                     "odpływ wody z mchu do knota i osłonki.",
+                     n_open == len(st.sieve_holes) == result.sieve.features.sieve_hole_count and over_bore > 0,
+                     {"open": n_open, "declared": len(st.sieve_holes), "over_stem_bore": over_bore},
+                     "sieve holes blocked"))
+    windows = stem_window_positions(d)
+    n_win = sum(1 for a, z in windows
+                if _radial_open(result.stem.part, a, z, st.inner_r_mm - 1, st.outer_r_mm + 1,
+                                st.window_size_mm / 4))
+    win_low = stem_z + min(z for _, z in windows) - st.window_size_mm / 2
+    ok = n_win == len(windows) == result.stem.features.window_count and win_low > c.socket_top_z_mm
+    out.append(_flag("stem_wick_windows_open",
+                     "Okna knota w dolnej części trzonu przelotowe i nad gniazdem (w ziemi): podłoże w "
+                     "trzonie łączy się z ziemią.", ok,
+                     {"open": f"{n_win}/{len(windows)}", "lowest_window_z_mm": round(win_low, 2),
+                      "socket_top_z_mm": round(c.socket_top_z_mm, 2)},
+                     "stem wick windows blocked or inside the socket"))
+    return out
+
+
 def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat list of checks
     d = result.dimensions
     t = d.thread
@@ -386,14 +475,16 @@ def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat li
     cover_pl = next(pl for pl in result.placements if pl.name == "cover")
     placed["cover"] = as_part(Pos(0, 0, cover_pl.z_mm) * Rot(0, 0, cover_pl.angle_deg) * core)
     checks += _cover_insert_checks(result, placed, core)
+    checks += _stem_checks(result, placed)
 
     # --- joints -----------------------------------------------------------------------
-    names = [n for n, _ in result.assembled()]
-    overlaps = {f"{a}/{b}": round(_volume(placed[a] & placed[b]), 6)
-                for a, b in zip(names, names[1:], strict=False)}
+    names = [n for n, _ in result.assembled() if n != "sieve"]
+    pairs = list(zip(names, names[1:], strict=False)) + [
+        ("stem", "sieve"), ("sieve", "segment-1"), ("insert", "sieve"), ("cover", "stem")]
+    overlaps = {f"{a}/{b}": round(_volume(placed[a] & placed[b]), 6) for a, b in pairs}
     checks.append(_flag("assembly_no_interference",
-                        "Złożenie (osłonka, wkład, segmenty, zbiornik, pokrywka): sąsiednie "
-                        "części nie przenikają się.",
+                        "Złożenie (osłonka, wkład, trzon, sitko, segmenty, zbiornik, pokrywka): "
+                        "sąsiednie części nie przenikają się.",
                         all(v < _OVERLAP_LIMIT_MM3 for v in overlaps.values()), overlaps,
                         "parts overlap in the assembly"))
     gap = placed["segment-1"].distance_to(placed["segment-2"])
@@ -416,7 +507,7 @@ def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat li
             max_overhang_deg=d.max_overhang_deg, bed_size_mm=d.max_part_size_mm,
             min_bed_contact_mm2=0.0)]
     checks.append(_flag("all_parts_printable_without_supports",
-                        "Osłonka, segment, zbiornik, pokrywka w orientacji druku: nawisy ≤ limit, "
+                        "Osłonka, trzon, sitko, segment, zbiornik, pokrywka w orientacji druku: nawisy ≤ limit, "
                         "brak poziomych sufitów (bez podpór).",
                         not problems, reports, "; ".join(problems)))
     checks.append(_insert_supports_check(result, printed["insert"]))
@@ -431,7 +522,8 @@ def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat li
 def build_report(result: PlanterResult, exports: dict[str, Any] | None = None,
                  previews: dict[str, Any] | None = None) -> dict[str, Any]:
     checks = run_checks(result)
-    counts = {"cover": 1, "insert": 1, "segment": result.dimensions.segment_count,
+    counts = {"cover": 1, "insert": 1, "stem": 1, "sieve": 1,
+              "segment": result.dimensions.segment_count,
               "reservoir": 1, "lid": 1}
     parts = {}
     for name, part in print_oriented_parts(result).items():

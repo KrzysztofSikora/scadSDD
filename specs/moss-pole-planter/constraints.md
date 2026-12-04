@@ -29,6 +29,18 @@
   materiał tylko na zewnątrz; skórę mierzą `cover_twist_ribs`,
   `cover_min_wall`, `cover_outline_diameter` i drukowalność (cała bryła).
 
+### Trzon podziemny i sitko (v3.0.0)
+
+* Trzon drukuje się pionowo, przewężeniem w dół: zwężenie i rozszerzenie to
+  stożki 45° (na granicy `max_overhang_angle_deg`), okna rombowe 45°.
+* Sitko drukuje się na płasko (otwory pionowe). Otwory Ø3 zatrzymują długie
+  włókna sphagnum; drobny mech może przechodzić — trafia do trzonu z
+  podłożem, nie do wody (dno kolumny ma szczeliny 1,2 mm).
+* Części w ziemi i w stałej wilgoci (wkład, trzon, sitko, osłonka): PETG
+  (PLA degraduje w stałej wilgoci — zalecenie z researchu, nie mierzone).
+* Mech w tyczce zaleca się wymieniać co 12–18 miesięcy (rozkład sphagnum);
+  sitko i trzon wyjmuje się po odkręceniu segmentu 1.
+
 ## Woda
 
 * Bez rurki przelewowej: osłonka mieści ~760 ml do poziomu spodu lejka przy kolumnie

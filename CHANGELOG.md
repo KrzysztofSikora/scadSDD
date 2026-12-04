@@ -7,6 +7,11 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`moss-pole-planter-001` v3.0.0 — mech tylko nad ziemią**: nowy trzon
+  podziemny (Ø60 → Ø32 w ziemi → Ø60, okna knota w dolnej części, gniazdo
+  segmentu) i wkładane sitko na poziomie ziemi. Mech zaczyna się 140 mm nad
+  wodą i nie dotyka ziemi; pod sitkiem podłoże jako knot (jak v5.1.0).
+  Ziemia 3,16 l. Osłonka, wkład, segmenty, zbiornik i pokrywka bez zmian.
 - **`moss-pole-planter-001` v2.1.0 — osłonka twist**: 12 spiralnych
   grzbietów 3 mm skręconych o 90° na wysokości osłonki (obrys Ø206);
   wnętrze osłonki, wkład, segmenty, zbiornik i pokrywka bez zmian

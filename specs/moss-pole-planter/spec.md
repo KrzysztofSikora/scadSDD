@@ -8,8 +8,17 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Doniczka z tyczką mchową — system skręcany |
 | Identyfikator modelu  | `moss-pole-planter-001` |
-| Wersja specyfikacji   | `2.1.0`                           |
+| Wersja specyfikacji   | `3.0.0`                           |
 | Jednostki             | milimetry (mm)                    |
+
+**v3.0.0** (polecenie użytkownika, wariant B + research): **mech tylko
+nad ziemią**. Między wkładem a pierwszym segmentem nowy **trzon podziemny**
+— zwężony do Ø`stem_outer_diameter` w ziemi, z oknami knota w dolnej
+części, rozszerzony do Ø60 pod powierzchnią ziemi — oraz wkładane
+**sitko** na poziomie ziemi. Poniżej sitka trzon wypełnia się podłożem
+(knot jak w v5.1.0), mech zaczyna się na sitku. Osłonka, wkład, segmenty,
+zbiornik i pokrywka bez zmian. Patrz `decisions.md` („v3.0.0”), REQ-021,
+REQ-022.
 
 **v2.1.0** (polecenie użytkownika): **osłonka twist** — na zewnątrz
 `twist_rib_count` łagodnych grzbietów wysokości `twist_rib_height`
@@ -41,16 +50,21 @@ Części (każda ≤ `max_part_size` = 220 mm, zapas względem P1S — REQ-004):
 |---|---|---|
 | Osłonka twist Ø200 (obrys Ø206 z grzbietami) × 190, pełne dno (REQ-011, REQ-019, REQ-020) | 1 | dnem na stole |
 | Wkład wiszący w osłonce: gładki lejek, kolumna-gniazdo tyczki z gwintem (REQ-007, REQ-012, REQ-016) | 1 | pionowo, na dnie kolumny; podpory w slicerze tylko pod lejkiem (REQ-017) |
+| Trzon podziemny Ø60 → Ø32 → Ø60, okna knota, gniazdo segmentu (REQ-022) | 1 | pionowo, przewężeniem w dół |
+| Sitko — płaski krążek z otworami, wkładany w trzon (REQ-021) | 1 | na płasko |
 | Segment tyczki Ø60 × 200 (REQ-003) | `segment_count` (dowolnie więcej) | pionowo, przewężeniem w dół |
 | Zbiornik z lejkowym dnem i otworkami kroplującymi (REQ-005) | 1 | pionowo, przewężeniem w dół |
 | Pokrywka z otworem napowietrzającym | 1 | do góry nogami (dysk na stole) |
 
 Woda wlana do zbiornika kapie przez otworki w lejkowym dnie do wnętrza
 tyczki wypełnionej mchem (REQ-005); pokrywka ma otwór napowietrzający, żeby
-podciśnienie nie zatrzymało kapania. Woda spływa wnętrzem tyczki przez
-kolumnę-gniazdo wkładu do osłonki; nadmiar z ziemi spływa szczelinami
-lejka. Osłonka ma pełne dno i trzyma wodę, a mech w dole tyczki oraz
-ziemia przy szczelinach podciągają ją z powrotem (REQ-011, REQ-012). Nie ma
+podciśnienie nie zatrzymało kapania. Mech wypełnia tyczkę tylko nad
+sitkiem na poziomie ziemi (REQ-021): nie stoi w wodzie i nie dotyka
+ziemi. Nadmiar wody z mchu spływa przez sitko do trzonu wypełnionego
+podłożem i dalej kolumną-gniazdem wkładu do osłonki; nadmiar z ziemi
+spływa szczelinami lejka. Osłonka ma pełne dno i trzyma wodę, a podłoże w
+trzonie (knot, jak v5.1.0) podciąga ją przez okna trzonu do ziemi
+(REQ-011, REQ-012). Nie ma
 rurki do dolewania (REQ-013) — dolewa się do zbiornika na szczycie tyczki.
 
 ## Parametry
@@ -61,7 +75,7 @@ Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py moss-p
 project:
   name: "Doniczka z tyczką mchową — system skręcany"
   model_id: "moss-pole-planter-001"
-  spec_version: "2.1.0"
+  spec_version: "3.0.0"
   units: "mm"
 
 parameters:
@@ -159,6 +173,20 @@ parameters:
      description: "Dwa łukowe wycięcia w kołnierzu wkładu (90° i 270°) do wyjmowania."}
   - {id: grip_notch_depth, name: "Wycięcie na palce — głębokość", value: 2.0, unit: mm, tolerance: 0.1,
      description: "Mniejsza niż insert_rim_height."}
+  - {id: soil_surface_below_rim, name: "Poziom ziemi pod krawędzią wkładu", value: 15.0, unit: mm, tolerance: 0.5,
+     description: "Nominalna powierzchnia ziemi; tu zaczyna się mech (sitko) — poniżej tylko podłoże (REQ-021)."}
+  - {id: stem_outer_diameter, name: "Średnica trzonu podziemnego", value: 32.0, unit: mm, tolerance: 0.2,
+     description: "Zwężony odcinek tyczki w ziemi (REQ-022); rozszerza się 45° do pole_outer_diameter pod poziomem ziemi."}
+  - {id: stem_windows_per_row, name: "Okna knota w trzonie — w rzędzie", value: 4, unit: "-", tolerance: 0,
+     description: "Rombowe okna (window_size) w dolnej części trzonu: podłoże w trzonie łączy się z ziemią (knot jak v5.1.0)."}
+  - {id: stem_window_rows, name: "Okna knota w trzonie — rzędy", value: 2, unit: "-", tolerance: 0,
+     description: "Rzędy okien nad kołnierzem trzonu, przesunięte o pół podziałki (window_row_pitch)."}
+  - {id: sieve_thickness, name: "Grubość sitka", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Płaskie sitko wkładane w trzon (druk na płasko), oparte na stożku pod gwintem, dociskane segmentem."}
+  - {id: sieve_hole_diameter, name: "Otwory sitka", value: 3.0, unit: mm, tolerance: 0.1,
+     description: "Przepuszczają wodę, zatrzymują długie włókna sphagnum."}
+  - {id: sieve_hole_pitch, name: "Podziałka otworów sitka", value: 5.0, unit: mm, tolerance: 0.1,
+     description: "Siatka heksagonalna otworów."}
   - {id: segment_count, name: "Segmentów w zestawie", value: 4, unit: "-", tolerance: 0,
      description: "Liczba segmentów w złożeniu (rendery, wysokość); system dowolnie rozszerzalny."}
   - {id: max_overhang_angle_deg, name: "Maks. nawis (od pionu)", value: 45.0, unit: deg, tolerance: 0.5,
@@ -214,6 +242,23 @@ parameters:
   slicerze — jedyne podpory w systemie (REQ-017). `floor_slot_count`
   pionowych szczelin `floor_slot_width × floor_slot_length`, równo od 0°,
   od `floor_slot_inner_offset` za kolumną — odpływ do osłonki.
+* **Trzon podziemny** (REQ-022) — u dołu przewężenie z gwintem
+  zewnętrznym i fazą 45° do Ø`pole_outer_diameter` (oparcie na fazie
+  gniazda wkładu), potem zwężenie 45° do Ø`stem_outer_diameter`, prosty
+  trzon, rozszerzenie 45° z powrotem do Ø`pole_outer_diameter` tuż pod
+  powierzchnią ziemi i gniazdo z gwintem wewnętrznym dla segmentu 1.
+  Ścianki wewnętrzne równoległe do zewnętrznych (grubość normalna
+  `pole_wall`). `stem_window_rows` × `stem_windows_per_row` rombowych okien
+  `window_size` nad zwężeniem (w ziemi): podłoże w trzonie łączy się z
+  ziemią. Długość trzonu wynika z poziomu ziemi
+  (`soil_surface_below_rim` pod kołnierzem wkładu).
+* **Sitko** (REQ-021) — krążek grubości `sieve_thickness`, promień =
+  promień wierzchołków gwintu wewnętrznego trzonu − `fit_clearance`, z
+  otworami Ø`sieve_hole_diameter` w siatce heksagonalnej co
+  `sieve_hole_pitch`. Wkłada się go od góry przez gwint; leży na stożku 45°
+  pod strefą gwintu, a spód wkręconego segmentu 1 ogranicza jego
+  podniesienie do `sieve_thickness` + luz osiowy. Górna powierzchnia
+  sitka = poziom ziemi = dno komory mechu.
 * **Kolumna = gniazdo tyczki** (REQ-007, REQ-012) — w osi, promień
   zewnętrzny = dno rowka gwintu + `socket_wall`, od
   `wick_column_floor_gap` nad dnem osłonki do stożka ziemi; spód lejka
@@ -223,8 +268,8 @@ parameters:
   otwór = średnica wewnętrzna tyczki, rampa 45°, u góry gwint wewnętrzny
   złącza z fazą wejścia. `wick_slot_count` rombowych szczelin
   `wick_slot_width × wick_slot_height` w ściance, w strefie wody. Dół
-  wkręconego segmentu stoi poniżej poziomu wody — mech w tyczce jest
-  knotem.
+  wkręconego trzonu stoi poniżej poziomu wody — podłoże w trzonie jest
+  knotem (od v3.0.0 mech nie sięga wody).
 
 ## Reguły
 
@@ -244,6 +289,10 @@ parameters:
    `funnel_soil_slope_deg` ± tolerancja, grubość stała; kolumna i dół tyczki poniżej
    poziomu wody; szczeliny lejka i dna kolumny przelotowe; osłonka bez
    otworów; brak rurki.
+8. Mech tylko nad ziemią (REQ-021): górna powierzchnia sitka = poziom
+   ziemi ± tolerancja, segment 1 nad sitkiem; sitko przechodzi przez gwint
+   gniazda trzonu, leży na stożku i jest dociskane segmentem; trzon w ziemi
+   ma średnicę `stem_outer_diameter` (REQ-022).
 
 ## Oczekiwane wyniki
 
@@ -255,10 +304,12 @@ zmierzone na bryłach: `pole_outer_diameter`, `segment_length`,
 `funnel_soil_side_slope`, `funnel_smooth_underside`,
 `insert_supports_only_under_funnel`, `wick_reaches_water` (z wodą w osłonce, ml),
 `cover_holds_drainage`, `insert_socket_thread_fits`, `soil_volume`,
+`stem_outer_diameter`, `stem_socket_thread_fits`, `moss_above_soil`,
+`sieve_fits_and_retained`, `sieve_holes_open`, `stem_wick_windows_open`,
 `assembly_no_interference`,
 `thread_fit_clearance`, `all_parts_printable_without_supports`,
 `parts_single_valid_solid`. Eksport: STEP + STL każdej części w orientacji
-druku (osłonka, wkład, segment, zbiornik, pokrywka) i STEP złożenia.
+druku (osłonka, wkład, trzon, sitko, segment, zbiornik, pokrywka) i STEP złożenia.
 
 ## Definition of Done
 
