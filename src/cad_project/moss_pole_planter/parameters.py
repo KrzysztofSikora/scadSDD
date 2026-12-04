@@ -23,7 +23,8 @@ SPEC_MD_PATH = REPO_ROOT / "specs" / "moss-pole-planter" / "spec.md"
 _REQUIRED_PARAMETER_IDS: set[str] = {
     "pole_outer_diameter", "segment_length", "cover_top_diameter", "cover_height", "max_part_size",
     "pole_wall", "thread_pitch", "thread_depth", "thread_flank_angle_deg", "thread_apex_width",
-    "thread_clearance", "thread_engagement", "window_size", "windows_per_row", "window_row_pitch",
+    "thread_clearance", "thread_engagement", "window_length", "window_width", "window_tilt_deg",
+    "windows_per_row", "window_row_pitch",
     "window_margin", "reservoir_length", "drip_hole_diameter", "drip_hole_count",
     "vent_hole_diameter", "lid_thickness", "cover_bottom_diameter", "cover_wall", "cover_floor",
     "twist_rib_count", "twist_rib_height", "twist_angle_deg", "fit_clearance", "insert_wall", "insert_rim_height", "socket_wall", "wick_column_floor_gap",
@@ -160,10 +161,6 @@ class StemDims:
     inner_cone_bottom_z_mm: float    # inner 45° seat cone at inner_r
     seat_top_z_mm: float         # top of the inner cone (bore = female bore above)
     thread_start_z_mm: float     # internal thread zone [thread_start, length]
-    window_size_mm: float
-    windows_per_row: int
-    window_rows: int
-    window_z_mm: tuple[float, ...]   # window row centres
     sieve_r_mm: float
     sieve_thickness_mm: float
     sieve_z_mm: float            # stem-local Z of the sieve underside (resting on the cone)
@@ -182,7 +179,10 @@ class Dimensions:
     segment_length_mm: float
     reservoir_length_mm: float
     thread: ThreadDims
-    window_size_mm: float
+    window_length_mm: float                  # leaf window (REQ-023)
+    window_width_mm: float
+    window_tilt_deg: float
+    window_half_height_mm: float             # vertical half-extent of the tilted leaf
     windows_per_row: int
     window_row_pitch_mm: float
     window_z_range_mm: tuple[float, float]   # window centres, segment-local
@@ -284,6 +284,51 @@ def _cover_insert(t: ThreadDims) -> CoverInsertDims:
     )
 
 
+LEAF_SIDE_POINTS = 24
+
+
+def leaf_outline(length: float, width: float, tilt_deg: float,
+                 n: int = LEAF_SIDE_POINTS) -> list[tuple[float, float]]:
+    """Leaf window outline (u = along the wall, v = up), bounding box centred on 0.
+
+    Rounded base (half circle Ø ``width``) and a pointed tip on top: the sides
+    follow b·cos(π·t/2) from the widest point to the tip, so the tip half-angle
+    is atan(b·π/2 / (length − b)), b = width / 2. Tilted by ``tilt_deg`` from
+    the vertical (positive = tip towards +u). Counter-clockwise.
+    """
+    b = width / 2
+    up = length - b
+    pts: list[tuple[float, float]] = []
+    for k in range(n + 1):                       # right side, widest -> tip
+        t = k / n
+        pts.append((b * math.cos(math.pi * t / 2), t * up))
+    for k in range(1, n + 1):                    # left side, tip -> widest
+        t = 1 - k / n
+        pts.append((-b * math.cos(math.pi * t / 2), t * up))
+    for k in range(1, 2 * n):                    # base half circle, left -> right
+        a = math.pi + math.pi * k / (2 * n)
+        pts.append((b * math.cos(a), b * math.sin(a)))
+    a = math.radians(tilt_deg)
+    rot = [(x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)) for x, y in pts]
+    cu = (max(u for u, _ in rot) + min(u for u, _ in rot)) / 2
+    cv = (max(v for _, v in rot) + min(v for _, v in rot)) / 2
+    return [(u - cu, v - cv) for u, v in rot]
+
+
+def leaf_tip_overhang_deg(length: float, width: float, tilt_deg: float) -> float:
+    """Steepest overhang of the leaf's upper edges from the vertical (tip edge + tilt)."""
+    b = width / 2
+    return math.degrees(math.atan(b * math.pi / 2 / (length - b))) + abs(tilt_deg)
+
+
+def _min_distance(p: list[tuple[float, float]], q: list[tuple[float, float]]) -> float:
+    def seg(px: float, py: float, a: tuple[float, float], b: tuple[float, float]) -> float:
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy or 1.0)))
+        return math.hypot(px - a[0] - t * dx, py - a[1] - t * dy)
+    return min(seg(x, y, q[i], q[(i + 1) % len(q)]) for x, y in p for i in range(len(q)))
+
+
 def _sieve_holes(r_free: float, d_hole: float, pitch: float) -> tuple[tuple[float, float], ...]:
     """Hexagonal grid of hole centres whose holes lie fully within r_free."""
     out = []
@@ -300,8 +345,7 @@ def _sieve_holes(r_free: float, d_hole: float, pitch: float) -> tuple[tuple[floa
 
 
 def _stem(t: ThreadDims, c: CoverInsertDims, R: float, w: float, bore: float,
-          shoulder: float, window_size: float, row_pitch: float, margin: float,
-          max_ovh: float) -> StemDims:
+          shoulder: float, max_ovh: float) -> StemDims:
     r_s = value("stem_outer_diameter") / 2
     r_si = r_s - w
     if r_si <= 0:
@@ -325,20 +369,8 @@ def _stem(t: ThreadDims, c: CoverInsertDims, R: float, w: float, bore: float,
     cone_bottom = seat_top - (rf - r_si)
     widen_start = cone_bottom - (k - w)
     widen_end = widen_start + (R - r_s)
-    if widen_end > stem_len:
-        raise SpecificationError("Stem too short for the 45° widening below the socket.")
-    rows = int(value("stem_window_rows"))
-    n_win = int(value("stem_windows_per_row"))
-    z_w0 = narrow_end + margin + window_size / 2
-    win_z = tuple(z_w0 + i * row_pitch for i in range(rows))
-    if rows < 1 or n_win < 1:
-        raise SpecificationError("The stem needs at least one row of wick windows.")
-    if win_z[-1] + window_size / 2 + margin > widen_start:
-        raise SpecificationError("Stem wick windows do not fit below the widening.")
-    if 2 * math.pi * r_s / n_win - window_size < 2 * w:
-        raise SpecificationError("Web between stem windows < 2 × wall.")
-    if c.socket_top_z_mm - t.insertion_mm + win_z[0] - window_size / 2 < c.socket_top_z_mm:
-        raise SpecificationError("Stem wick windows would sit inside the insert socket.")
+    if widen_end > stem_len or widen_start < narrow_end:
+        raise SpecificationError("Stem too short for the 45° narrowing and widening.")
     if stem_len > value("max_part_size"):
         raise SpecificationError(f"Stem ({stem_len:.1f} mm) exceeds max_part_size.")
     sieve_r = rf - clr
@@ -354,7 +386,6 @@ def _stem(t: ThreadDims, c: CoverInsertDims, R: float, w: float, bore: float,
         length_mm=stem_len, outer_r_mm=r_s, inner_r_mm=r_si, narrow_end_z_mm=narrow_end,
         inner_narrow_start_z_mm=z_i, widen_start_z_mm=widen_start, widen_end_z_mm=widen_end,
         inner_cone_bottom_z_mm=cone_bottom, seat_top_z_mm=seat_top, thread_start_z_mm=f0,
-        window_size_mm=window_size, windows_per_row=n_win, window_rows=rows, window_z_mm=win_z,
         sieve_r_mm=sieve_r, sieve_thickness_mm=ts, sieve_z_mm=seat_top - (rf - sieve_r),
         sieve_hole_d_mm=d_hole, sieve_holes=holes, soil_z_mm=soil_z,
     )
@@ -372,28 +403,39 @@ def derive_dimensions() -> Dimensions:
     L = value("segment_length")
     # window band between the lower shoulder and the internal-thread zone
     female_start = L - t.female_length_mm - (Ri - t.female_bore_r_mm)  # incl. 45° inner ramp
-    s, m = value("window_size"), value("window_margin")
-    z_lo = t.engagement_mm + shoulder + m + s / 2
-    z_hi = female_start - m - s / 2
+    wl, ww, tilt = value("window_length"), value("window_width"), value("window_tilt_deg")
+    m = value("window_margin")
+    if not 0 < ww < wl:
+        raise SpecificationError("Leaf window: width must be positive and smaller than its length.")
+    ovh = leaf_tip_overhang_deg(wl, ww, tilt)
+    if ovh > value("max_overhang_angle_deg"):
+        raise SpecificationError(
+            f"Leaf window overhang {ovh:.1f}° (tip + tilt) exceeds max_overhang_angle_deg."
+        )
+    leaf = leaf_outline(wl, ww, tilt)
+    hh = max(v for _, v in leaf)
+    z_lo = t.engagement_mm + shoulder + m + hh
+    z_hi = female_start - m - hh
     pitch = value("window_row_pitch")
     if z_hi < z_lo:
         raise SpecificationError("Segment too short for even one row of windows.")
     rows = int(math.floor((z_hi - z_lo) / pitch)) + 1
     n = int(value("windows_per_row"))
-    web = 2 * math.pi * R / n - s
+    circ = 2 * math.pi * R / n
+    # webs to every neighbour: same row, the staggered rows above, the same column two rows up
+    web = min(_min_distance(leaf, [(u + du, v + dv) for u, v in leaf])
+              for du, dv in ((circ, 0.0), (circ / 2, pitch), (-circ / 2, pitch), (0.0, 2 * pitch)))
     if web < 2 * w:
         raise SpecificationError(
             f"Web between windows {web:.1f} mm < 2 × wall: too many/too large windows."
         )
-    if 2 * pitch < s + 2 * w:
-        raise SpecificationError("Window rows too dense: vertical web below 2 × wall.")
     res_L = value("reservoir_length")
     funnel_apex = t.engagement_mm + shoulder
     funnel_top = funnel_apex + w * math.sqrt(2) + Ri
     if funnel_top + 20 > res_L - t.female_length_mm:
         raise SpecificationError("Reservoir too short for the funnel floor and the lid thread.")
     cover = _cover_insert(t)
-    stem = _stem(t, cover, R, w, bore, shoulder, s, pitch, m, value("max_overhang_angle_deg"))
+    stem = _stem(t, cover, R, w, bore, shoulder, value("max_overhang_angle_deg"))
     size = value("max_part_size")
     insert_h = cover.height_mm + cover.rim_height_mm - cover.column_bottom_z_mm
     for name, dim in (("cover", max(2 * cover.top_r_mm, cover.height_mm)),
@@ -404,7 +446,8 @@ def derive_dimensions() -> Dimensions:
     return Dimensions(
         pole_r_mm=R, pole_inner_r_mm=Ri, wall_mm=w, spigot_bore_r_mm=bore, shoulder_mm=shoulder,
         segment_length_mm=L, reservoir_length_mm=res_L, thread=t,
-        window_size_mm=s, windows_per_row=n, window_row_pitch_mm=pitch,
+        window_length_mm=wl, window_width_mm=ww, window_tilt_deg=tilt, window_half_height_mm=hh,
+        windows_per_row=n, window_row_pitch_mm=pitch,
         window_z_range_mm=(z_lo, z_lo + (rows - 1) * pitch), window_rows=rows,
         drip_hole_d_mm=value("drip_hole_diameter"), drip_hole_count=int(value("drip_hole_count")),
         vent_hole_d_mm=value("vent_hole_diameter"), lid_thickness_mm=value("lid_thickness"),

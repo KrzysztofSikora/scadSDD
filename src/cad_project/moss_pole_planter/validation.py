@@ -25,8 +25,8 @@ from cad_project.moss_pole_planter.model import (
     floor_slot_angles,
     insert_print_oriented,
     lid_print_oriented,
+    segment_window_positions,
     stem_outer_profile,
-    stem_window_positions,
 )
 from cad_project.printability import analyse, overhang_faces
 
@@ -181,22 +181,27 @@ def _cover_insert_checks(result: PlanterResult, placed: dict[str, Part],
                               c.column_bottom_z_mm + 0.5, c.seat_start_z_mm)
     level = cup if cup is not None else 0.0
     col_bottom = insert.bounding_box().min.Z
-    spigot_bottom = placed["stem"].bounding_box().min.Z
+    stem_part = placed["stem"]
+    stem_bottom = stem_part.bounding_box().min.Z
+    sieve_bottom = placed["sieve"].bounding_box().min.Z
+    axis = Pos(0, 0, stem_bottom - 1) * Cylinder(3.0, sieve_bottom - stem_bottom + 0.5, align=_BOTTOM)
+    bore_blocked = _volume(stem_part & axis)
     slots = bottom_slot_offsets(d)
     n_bottom = _open_holes(insert, [(0.0, y) for y in slots], c.bottom_slot_width_mm + 2 * _PROBE_MARGIN_MM
                            - 0.4, col_bottom - 1, c.bottom_thickness_mm + 2)
     cavity = Cylinder(c.cover_inner_r(level), level, align=_BOTTOM) & (
         Pos(0, 0, c.floor_mm) * Cylinder(c.top_r_mm, level - c.floor_mm, align=_BOTTOM))
     water = _volume(cavity - cover - insert) / 1000.0
-    ok = col_bottom < level and spigot_bottom < level and n_bottom == len(slots)
-    out.append(_flag("wick_reaches_water",
-                     "Kolumna (gniazdo tyczki) i dół trzonu z podłożem (knot) sięgają poniżej poziomu "
-                     "wody (spód lejka przy kolumnie); szczeliny dna kolumny przelotowe.", ok,
-                     {"water_level_z_mm": round(level, 2), "column_bottom_z_mm": round(col_bottom, 2),
-                      "pole_bottom_z_mm": round(spigot_bottom, 2),
+    ok = bore_blocked < 1e-6 and n_bottom == len(slots) and water > 0
+    out.append(_flag("pole_drains_to_cover",
+                     "Odpływ tyczki (REQ-024): spod sitka otwór trzonu przelotowy w osi aż do kolumny, "
+                     "szczeliny dna kolumny przelotowe — nadmiar wody z mchu trafia do osłonki "
+                     "(pojemność do spodu lejka, ml).", ok,
+                     {"stem_bore_blocked_mm3": round(bore_blocked, 6),
                       "bottom_slots_open": f"{n_bottom}/{len(slots)}",
+                      "water_level_z_mm": round(level, 2), "column_bottom_z_mm": round(col_bottom, 2),
                       "cover_water_ml": round(water, 1)},
-                     "the wick does not reach the water"))
+                     "the pole does not drain into the cover"))
     # drainage: funnel slots open into the cover, cover floor closed (no saucer)
     r_mid = c.column_r_mm + c.floor_slot_inner_offset_mm + c.floor_slot_length_mm / 2
     angles = floor_slot_angles(d)
@@ -350,6 +355,33 @@ def _radial_open(part: Part, angle_deg: float, z: float, r0: float, r1: float, h
     return _volume(part & probe) < 1e-6
 
 
+def _segment_windows_check(result: PlanterResult) -> Check:
+    """REQ-023: every declared leaf window is open (radial probe at its centre), the
+    tip + tilt overhang is within the limit (measured on the window faces)."""
+    d = result.dimensions
+    seg = result.segment.part
+    pos = segment_window_positions(d)
+    n_open = sum(1 for a, z in pos
+                 if _radial_open(seg, a, z, d.pole_inner_r_mm - 1, d.pole_r_mm + 1, 1.0))
+    # window side faces lie in the pole wall: steepest overhang among faces inside the window band
+    z_lo, z_hi = d.window_z_range_mm
+    z_lo, z_hi = z_lo - d.window_half_height_mm, z_hi + d.window_half_height_mm
+    worst = 0.0
+    for angle, face in overhang_faces(seg, 0.0):
+        c = face.center()
+        if z_lo <= c.Z <= z_hi and d.pole_inner_r_mm - 0.1 < math.hypot(c.X, c.Y) < d.pole_r_mm + 0.1:
+            worst = max(worst, angle)
+    expected = p.leaf_tip_overhang_deg(d.window_length_mm, d.window_width_mm, d.window_tilt_deg)
+    ok = (n_open == len(pos) == result.segment.features.window_count
+          and worst <= d.max_overhang_deg + 1e-6)
+    return _flag("segment_leaf_windows",
+                 "Okna-liście w segmencie: każde przelotowe (sonda w środku), najbardziej stromy nawis "
+                 "ścianek okien ≤ max_overhang_angle_deg (zmierzony na ściankach okien).", ok,
+                 {"open": f"{n_open}/{len(pos)}", "max_window_overhang_deg": round(worst, 2),
+                  "design_tip_plus_tilt_deg": round(expected, 2)},
+                 "leaf windows blocked or overhang too steep")
+
+
 def _stem_checks(result: PlanterResult, placed: dict[str, Part]) -> list[Check]:
     """REQ-021 / REQ-022: narrow stem in the soil, moss only above the soil surface."""
     d = result.dimensions
@@ -411,18 +443,19 @@ def _stem_checks(result: PlanterResult, placed: dict[str, Part]) -> list[Check]:
                      n_open == len(st.sieve_holes) == result.sieve.features.sieve_hole_count and over_bore > 0,
                      {"open": n_open, "declared": len(st.sieve_holes), "over_stem_bore": over_bore},
                      "sieve holes blocked"))
-    windows = stem_window_positions(d)
-    n_win = sum(1 for a, z in windows
-                if _radial_open(result.stem.part, a, z, st.inner_r_mm - 1, st.outer_r_mm + 1,
-                                st.window_size_mm / 4))
-    win_low = stem_z + min(z for _, z in windows) - st.window_size_mm / 2
-    ok = n_win == len(windows) == result.stem.features.window_count and win_low > c.socket_top_z_mm
-    out.append(_flag("stem_wick_windows_open",
-                     "Okna knota w dolnej części trzonu przelotowe i nad gniazdem (w ziemi): podłoże w "
-                     "trzonie łączy się z ziemią.", ok,
-                     {"open": f"{n_win}/{len(windows)}", "lowest_window_z_mm": round(win_low, 2),
-                      "socket_top_z_mm": round(c.socket_top_z_mm, 2)},
-                     "stem wick windows blocked or inside the socket"))
+    # REQ-024: the stem wall in the soil is solid — radial probes all round the narrow part
+    probes = [(a, stem_z + z) for a in range(0, 360, 15)
+              for z in (st.narrow_end_z_mm + 2, (st.narrow_end_z_mm + st.widen_start_z_mm) / 2,
+                        st.widen_start_z_mm - 2)]
+    hits = sum(1 for a, z in probes
+               if not _radial_open(stem, a, z, st.inner_r_mm - 0.5, st.outer_r_mm + 0.5, 1.0))
+    ok = hits == len(probes) and result.stem.features.window_count == 0
+    out.append(_flag("stem_solid_wall",
+                     "Trzon w ziemi bez otworów: radialne sondy co 15° na trzech wysokościach zwężenia "
+                     "trafiają w ściankę; zadeklarowane okna = 0.", ok,
+                     {"probes_hitting_wall": f"{hits}/{len(probes)}",
+                      "declared_windows": result.stem.features.window_count},
+                     "the stem wall has openings"))
     return out
 
 
@@ -437,6 +470,7 @@ def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat li
               p.tolerance("pole_outer_diameter")),
         _near("segment_length", "Wysokość segmentu (obrys Z, z przewężeniem).",
               p.value("segment_length"), seg_bb.size.Z, p.tolerance("segment_length")),
+        _segment_windows_check(result),
         _near("cover_outline_diameter",
               "Obrys osłonki twist (X/Y) = cover_top_diameter + 2 × twist_rib_height.",
               p.value("cover_top_diameter") + 2 * p.value("twist_rib_height"),

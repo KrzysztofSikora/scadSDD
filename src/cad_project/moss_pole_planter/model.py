@@ -20,6 +20,7 @@ from build123d import (
     Box,
     Cylinder,
     Edge,
+    Face,
     Part,
     Plane,
     Polygon,
@@ -149,23 +150,32 @@ def _tube(d: Dimensions, length: float) -> tuple[Part, float]:
     return body, origin
 
 
-def _rhombus_cutter(s: float, r_out: float, depth: float) -> Part:
-    rhombus = Polygon((0, -s / 2), (s / 2, 0), (0, s / 2), (-s / 2, 0), align=None)
-    return as_part(extrude(Plane.YZ.offset(r_out - depth + 1.0) * rhombus, amount=depth,
-                           dir=(1, 0, 0)))
+def _leaf_cutter(d: Dimensions) -> Part:
+    """Radial prism of the leaf outline (REQ-023). On Plane.YZ the local x is the
+    world Y = the tangential direction seen from outside the pole."""
+    n = p.LEAF_SIDE_POINTS
+    pts = [Vector(u, v, 0) for u, v in p.leaf_outline(d.window_length_mm, d.window_width_mm,
+                                                       d.window_tilt_deg, n)]
+    # smooth outline (few faces => fast booleans): spline sides meeting at the tip, arc base
+    right, left, base = pts[: n + 1], pts[n: 2 * n + 1], pts[2 * n:] + [pts[0]]
+    wire = Wire([Edge.make_spline(list[VectorLike](right)), Edge.make_spline(list[VectorLike](left)),
+                 Edge.make_three_point_arc(base[0], base[len(base) // 2], base[-1])])
+    depth = d.wall_mm + 4.0
+    face = Plane.YZ.offset(d.pole_r_mm - depth + 1.0) * Face(wire)
+    return as_part(extrude(face, amount=depth, dir=(1, 0, 0)))
+
+
+def segment_window_positions(d: Dimensions) -> list[tuple[float, float]]:
+    """(angle°, segment-local z) of every leaf window centre, rows staggered by half a pitch."""
+    z0, _ = d.window_z_range_mm
+    return [(360.0 * (k + (0.5 if row % 2 else 0.0)) / d.windows_per_row,
+             z0 + row * d.window_row_pitch_mm)
+            for row in range(d.window_rows) for k in range(d.windows_per_row)]
 
 
 def _window_cutters(d: Dimensions) -> list[Part]:
-    proto = _rhombus_cutter(d.window_size_mm, d.pole_r_mm, d.wall_mm + 4.0)
-    z0, _ = d.window_z_range_mm
-    out = []
-    for row in range(d.window_rows):
-        z = z0 + row * d.window_row_pitch_mm
-        offset = 0.5 if row % 2 else 0.0
-        for k in range(d.windows_per_row):
-            ang = 360.0 * (k + offset) / d.windows_per_row
-            out.append(as_part(Pos(0, 0, z) * Rot(0, 0, ang) * proto))
-    return out
+    proto = _leaf_cutter(d)
+    return [as_part(Pos(0, 0, z) * Rot(0, 0, a) * proto) for a, z in segment_window_positions(d)]
 
 
 def build_segment(d: Dimensions) -> BuiltPart:
@@ -195,27 +205,18 @@ def _stem_inner_profile(d: Dimensions) -> list[tuple[float, float]]:
             (rf, st.seat_top_z_mm), (rf, L - lead), (rf + lead, L), (rf + lead, L + 1), (0, L + 1)]
 
 
-def stem_window_positions(d: Dimensions) -> list[tuple[float, float]]:
-    """(angle°, stem-local z) of every wick window centre."""
-    st = d.stem
-    return [((k + (0.5 if row % 2 else 0.0)) * 360.0 / st.windows_per_row, z)
-            for row, z in enumerate(st.window_z_mm) for k in range(st.windows_per_row)]
-
-
 def build_stem(d: Dimensions) -> BuiltPart:
-    """Underground stem (REQ-022): threaded into the insert socket, narrow in
-    the soil, widening to the pole under the soil surface, socket on top."""
+    """Underground stem (REQ-022, REQ-024): threaded into the insert socket, narrow
+    and solid-walled in the soil (no openings), widening to the pole under the
+    soil surface, socket on top."""
     t, st = d.thread, d.stem
     body = as_part(revolve_profile(stem_outer_profile(d)) - revolve_profile(_stem_inner_profile(d)))
     cutter, origin = female_cutter(t, st.thread_start_z_mm, t.female_length_mm)
     body = as_part(body - (cutter & (Pos(0, 0, st.thread_start_z_mm)
                                      * Cylinder(d.pole_r_mm + 1, st.length_mm, align=_BOTTOM))))
     body = safe_fuse([body, male_thread(t)])
-    proto = _rhombus_cutter(st.window_size_mm, st.outer_r_mm, d.wall_mm + 4.0)
-    cutters = [as_part(Pos(0, 0, z) * Rot(0, 0, a) * proto) for a, z in stem_window_positions(d)]
-    body = as_part(body.cut(*cutters))
     check_single_valid_solid(body, "stem")
-    return BuiltPart(body, PartFeatures("stem", True, True, origin, window_count=len(cutters)))
+    return BuiltPart(body, PartFeatures("stem", True, True, origin, window_count=0))
 
 
 def build_sieve(d: Dimensions) -> BuiltPart:

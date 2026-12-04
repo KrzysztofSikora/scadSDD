@@ -240,3 +240,50 @@ kołnierzem wkładu, Ø32 trzonu, 2 × 4 okna knota, sitko 2 mm z otworami
 Ø3 co 5 mm (dobrane pod długie włókna sphagnum — drobny/cięty mech może
 przechodzić). Zalecenie z researchu (nie geometria): części w ziemi i w
 stałej wilgoci drukować z PETG.
+
+## 2026-12-04 — v4.0.0 — Okna segmentów w kształcie skręconych liści; trzon bez otworów, bez knota
+
+**Wymagania**: REQ-023, REQ-024 (`requirements.yaml`)
+
+**Problem**: (1) rombowe okna segmentów wyglądały zbyt technicznie —
+użytkownik chce „bardziej premium, finezyjny” kształt; (2) użytkownik chce
+trzon podziemny bez otworów.
+
+**Research**: modułowe tyczki na rynku i w repozytoriach druku używają
+wzorów liściowych (LEAF Moss Pole — „drukowalny bez podpór dzięki
+kształtowi liścia”, Venoe „Leafy”), plastra miodu (Mythos3Design,
+j_mak) i Voronoi (Verdex, der Factory, Colleen Jordan — ten ostatni wymaga
+podpór). Otwory w pionowej ściance FDM bez podpór: kształt łezki/rombu,
+górny czubek nie bardziej płaski niż 45°.
+
+**Rozważone opcje** (pytanie do użytkownika): A — liście skręcone
+(pochylone jak twist osłonki); B — wydłużony plaster miodu z ostrymi
+końcami; C — liście proste. **Wybór: A**. Trzon: „pełny, bez knota”
+(zalecane) albo pełny trzon + kieszenie knotowe w lejku. **Wybór: pełny,
+bez knota** — REQ-012 (knot) zastąpione REQ-024.
+
+**Decyzja**: okno = liść: podstawa półkole Ø7, boki b·cos(π·t/2) do
+ostrego czubka (półkąt 18,4°), długość 20, pochylenie 20° w kierunku
+skrętu twistu (czubek + pochylenie = 38,4° ≤ 45°); 7 okien w rzędzie co
+13 mm, rzędy przesunięte o pół podziałki — wartości dobrane skryptem tak,
+żeby najwęższy mostek do każdego sąsiada ≥ 2 × ścianka (4,4 mm). Kontur
+budowany z dwóch splajnów i łuku (gładki: ~290 ścian segmentu zamiast
+~7400 przy wielokącie — walidacja 77 s zamiast 14 min). Trzon bez okien;
+check `stem_wick_windows_open` zastąpiony `stem_solid_wall`,
+`wick_reaches_water` zastąpiony `pole_drains_to_cover`.
+
+**Zmienione parametry / konsekwencje**: `window_size` → `window_length`
+20, `window_width` 7, `window_tilt_deg` 20; `windows_per_row` 8 → 7;
+`window_row_pitch` 11 → 13; usunięte `stem_windows_per_row`,
+`stem_window_rows`. Zmierzone: 77 okien na segment (11 rzędów × 7, było
+13 × 8 = 104 romby), wszystkie przelotowe, nawis ścianek okien 38,3°,
+segment drukowalny bez podpór; trzon: 72/72 sondy w pełną ściankę.
+Ziemia 3,16 l, woda w osłonce 761 ml (bez zmian). Konsekwencja wyboru
+„bez knota”: osłonka nie nawadnia już ziemi od dołu — ziemię podlewa się
+z góry, woda zebrana w osłonce paruje (nawilża) i trzeba ją okresowo
+wylewać, jeśli się zbiera. Osłonka, wkład, sitko, zbiornik i pokrywka bez
+zmian.
+
+**Wartości do potwierdzenia przez użytkownika**: liść 20 × 7 mm,
+pochylenie 20°, 7 okien w rzędzie co 13 mm (dobrane pod wygląd i
+drukowalność).

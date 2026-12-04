@@ -73,11 +73,8 @@ requirements:
   - id: REQ-012
     text: "System osłonka–doniczka wzorowany na doniczce samonawadniającej v5.1.0 (wkład wiszący w osłonce, lejek, knot)."
     source: "użytkownik, 2026-12-04 („zainspiruj się systemem który jest w 5.1.0 … chodzi tylko o system oslonka-doniczka”)"
-    status: active
-    verified_by:
-      - "check:insert_seated_in_cover"
-      - "check:wick_reaches_water"
-      - "check:stem_wick_windows_open"
+    status: superseded
+    superseded_by: REQ-024
   - id: REQ-013
     text: "Bez rurki (z v5.1.0) — niepotrzebna w tym systemie."
     source: "użytkownik, 2026-12-04 („rurka przelewowa nie będzie potrzebna”)"
@@ -121,7 +118,7 @@ requirements:
     verified_by:
       - "check:cover_twist_ribs"
       - "check:insert_seated_in_cover"
-      - "test:tests/moss_pole_planter/test_model.py::test_only_cover_changed_since_v2"
+      - "test:tests/moss_pole_planter/test_model.py::test_untouched_parts_match_v2"
   - id: REQ-020
     text: "Twist: grzbiety 3 mm na zewnątrz, obrys osłonki Ø206 × 190 mm; wnętrze osłonki i wkład bez zmian."
     source: "użytkownik, 2026-12-04 (wybór „A: grzbiety 3 mm, Ø206”)"
@@ -146,3 +143,20 @@ requirements:
       - "check:stem_outer_diameter"
       - "check:stem_socket_thread_fits"
       - "check:soil_volume"
+      - "check:stem_solid_wall"
+  - id: REQ-023
+    text: "Okna w segmentach tyczki o bardziej premium, finezyjnym kształcie: liście skręcone (zaokrąglona podstawa, ostry czubek, pochylone w kierunku twistu osłonki), drukowalne bez podpór."
+    source: "użytkownik, 2026-12-04 („zmień te otwory w rurce aby miały bardziej premium kształt”; wybór „A: Liście skręcone”)"
+    status: active
+    verified_by:
+      - "check:segment_leaf_windows"
+      - "check:all_parts_printable_without_supports"
+  - id: REQ-024
+    text: "Trzon wkręcany we wkład bez otworów (pełny); bez knota: ziemia podlewana z góry, osłonka zbiera odpływ z tyczki i ziemi (wkład wiszący i lejek jak v5.1.0 bez zmian)."
+    source: "użytkownik, 2026-12-04 („w rurce która jest wkręcana w doniczkę ta zwężaną usuń otwory”; wybór „Pełny trzon, bez knota”)"
+    status: active
+    verified_by:
+      - "check:insert_seated_in_cover"
+      - "check:stem_solid_wall"
+      - "check:pole_drains_to_cover"
+      - "check:cover_holds_drainage"

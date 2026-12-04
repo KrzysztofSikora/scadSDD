@@ -7,7 +7,7 @@
 project:
   name: "Doniczka z tyczką mchową — system skręcany"
   model_id: "moss-pole-planter-001"
-  spec_version: "3.0.0"
+  spec_version: "4.0.0"
   units: "mm"
 
 parameters:
@@ -37,11 +37,15 @@ parameters:
      description: "Gwint wewnętrzny = zewnętrzny przesunięty promieniowo o luz."}
   - {id: thread_engagement, name: "Długość gwintu zewnętrznego", value: 15.0, unit: mm, tolerance: 0.1,
      description: "Długość przewężenia z gwintem zewnętrznym (3 zwoje)."}
-  - {id: window_size, name: "Okno (romb) — przekątna", value: 12.0, unit: mm, tolerance: 0.1,
-     description: "Romb o bokach 45°: szerokość = wysokość = przekątna."}
-  - {id: windows_per_row, name: "Okien w rzędzie", value: 8, unit: "-", tolerance: 0,
+  - {id: window_length, name: "Okno-liść — długość", value: 20.0, unit: mm, tolerance: 0.1,
+     description: "Okno w kształcie liścia (REQ-023): zaokrąglona podstawa (półkole Ø window_width) + ostry czubek do góry."}
+  - {id: window_width, name: "Okno-liść — szerokość", value: 7.0, unit: mm, tolerance: 0.1,
+     description: "Największa szerokość liścia."}
+  - {id: window_tilt_deg, name: "Okno-liść — pochylenie", value: 20.0, unit: deg, tolerance: 0.5,
+     description: "Pochylenie osi liścia od pionu, w kierunku skrętu twistu osłonki; czubek + pochylenie ≤ max_overhang_angle_deg."}
+  - {id: windows_per_row, name: "Okien w rzędzie", value: 7, unit: "-", tolerance: 0,
      description: "Liczba okien na obwodzie w jednym rzędzie; rzędy przesunięte o pół podziałki."}
-  - {id: window_row_pitch, name: "Podziałka rzędów okien", value: 11.0, unit: mm, tolerance: 0.1,
+  - {id: window_row_pitch, name: "Podziałka rzędów okien", value: 13.0, unit: mm, tolerance: 0.1,
      description: "Odległość pionowa między kolejnymi (przesuniętymi) rzędami."}
   - {id: window_margin, name: "Margines bez okien", value: 5.0, unit: mm, tolerance: 0.1,
      description: "Pas pełnej ścianki przy strefach gwintu."}
@@ -109,10 +113,6 @@ parameters:
      description: "Nominalna powierzchnia ziemi; tu zaczyna się mech (sitko) — poniżej tylko podłoże (REQ-021)."}
   - {id: stem_outer_diameter, name: "Średnica trzonu podziemnego", value: 32.0, unit: mm, tolerance: 0.2,
      description: "Zwężony odcinek tyczki w ziemi (REQ-022); rozszerza się 45° do pole_outer_diameter pod poziomem ziemi."}
-  - {id: stem_windows_per_row, name: "Okna knota w trzonie — w rzędzie", value: 4, unit: "-", tolerance: 0,
-     description: "Rombowe okna (window_size) w dolnej części trzonu: podłoże w trzonie łączy się z ziemią (knot jak v5.1.0)."}
-  - {id: stem_window_rows, name: "Okna knota w trzonie — rzędy", value: 2, unit: "-", tolerance: 0,
-     description: "Rzędy okien nad kołnierzem trzonu, przesunięte o pół podziałki (window_row_pitch)."}
   - {id: sieve_thickness, name: "Grubość sitka", value: 2.0, unit: mm, tolerance: 0.1,
      description: "Płaskie sitko wkładane w trzon (druk na płasko), oparte na stożku pod gwintem, dociskane segmentem."}
   - {id: sieve_hole_diameter, name: "Otwory sitka", value: 3.0, unit: mm, tolerance: 0.1,

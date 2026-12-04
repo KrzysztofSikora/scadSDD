@@ -7,6 +7,11 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`moss-pole-planter-001` v4.0.0 — okna-liście i pełny trzon**: okna
+  segmentów w kształcie skręconych liści (20 × 7 mm, pochylone 20° jak
+  twist osłonki, nawis 38°, bez podpór) zamiast rombów; trzon podziemny bez
+  otworów, bez knota (ziemia podlewana z góry, osłonka zbiera odpływ).
+  Kontur okien ze splajnów — walidacja 77 s.
 - **`moss-pole-planter-001` v3.0.0 — mech tylko nad ziemią**: nowy trzon
   podziemny (Ø60 → Ø32 w ziemi → Ø60, okna knota w dolnej części, gniazdo
   segmentu) i wkładane sitko na poziomie ziemi. Mech zaczyna się 140 mm nad

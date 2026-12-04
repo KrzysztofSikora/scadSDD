@@ -38,6 +38,10 @@
   podłożem, nie do wody (dno kolumny ma szczeliny 1,2 mm).
 * Części w ziemi i w stałej wilgoci (wkład, trzon, sitko, osłonka): PETG
   (PLA degraduje w stałej wilgoci — zalecenie z researchu, nie mierzone).
+* Od v4.0.0 trzon jest pełny i bez knota: ziemia nie jest nawadniana z
+  osłonki; osłonka zbiera odpływ i może wymagać okresowego opróżnienia.
+* Okna-liście: czubek + pochylenie = 38,4° od pionu (limit 45°); ostre
+  czubki drukują się najlepiej przy wysokości warstwy ≤ 0,2 mm.
 * Mech w tyczce zaleca się wymieniać co 12–18 miesięcy (rozkład sphagnum);
   sitko i trzon wyjmuje się po odkręceniu segmentu 1.
 

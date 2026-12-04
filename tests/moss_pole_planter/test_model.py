@@ -97,10 +97,10 @@ def _derive_with(**overrides: float):
     ({"windows_per_row": 16}, "Web between windows"),
     ({"reservoir_length": 40.0}, "Reservoir too short"),
     ({"stem_outer_diameter": 52.0}, "not narrower"),
-    ({"stem_window_rows": 12}, "Stem wick windows do not fit"),
-    ({"stem_windows_per_row": 8}, "Web between stem windows"),
+    ({"window_tilt_deg": 30.0}, "Leaf window overhang"),
+    ({"window_width": 12.0}, "Leaf window overhang"),
     ({"sieve_hole_pitch": 4.0}, "Sieve web"),
-    ({"soil_surface_below_rim": 150.0}, "Stem wick windows do not fit|too short"),
+    ({"soil_surface_below_rim": 150.0}, "too short"),
 ])
 def test_infeasible_specs_are_refused(overrides, fragment):
     with pytest.raises(SpecificationError, match=fragment):
@@ -136,11 +136,12 @@ _V2_REPORT = (Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.skipif(not _V2_REPORT.exists(), reason="release v2.0.0 archive not present")
-def test_only_cover_changed_since_v2(built):
-    """REQ-019: v2.1.0 changes only the cover — every other part matches release v2.0.0."""
+def test_untouched_parts_match_v2(built):
+    """REQ-019: the twist cover (v2.1.0) and later changes (v3: stem/sieve, v4: leaf windows in
+    the segment) leave the insert, reservoir and lid identical to release v2.0.0."""
     old = json.loads(_V2_REPORT.read_text(encoding="utf-8"))["parts"]
     now = print_oriented_parts(built)
-    for name in ("insert", "segment", "reservoir", "lid"):
+    for name in ("insert", "reservoir", "lid"):
         ref, m = old[name]["model"], measure(now[name])
         assert m.volume_mm3 == pytest.approx(ref["volume_mm3"], rel=1e-6), name
         assert m.surface_area_mm2 == pytest.approx(ref["surface_area_mm2"], rel=1e-6), name
@@ -153,11 +154,22 @@ def test_only_cover_changed_since_v2(built):
 
 
 def test_stem_and_sieve_declared(built):
-    """REQ-021 / REQ-022: declared wick windows and sieve holes match the geometry; the sieve
-    prints flat and is the only part between the stem bore and the moss."""
+    """REQ-021 / REQ-022 / REQ-024: the stem has no openings, declared sieve holes match the
+    geometry; the sieve prints flat."""
     st = built.dimensions.stem
-    assert built.stem.features.window_count == st.window_rows * st.windows_per_row
+    assert built.stem.features.window_count == 0
     assert built.sieve.features.sieve_hole_count == len(st.sieve_holes) > 0
     bb = built.sieve.part.bounding_box()
     assert pytest.approx(0.0, abs=1e-6) == bb.min.Z
     assert pytest.approx(st.sieve_thickness_mm, abs=1e-6) == bb.size.Z
+
+
+def test_leaf_window_outline_is_self_supporting():
+    """REQ-023: the leaf outline is closed, centred, and its tip + tilt stays within the limit;
+    a steeper tilt is refused (see test_infeasible_specs_are_refused)."""
+    L, W, tilt = p.value("window_length"), p.value("window_width"), p.value("window_tilt_deg")
+    pts = p.leaf_outline(L, W, tilt)
+    us, vs = [u for u, _ in pts], [v for _, v in pts]
+    assert max(us) + min(us) == pytest.approx(0.0, abs=1e-9)
+    assert max(vs) + min(vs) == pytest.approx(0.0, abs=1e-9)
+    assert p.leaf_tip_overhang_deg(L, W, tilt) <= p.value("max_overhang_angle_deg")
