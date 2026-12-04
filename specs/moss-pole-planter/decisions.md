@@ -48,3 +48,65 @@ płaska podstawka z żeberkami — bez kopiowania wyglądu produktu ze zrzutów.
   wspólne ściany dawały mikrościanki z nawisem 88° (`occt-pitfalls`).
 * Rendery przekroju tną płaszczyzną obróconą o 10° — szwy brył obrotowych
   leżą na XZ i cięcie dokładnie tam zawodzi w OCCT.
+
+## 2026-12-04 — v1.0.0 — Osłonka + wiszący wkład (system jak v5.1.0) zamiast doniczki z podstawką; lejek 15° z fałdami 45° pod spodem, kolumna-gniazdo tyczki do wody, bez rurki
+
+**Wymagania**: REQ-011, REQ-012, REQ-013, REQ-014, REQ-015 (`requirements.yaml`)
+
+**Problem**: użytkownik: „rozwiń i zaprojektuj doniczkę oraz osłonkę tak,
+żeby nie trzeba było podstawki, zainspiruj się systemem który jest w 5.1.0,
+rurka przelewowa nie będzie potrzebna, chodzi tylko o system
+osłonka–doniczka”. Doniczka v0.1.0 miała otwory w dnie i osobną podstawkę
+(REQ-008 → zastąpione przez REQ-011).
+
+**Rozważone opcje** (design-options, przekroje koncepcyjne z liczbami dla
+osłonki Ø200 × 190): A — lejek 15° gładki od ziemi, fałdy 45° od spodu,
+bez podpór (szkic: 2,51 l ziemi, 579 ml wody); B — lejek 15° gładki z obu
+stron jak v5.1.0, podpory pod lejkiem — łamie REQ-010 (2,51 l, 698 ml);
+C — lejek 45° gładki, bez podpór (2,21 l, 698 ml). **Wybór użytkownika:
+A.** Drugie pytanie: Ø200 × 190 (REQ-006) dotyczy **osłonki** (REQ-015).
+
+**Decyzja**:
+
+* Osłonka: stożek Ø170 → Ø200, wysokość 190, ścianka 2,5, pełne dno 3,
+  faza 45° gniazda przy krawędzi (interfejs jak v5.1.0).
+* Wkład: równoległy do osłonki z luzem 0,5 mm, ścianka 2, stożek 45° na
+  gnieździe, kołnierz 3 mm ponad krawędzią, wycięcia na palce.
+* Lejek: gładki stożek 15° od strony ziemi, 32 fałdy od spodu (płaskie
+  trójkąty 45° przez wierzchołek na osi; spadek dolin 9,77° liczony
+  bisekcją tak, by grzbiety były równoległe do stożka ziemi — odwrotnie
+  niż w v4, gdzie zadawano dolinę), 16 szczelin 2 × 15 mm w dolinach.
+* Kolumna = gniazdo tyczki: Ø62, dno 2 mm nad dnem osłonki, doliny 33 mm
+  wyżej (poziom wody 38 mm), dno kolumny 1,2 mm z 13 szczelinami 1,2 mm,
+  8 rombowych szczelin 2 × 6 w ściance, u góry gwint złącza (ten sam co
+  w segmentach). Dół segmentu stoi na wysokości 27,7 mm, czyli ~10 mm w
+  wodzie — mech w tyczce jest knotem. Woda z kroplującego zbiornika
+  spływa tyczką do osłonki.
+* Bez rurki (REQ-013): dolewanie do zbiornika na tyczce.
+
+Wyniki zmierzone na bryłach: ziemia **2,83 l** (do 10 mm pod krawędzią),
+woda w osłonce **760 ml** (do dolin), luz poniżej gniazda 0,498 mm, spadek
+lejka 15,0°, nawisy ≤ 45° na wszystkich częściach. (Szkic koncepcyjny
+liczył wodę do 33 mm i uproszczoną ściankę — stąd różnice względem
+579 ml / 2,51 l.)
+
+**Zmienione parametry / konsekwencje**: usunięte `pot_*`, `drain_hole_*`,
+`saucer_*`; `pot_top_diameter`/`pot_height`/`pot_bottom_diameter`/
+`pot_wall`/`pot_floor` → `cover_*` (te same wartości); dodane
+`fit_clearance`, `insert_wall`, `insert_rim_height`,
+`wick_column_floor_gap`, `wick_column_height`, `wick_bottom_*`,
+`wick_slot_*`, `funnel_soil_slope_deg`, `funnel_pleat_count`,
+`floor_slot_*`, `grip_notch_*`. `fit_clearance` zablokowany na skalę.
+Segmenty, zbiornik, pokrywka i gwint bez zmian. Kontrole
+`pot_drain_holes_open`, `saucer_catches_pot`, `pot_socket_thread_fits`
+zastąpione przez `cover_holds_drainage`, `insert_seated_in_cover`,
+`insert_socket_thread_fits`, `wick_reaches_water`, `funnel_soil_side_slope`,
+`soil_volume`.
+
+**Wartości do potwierdzenia przez użytkownika**: `fit_clearance` 0,5 mm,
+`insert_wall` 2 mm, `insert_rim_height` 3 mm (jak v5.1.0);
+`wick_column_floor_gap` 2 mm, `wick_column_height` 33 mm (poziom wody 38 mm,
+~760 ml); `wick_bottom_*` 1,2 / 1,2 / 4 mm, `wick_slot_*` 2 × 6 mm × 8 (jak
+v5.1.0); `funnel_pleat_count` 32; `floor_slot_*` 16 × 2 × 15 mm, odsunięcie
+3 mm; `grip_notch_*` 20 × 2 mm; `cover_bottom_diameter` 170, `cover_wall`
+2,5, `cover_floor` 3 (przejęte z doniczki v0.1.0).

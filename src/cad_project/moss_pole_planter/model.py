@@ -1,11 +1,12 @@
 """Build123d geometry for "Doniczka z tyczką mchową — system skręcany". Never exports or renders.
 
-Parts (each modelled with Z up; all but the lid already in print orientation):
-pot (with a threaded socket in the floor), saucer, pole segment (×N),
-reservoir (funnel floor with drip holes), lid (printed upside down).
-Every joint uses one thread: external on a spigot at the bottom of a part,
-internal (cut with the external profile offset by the clearance) at the top
-of the part below / in the pot socket — see specs/moss-pole-planter/spec.md.
+Parts (Z up): cover (closed floor, 45° seat) and insert hanging in it — both
+in assembly coordinates; pole segment (×N), reservoir (funnel floor with drip
+holes) in print orientation; lid (printed upside down). The insert's central
+column is the pole socket and reaches into the water in the cover. Every
+joint uses one thread: external on a spigot at the bottom of a part, internal
+(the external profile offset by the clearance) at the top of the part below /
+in the insert socket — see specs/moss-pole-planter/spec.md.
 """
 
 from __future__ import annotations
@@ -26,7 +27,13 @@ from build123d import (
     extrude,
 )
 
-from cad_project.geom_utils import as_part, check_single_valid_solid, revolve_profile, safe_fuse
+from cad_project.geom_utils import (
+    as_part,
+    check_single_valid_solid,
+    convex_hull_solid,
+    revolve_profile,
+    safe_fuse,
+)
 from cad_project.moss_pole_planter import parameters as p
 from cad_project.moss_pole_planter.parameters import Dimensions, ThreadDims
 
@@ -45,8 +52,12 @@ class PartFeatures:
     female_origin_z_mm: float | None   # local Z where the internal helix starts (angle 0)
     window_count: int = 0
     drip_hole_count: int = 0
-    drain_hole_count: int = 0
     vent_hole_count: int = 0
+    floor_slot_count: int = 0
+    wick_slot_count: int = 0
+    bottom_slot_count: int = 0
+    pleat_count: int = 0
+    fill_tube: bool = False
 
 
 @dataclass(frozen=True)
@@ -65,15 +76,15 @@ class Placement:
 @dataclass(frozen=True)
 class PlanterResult:
     dimensions: Dimensions
-    pot: BuiltPart
-    saucer: BuiltPart
+    cover: BuiltPart
+    insert: BuiltPart
     segment: BuiltPart
     reservoir: BuiltPart
     lid: BuiltPart
     placements: tuple[Placement, ...]   # assembly stack, bottom to top
 
     def assembled(self) -> list[tuple[str, Part]]:
-        parts = {"pot": self.pot, "saucer": self.saucer, "reservoir": self.reservoir,
+        parts = {"cover": self.cover, "insert": self.insert, "reservoir": self.reservoir,
                  "lid": self.lid}
         out = []
         for pl in self.placements:
@@ -204,58 +215,148 @@ def lid_print_oriented(lid: Part) -> Part:
     return as_part(Pos(0, 0, top) * Rot(180, 0, 0) * lid)
 
 
-def drain_positions(d: Dimensions) -> list[tuple[float, float]]:
-    """Centre hole (inside the socket) + ``drain_hole_count`` on the drain circle."""
-    n, r = d.drain_hole_count, d.drain_hole_r_mm
-    return [(0.0, 0.0)] + [(r * math.cos(2 * math.pi * (k + 0.5) / n),
-                            r * math.sin(2 * math.pi * (k + 0.5) / n)) for k in range(n)]
+# --- cover + hanging insert (assembly coordinates) ----------------------------
+
+def build_cover(d: Dimensions) -> BuiltPart:
+    """Outer cover: closed floor (holds the drainage, REQ-011), 45° seat at the rim."""
+    c = d.cover
+    Rb, Rt, H, fc = c.bottom_r_mm, c.top_r_mm, c.height_mm, c.floor_mm
+    # inner 45° seat line r = seat_r − (H − z) meets the inner wall at z_c
+    z_c = (c.bottom_r_mm - c.wall_mm - c.seat_r_mm + H) / (1 - c.lean)
+    body = revolve_profile([(0, 0), (Rb, 0), (Rt, H), (c.seat_r_mm, H),
+                            (c.cover_inner_r(z_c), z_c), (c.cover_inner_r(fc), fc), (0, fc)])
+    check_single_valid_solid(body, "cover")
+    return BuiltPart(body, PartFeatures("cover", False, False, None))
 
 
-def build_pot(d: Dimensions) -> BuiltPart:
-    t = d.thread
-    Rb, Rt, H, w, f = d.pot_bottom_r_mm, d.pot_top_r_mm, d.pot_height_mm, d.pot_wall_mm, d.pot_floor_mm
-    lean = (Rt - Rb) / H
-    shell = revolve_profile([(0, 0), (Rb, 0), (Rt, H), (Rt - w, H), (Rb - w + lean * f, f), (0, f)])
-    so, sh_h = d.socket_outer_r_mm, d.socket_height_mm
-    rf, lead = t.female_bore_r_mm, p.LEAD_IN_MM
-    top = f + sh_h
-    boss = revolve_profile([(rf, f - 0.5), (so, f - 0.5), (so, top), (rf + lead, top),
-                            (rf, top - lead)])
-    body = safe_fuse([shell, boss])
-    z_start = top - t.female_length_mm
-    cutter, origin = female_cutter(t, z_start, t.female_length_mm)
-    # the cutter's core must not cut the floor below the socket
-    body = as_part(body - (cutter & (Pos(0, 0, f) * Cylinder(so + 1, top, align=_BOTTOM))))
-    holes = [as_part(Pos(x, y, -1) * Cylinder(d.drain_hole_d_mm / 2, f + 2, align=_BOTTOM))
-             for x, y in drain_positions(d)]
-    body = as_part(body.cut(*holes))
-    check_single_valid_solid(body, "pot")
-    return BuiltPart(body, PartFeatures("pot", False, True, origin, drain_hole_count=len(holes)))
+def _below_pleated_surface(d: Dimensions) -> Part:
+    """Region below the pleated funnel underside (as planter v4): 2N planar
+    triangles through an apex on the axis — valleys at 2πj/N rising with the
+    valley slope, ridges half-way rising k·r higher; each sector is convex."""
+    c = d.cover
+    n, r_c = c.pleat_count, c.column_r_mm
+    s = math.tan(math.radians(c.valley_slope_deg))
+    z_apex = c.valley_z_mm - s * r_c
+    r_out = (c.seat_r_mm + 5.0) / math.cos(math.pi / n)
+    z_bot = c.column_bottom_z_mm - 5.0
+    sectors = []
+    for j in range(n):
+        pts = [(0.0, 0.0, z_apex), (0.0, 0.0, z_bot)]
+        for step in (0, 1, 2):
+            a = 2 * math.pi * j / n + step * math.pi / n
+            z_top = z_apex + (s + (c.pleat_k_per_mm if step == 1 else 0.0)) * r_out
+            x, y = r_out * math.cos(a), r_out * math.sin(a)
+            pts += [(x, y, z_top), (x, y, z_bot)]
+        sectors.append(convex_hull_solid(pts))
+    return safe_fuse(sectors)
 
 
-def build_saucer(d: Dimensions) -> BuiltPart:
-    Rs, hr, w = d.saucer_r_mm, d.saucer_rim_height_mm, d.saucer_wall_mm
-    body = revolve_profile([(0, 0), (Rs, 0), (Rs, hr), (Rs - w, hr), (Rs - w, w), (0, w)])
-    rib_len = d.pot_bottom_r_mm - 20.0
-    ribs = [as_part(Rot(0, 0, 360.0 * k / d.saucer_rib_count)
-                    * Pos(20.0 + rib_len / 2, 0, w - 0.1)
-                    * Box(rib_len, p.RIB_WIDTH_MM, d.saucer_rib_height_mm + 0.1,
-                          align=(Align.CENTER, Align.CENTER, Align.MIN)))
-            for k in range(d.saucer_rib_count)]
-    body = safe_fuse([body, *ribs])
-    check_single_valid_solid(body, "saucer")
-    return BuiltPart(body, PartFeatures("saucer", False, False, None))
+def below_soil_cone(d: Dimensions) -> Part:
+    """Region below the smooth soil-side funnel cone (REQ-014)."""
+    c = d.cover
+    m = math.tan(math.radians(c.soil_slope_deg))
+    r_c, z0 = c.column_r_mm, c.socket_top_z_mm
+    r_big, z_bot = c.seat_r_mm + 5.0, c.column_bottom_z_mm - 5.0
+    return revolve_profile([(0, z_bot), (r_big, z_bot), (r_big, z0 + m * (r_big - r_c)),
+                            (0, z0 - m * r_c)])
+
+
+def bottom_slot_offsets(d: Dimensions) -> list[float]:
+    """Y offsets of the parallel slots in the column bottom plate (inside the bore)."""
+    c = d.cover
+    limit = d.pole_inner_r_mm - 1.5 * c.bottom_slot_width_mm
+    n = int(limit // c.bottom_slot_pitch_mm)
+    return [k * c.bottom_slot_pitch_mm for k in range(-n, n + 1)]
+
+
+def floor_slot_angles(d: Dimensions) -> list[float]:
+    """Funnel slots: evenly spread over the valleys (deg)."""
+    c = d.cover
+    step = max(c.pleat_count // c.floor_slot_count, 1)
+    return [360.0 * j / c.pleat_count for j in range(0, c.pleat_count, step)][: c.floor_slot_count]
+
+
+def wick_slot_z(d: Dimensions) -> float:
+    c = d.cover
+    return c.column_bottom_z_mm + c.bottom_thickness_mm + 1.0 + c.wick_slot_height_mm / 2
+
+
+def build_insert(d: Dimensions) -> BuiltPart:
+    """Insert hanging on the cover seat: pleated funnel, central column = pole socket."""
+    c, t = d.cover, d.thread
+    H, rim = c.height_mm, c.rim_height_mm
+    r_c, z_cb, top = c.column_r_mm, c.column_bottom_z_mm, c.socket_top_z_mm
+    z_top = H + rim
+    envelope = revolve_profile([(0, z_cb), (c.insert_outer_r(z_cb), z_cb),
+                                (c.insert_outer_r(c.seat_start_z_mm), c.seat_start_z_mm),
+                                (c.seat_r_mm, H), (c.seat_r_mm, z_top), (0, z_top)])
+    shell = as_part(envelope - _below_pleated_surface(d))
+    sleeve = revolve_profile([(0, z_cb - 1), (c.insert_inner_r(z_cb - 1), z_cb - 1),
+                              (c.insert_inner_r(z_top + 1), z_top + 1), (0, z_top + 1)])
+    cavity = as_part(sleeve - below_soil_cone(d))
+    body = as_part(shell - cavity)
+    body = as_part(body - Pos(0, 0, top) * Cylinder(r_c, z_top, align=_BOTTOM))
+    body = safe_fuse([body, Pos(0, 0, z_cb) * Cylinder(r_c, top - z_cb, align=_BOTTOM)])
+    # column bore: slotted bottom plate, bore = pole inner radius, 45° ramp, thread zone
+    Ri, rf, lead = d.pole_inner_r_mm, t.female_bore_r_mm, p.LEAD_IN_MM
+    f0 = top - t.female_length_mm
+    z_plate = z_cb + c.bottom_thickness_mm
+    bore = revolve_profile([(0, z_plate), (Ri, z_plate), (Ri, f0 - (Ri - rf)), (rf, f0),
+                            (rf, top - lead), (rf + lead, top), (rf + lead, top + 1), (0, top + 1)])
+    body = as_part(body - bore)
+    cutter, origin = female_cutter(t, f0, t.female_length_mm)
+    body = as_part(body - (cutter & (Pos(0, 0, z_plate + 0.5) * Cylinder(r_c - 0.5, top, align=_BOTTOM))))
+    cutters: list[Part] = []
+    # parallel slots in the bottom plate (rests on the bed when printing)
+    disc = Pos(0, 0, z_cb - 1) * Cylinder(Ri, c.bottom_thickness_mm + 1.5, align=_BOTTOM)
+    for y in bottom_slot_offsets(d):
+        cutters.append(as_part(Pos(0, y, z_cb - 1) * Box(2 * r_c, c.bottom_slot_width_mm,
+                                                          c.bottom_thickness_mm + 1.5,
+                                                          align=_BOTTOM) & disc))
+    # rhombic slots in the column wall, in the water zone
+    hw, hh = c.wick_slot_width_mm / 2, c.wick_slot_height_mm / 2
+    rhombus = as_part(extrude(Plane.YZ * Polygon((0, -hh), (hw, 0), (0, hh), (-hw, 0), align=None),
+                              amount=r_c + 1, dir=(1, 0, 0)))
+    zs = wick_slot_z(d)
+    cutters += [as_part(Pos(0, 0, zs) * Rot(0, 0, (k + 0.5) * 360.0 / c.wick_slot_count) * rhombus)
+                for k in range(c.wick_slot_count)]
+    # vertical radial slots through the funnel along valleys (drain to the cover)
+    r1 = r_c + c.floor_slot_inner_offset_mm
+    L = c.floor_slot_length_mm
+    m = math.tan(math.radians(c.soil_slope_deg))
+    z0 = c.valley_z_mm - 5.0
+    prism = Pos(r1 + L / 2, 0, z0) * Box(L, c.floor_slot_width_mm,
+                                         top + m * (r1 + L - r_c) + 2 - z0, align=_BOTTOM)
+    cutters += [as_part(Rot(0, 0, a) * prism) for a in floor_slot_angles(d)]
+    # finger notches in the collar (arcs of horizontal radial cylinders: face up)
+    half_w, depth = c.grip_notch_width_mm / 2, c.grip_notch_depth_mm
+    notch_r = (half_w ** 2 + depth ** 2) / (2 * depth)
+    r_mid = (c.insert_inner_r(z_top) + c.seat_r_mm) / 2
+    notch = Pos(r_mid, 0, z_top - depth + notch_r) * (
+        Rot(0, 90, 0) * Cylinder(notch_r, c.seat_r_mm - c.insert_inner_r(z_top) + 4))
+    cutters += [as_part(Rot(0, 0, a) * notch) for a in (90.0, 270.0)]
+    body = as_part(body.cut(*cutters))
+    check_single_valid_solid(body, "insert")
+    return BuiltPart(body, PartFeatures(
+        "insert", False, True, origin, floor_slot_count=len(floor_slot_angles(d)),
+        wick_slot_count=c.wick_slot_count, bottom_slot_count=len(bottom_slot_offsets(d)),
+        pleat_count=c.pleat_count, fill_tube=False))
+
+
+def insert_print_oriented(insert: Part) -> Part:
+    """Insert standing on its column bottom plate."""
+    return as_part(Pos(0, 0, -insert.bounding_box().min.Z) * insert)
 
 
 # --- assembly ---------------------------------------------------------------
 
-def _stack(d: Dimensions, pot: BuiltPart, segment: BuiltPart, reservoir: BuiltPart) -> tuple[Placement, ...]:
+def _stack(d: Dimensions, insert: BuiltPart, segment: BuiltPart,
+           reservoir: BuiltPart) -> tuple[Placement, ...]:
     t = d.thread
     P = t.pitch_mm
-    pot_z = d.saucer_wall_mm + d.saucer_rib_height_mm
-    out = [Placement("saucer", 0.0, 0.0), Placement("pot", pot_z, 0.0)]
-    rim = pot_z + d.pot_floor_mm + d.socket_height_mm
-    below_origin = pot_z + (pot.features.female_origin_z_mm or 0.0)
+    out = [Placement("cover", 0.0, 0.0), Placement("insert", 0.0, 0.0)]
+    rim = d.cover.socket_top_z_mm
+    below_origin = insert.features.female_origin_z_mm or 0.0
     below_angle = 0.0
     names = [f"segment-{i + 1}" for i in range(d.segment_count)] + ["reservoir", "lid"]
     lengths = {"reservoir": d.reservoir_length_mm}
@@ -276,13 +377,14 @@ def _stack(d: Dimensions, pot: BuiltPart, segment: BuiltPart, reservoir: BuiltPa
 
 def build_model() -> PlanterResult:
     d = p.derive_dimensions()
-    pot = build_pot(d)
+    insert = build_insert(d)
     segment = build_segment(d)
     reservoir = build_reservoir(d)
     return PlanterResult(
-        dimensions=d, pot=pot, saucer=build_saucer(d), segment=segment, reservoir=reservoir,
-        lid=build_lid(d), placements=_stack(d, pot, segment, reservoir),
+        dimensions=d, cover=build_cover(d), insert=insert, segment=segment, reservoir=reservoir,
+        lid=build_lid(d), placements=_stack(d, insert, segment, reservoir),
     )
 
 
-__all__ = ["PlanterResult", "build_model", "drain_positions", "drip_positions", "lid_print_oriented"]
+__all__ = ["PlanterResult", "build_model", "drip_positions", "insert_print_oriented",
+           "lid_print_oriented"]

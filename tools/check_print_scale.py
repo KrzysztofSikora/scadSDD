@@ -47,7 +47,7 @@ SCALE_LOCKED: dict[str, dict[str, str]] = {
     "planter": {"fit_clearance": "clearance"},
     "pipe-cover": {"hex_clearance": "clearance", "snap_clearance": "clearance",
                    "hex_across_flats": "purchased"},
-    "moss-pole-planter": {"thread_clearance": "clearance"},
+    "moss-pole-planter": {"thread_clearance": "clearance", "fit_clearance": "clearance"},
 }
 
 #: Parameter ids that look like a fit and therefore must be declared.

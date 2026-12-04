@@ -38,23 +38,19 @@ requirements:
   - id: REQ-006
     text: "Doniczka Ø200 × 190 mm."
     source: "użytkownik, 2026-12-04 (wybór „Ø200 × 190 mm”)"
-    status: active
-    verified_by:
-      - "check:pot_top_diameter"
-      - "check:pot_height"
+    status: superseded
+    superseded_by: REQ-015
   - id: REQ-007
     text: "Tyczka wkręcana w gniazdo z gwintem w dnie doniczki."
     source: "użytkownik, 2026-12-04 (wybór „Gniazdo z gwintem w dnie”)"
     status: active
     verified_by:
-      - "check:pot_socket_thread_fits"
+      - "check:insert_socket_thread_fits"
   - id: REQ-008
     text: "Odpływ: otwory w dnie doniczki + osobna podstawka."
     source: "użytkownik, 2026-12-04 (wybór „Otwory + podstawka”)"
-    status: active
-    verified_by:
-      - "check:pot_drain_holes_open"
-      - "check:saucer_catches_pot"
+    status: superseded
+    superseded_by: REQ-011
   - id: REQ-009
     text: "Złącze segmentów: gwint wprost na segmencie (dół — gwint zewnętrzny na przewężeniu, góra — wewnętrzny); ten sam gwint w gnieździe doniczki, zbiorniku i pokrywce."
     source: "użytkownik, 2026-12-04 (design-options: wybór A)"
@@ -68,3 +64,37 @@ requirements:
     status: active
     verified_by:
       - "check:all_parts_printable_without_supports"
+  - id: REQ-011
+    text: "Doniczka i osłonka zaprojektowane tak, żeby nie trzeba było podstawki."
+    source: "użytkownik, 2026-12-04 („rozwiń i zaprojektuj doniczkę oraz osłonkę tak żeby nie trzeba było podstawki”)"
+    status: active
+    verified_by:
+      - "check:cover_holds_drainage"
+      - "test:tests/moss_pole_planter/test_model.py::test_system_has_all_parts"
+  - id: REQ-012
+    text: "System osłonka–doniczka wzorowany na doniczce samonawadniającej v5.1.0 (wkład wiszący w osłonce, lejek, knot)."
+    source: "użytkownik, 2026-12-04 („zainspiruj się systemem który jest w 5.1.0 … chodzi tylko o system oslonka-doniczka”)"
+    status: active
+    verified_by:
+      - "check:insert_seated_in_cover"
+      - "check:wick_reaches_water"
+  - id: REQ-013
+    text: "Bez rurki (z v5.1.0) — niepotrzebna w tym systemie."
+    source: "użytkownik, 2026-12-04 („rurka przelewowa nie będzie potrzebna”)"
+    status: active
+    verified_by:
+      - "test:tests/moss_pole_planter/test_model.py::test_no_fill_tube"
+  - id: REQ-014
+    text: "Dno wkładu: lejek 15° gładki od strony ziemi, fałdy 45° od spodu, bez podpór; gniazdo tyczki przechodzi w kolumnę do wody (mech w tyczce jako knot)."
+    source: "użytkownik, 2026-12-04 (design-options: wybór A „15° + fałdy pod”)"
+    status: active
+    verified_by:
+      - "check:funnel_soil_side_slope"
+      - "check:all_parts_printable_without_supports"
+  - id: REQ-015
+    text: "Wymiar Ø200 × 190 mm dotyczy osłonki (wkład wpasowany do środka)."
+    source: "użytkownik, 2026-12-04 (wybór „Osłonka” dla REQ-006)"
+    status: active
+    verified_by:
+      - "check:cover_top_diameter"
+      - "check:cover_height"

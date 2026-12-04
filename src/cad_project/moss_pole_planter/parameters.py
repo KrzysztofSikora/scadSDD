@@ -21,24 +21,26 @@ PARAMETERS_YAML_PATH = REPO_ROOT / "specs" / "moss-pole-planter" / "parameters.y
 SPEC_MD_PATH = REPO_ROOT / "specs" / "moss-pole-planter" / "spec.md"
 
 _REQUIRED_PARAMETER_IDS: set[str] = {
-    "pole_outer_diameter", "segment_length", "pot_top_diameter", "pot_height", "max_part_size",
+    "pole_outer_diameter", "segment_length", "cover_top_diameter", "cover_height", "max_part_size",
     "pole_wall", "thread_pitch", "thread_depth", "thread_flank_angle_deg", "thread_apex_width",
     "thread_clearance", "thread_engagement", "window_size", "windows_per_row", "window_row_pitch",
     "window_margin", "reservoir_length", "drip_hole_diameter", "drip_hole_count",
-    "vent_hole_diameter", "lid_thickness", "pot_bottom_diameter", "pot_wall", "pot_floor",
-    "drain_hole_diameter", "drain_hole_count", "drain_hole_radius", "socket_wall",
-    "saucer_outer_diameter", "saucer_rim_height", "saucer_wall", "saucer_rib_height",
-    "saucer_rib_count", "segment_count", "max_overhang_angle_deg",
+    "vent_hole_diameter", "lid_thickness", "cover_bottom_diameter", "cover_wall", "cover_floor",
+    "fit_clearance", "insert_wall", "insert_rim_height", "socket_wall", "wick_column_floor_gap",
+    "wick_column_height", "wick_bottom_thickness", "wick_bottom_slot_width",
+    "wick_bottom_slot_pitch", "wick_slot_width", "wick_slot_height", "wick_slot_count",
+    "funnel_soil_slope_deg", "funnel_pleat_count", "floor_slot_count", "floor_slot_width",
+    "floor_slot_length", "floor_slot_inner_offset", "grip_notch_width", "grip_notch_depth",
+    "segment_count", "max_overhang_angle_deg",
 }
 
 #: Geometric conventions of the joint (not engineering values): 45° shoulders
 #: between the spigot and the tube, 1 mm lead-in, 1 mm axial slack below the
-#: spigot, drip holes on r = 5 mm, rib width 3 mm.
+#: spigot, drip holes on r = 5 mm.
 SHOULDER_DEG = 45.0
 LEAD_IN_MM = 1.0
 AXIAL_SLACK_MM = 1.0
 DRIP_RING_RADIUS_MM = 5.0
-RIB_WIDTH_MM = 3.0
 
 
 def load_parameters_yaml(path: Path = PARAMETERS_YAML_PATH) -> dict[str, Any]:
@@ -90,6 +92,54 @@ class ThreadDims:
 
 
 @dataclass(frozen=True)
+class CoverInsertDims:
+    """Cover + hanging insert (assembly coordinates, Z = 0 under the cover)."""
+    top_r_mm: float              # cover outside at the rim
+    bottom_r_mm: float           # cover outside at the bed
+    height_mm: float             # cover height (seat at the top)
+    wall_mm: float
+    floor_mm: float
+    clearance_mm: float
+    insert_wall_mm: float
+    rim_height_mm: float
+    seat_r_mm: float             # where the 45° seat meets the rim (= insert collar radius)
+    seat_start_z_mm: float       # insert outer wall turns into the 45° seat cone
+    column_r_mm: float           # wick column = pole socket, outer radius
+    column_bottom_z_mm: float
+    valley_z_mm: float           # pleat valleys at the column = nominal water level
+    socket_top_z_mm: float       # = soil-side funnel surface at the column
+    soil_slope_deg: float
+    valley_slope_deg: float
+    pleat_count: int
+    pleat_k_per_mm: float        # ridge rise above the valley per mm of radius
+    bottom_thickness_mm: float
+    bottom_slot_width_mm: float
+    bottom_slot_pitch_mm: float
+    wick_slot_width_mm: float
+    wick_slot_height_mm: float
+    wick_slot_count: int
+    floor_slot_count: int
+    floor_slot_width_mm: float
+    floor_slot_length_mm: float
+    floor_slot_inner_offset_mm: float
+    grip_notch_width_mm: float
+    grip_notch_depth_mm: float
+
+    @property
+    def lean(self) -> float:
+        return (self.top_r_mm - self.bottom_r_mm) / self.height_mm
+
+    def cover_inner_r(self, z: float) -> float:
+        return self.bottom_r_mm - self.wall_mm + self.lean * z
+
+    def insert_outer_r(self, z: float) -> float:
+        return self.cover_inner_r(z) - self.clearance_mm
+
+    def insert_inner_r(self, z: float) -> float:
+        return self.insert_outer_r(z) - self.insert_wall_mm
+
+
+@dataclass(frozen=True)
 class Dimensions:
     pole_r_mm: float
     pole_inner_r_mm: float
@@ -109,21 +159,7 @@ class Dimensions:
     vent_hole_d_mm: float
     lid_thickness_mm: float
     funnel_apex_z_mm: float                  # reservoir-local, lower surface of the funnel apex
-    pot_top_r_mm: float
-    pot_bottom_r_mm: float
-    pot_height_mm: float
-    pot_wall_mm: float
-    pot_floor_mm: float
-    drain_hole_d_mm: float
-    drain_hole_count: int
-    drain_hole_r_mm: float
-    socket_outer_r_mm: float
-    socket_height_mm: float                  # above the pot floor
-    saucer_r_mm: float
-    saucer_rim_height_mm: float
-    saucer_wall_mm: float
-    saucer_rib_height_mm: float
-    saucer_rib_count: int
+    cover: CoverInsertDims
     segment_count: int
     max_part_size_mm: float
     max_overhang_deg: float
@@ -158,6 +194,92 @@ def _thread() -> ThreadDims:
                       E, female_len, insertion)
 
 
+def _facet_angle_deg(n: int, valley_slope: float, k: float) -> float:
+    """Inclination from horizontal of one planar pleat facet (triangle through
+    the apex on the axis: valley ray at angle 0, ridge ray at π/n rising k·r
+    more) — independent of the radius (as planter v4)."""
+    phi = math.pi / n
+    vx, vy, vz = 1.0, 0.0, valley_slope
+    rx, ry, rz = math.cos(phi), math.sin(phi), valley_slope + k
+    nx, ny, nz = vy * rz - vz * ry, vz * rx - vx * rz, vx * ry - vy * rx
+    return math.degrees(math.acos(abs(nz) / math.sqrt(nx * nx + ny * ny + nz * nz)))
+
+
+def pleat_valley_slope(n: int, ridge_slope_deg: float, facet_deg: float) -> float:
+    """Valley slope (tan) such that facets between the valleys and ridges rising
+    at ``ridge_slope_deg`` are inclined exactly ``facet_deg`` — bisection."""
+    ridge = math.tan(math.radians(ridge_slope_deg))
+    if _facet_angle_deg(n, ridge, 0.0) >= facet_deg:
+        return ridge
+    lo, hi = -1.0, ridge  # lower valleys = steeper facets
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        if _facet_angle_deg(n, mid, ridge - mid) < facet_deg:
+            hi = mid
+        else:
+            lo = mid
+    return lo
+
+
+def _cover_insert(t: ThreadDims) -> CoverInsertDims:
+    top_r, bot_r = value("cover_top_diameter") / 2, value("cover_bottom_diameter") / 2
+    H, wc, fc = value("cover_height"), value("cover_wall"), value("cover_floor")
+    clr, wi, rim = value("fit_clearance"), value("insert_wall"), value("insert_rim_height")
+    max_ovh = value("max_overhang_angle_deg")
+    if bot_r > top_r:
+        raise SpecificationError("cover_bottom_diameter > cover_top_diameter: walls would overhang.")
+    lean = (top_r - bot_r) / H
+    if math.degrees(math.atan(lean)) > max_ovh:
+        raise SpecificationError("Cover wall leans more than the allowed overhang.")
+    seat_r = top_r - wc + wc / 2
+    seat_start = H - (wc / 2 + clr) / (1 - lean)
+    col_r = t.female_root_r_mm + value("socket_wall")
+    z_cb = fc + value("wick_column_floor_gap")
+    valley_z = z_cb + value("wick_column_height")
+    soil_deg = value("funnel_soil_slope_deg")
+    n = int(value("funnel_pleat_count"))
+    if not 0 < soil_deg < max_ovh:
+        raise SpecificationError(f"funnel_soil_slope_deg {soil_deg} must be in (0, {max_ovh}).")
+    valley = pleat_valley_slope(n, soil_deg, 90 - max_ovh)
+    if valley <= 0:
+        raise SpecificationError(
+            f"{n} pleats cannot give {90 - max_ovh}° facets under a {soil_deg}° funnel: "
+            "the valleys would not fall towards the column (more pleats needed)."
+        )
+    k = math.tan(math.radians(soil_deg)) - valley
+    # soil-side cone parallel to the ridges, normal thickness insert_wall above them
+    socket_top = valley_z + k * col_r + wi / math.cos(math.radians(soil_deg))
+    thread_bottom = socket_top - t.female_length_mm - (t.female_root_r_mm - t.female_bore_r_mm)
+    slot_top = z_cb + value("wick_bottom_thickness") + 1.0 + value("wick_slot_height")
+    if slot_top > min(thread_bottom, valley_z) - 1.0:
+        raise SpecificationError("Wick slots do not fit below the socket thread / water level.")
+    r_ii_low = bot_r - wc + lean * valley_z - clr - wi
+    if col_r + value("floor_slot_inner_offset") + value("floor_slot_length") > r_ii_low - wi:
+        raise SpecificationError("Funnel slots reach the insert wall.")
+    if value("grip_notch_depth") >= rim:
+        raise SpecificationError("grip_notch_depth must be < insert_rim_height.")
+    funnel_top_at_wall = socket_top + math.tan(math.radians(soil_deg)) * (r_ii_low - col_r)
+    if seat_start < funnel_top_at_wall + 40.0:
+        raise SpecificationError("Cover too low: less than 40 mm of soil above the funnel at the wall.")
+    return CoverInsertDims(
+        top_r_mm=top_r, bottom_r_mm=bot_r, height_mm=H, wall_mm=wc, floor_mm=fc,
+        clearance_mm=clr, insert_wall_mm=wi, rim_height_mm=rim, seat_r_mm=seat_r,
+        seat_start_z_mm=seat_start, column_r_mm=col_r, column_bottom_z_mm=z_cb,
+        valley_z_mm=valley_z, socket_top_z_mm=socket_top, soil_slope_deg=soil_deg,
+        valley_slope_deg=math.degrees(math.atan(valley)), pleat_count=n, pleat_k_per_mm=k,
+        bottom_thickness_mm=value("wick_bottom_thickness"),
+        bottom_slot_width_mm=value("wick_bottom_slot_width"),
+        bottom_slot_pitch_mm=value("wick_bottom_slot_pitch"),
+        wick_slot_width_mm=value("wick_slot_width"), wick_slot_height_mm=value("wick_slot_height"),
+        wick_slot_count=int(value("wick_slot_count")),
+        floor_slot_count=int(value("floor_slot_count")),
+        floor_slot_width_mm=value("floor_slot_width"),
+        floor_slot_length_mm=value("floor_slot_length"),
+        floor_slot_inner_offset_mm=value("floor_slot_inner_offset"),
+        grip_notch_width_mm=value("grip_notch_width"), grip_notch_depth_mm=value("grip_notch_depth"),
+    )
+
+
 def derive_dimensions() -> Dimensions:
     t = _thread()
     R = value("pole_outer_diameter") / 2
@@ -190,26 +312,14 @@ def derive_dimensions() -> Dimensions:
     funnel_top = funnel_apex + w * math.sqrt(2) + Ri
     if funnel_top + 20 > res_L - t.female_length_mm:
         raise SpecificationError("Reservoir too short for the funnel floor and the lid thread.")
-    pot_top_r, pot_bot_r = value("pot_top_diameter") / 2, value("pot_bottom_diameter") / 2
-    H = value("pot_height")
-    if pot_bot_r > pot_top_r:
-        raise SpecificationError("pot_bottom_diameter > pot_top_diameter: walls would overhang.")
-    if math.degrees(math.atan2(pot_top_r - pot_bot_r, H)) > value("max_overhang_angle_deg"):
-        raise SpecificationError("Pot wall leans more than the allowed overhang.")
-    socket_outer = t.female_root_r_mm + value("socket_wall")
-    dh_r, dh_d = value("drain_hole_radius"), value("drain_hole_diameter")
-    if dh_r - dh_d / 2 < socket_outer + 2:
-        raise SpecificationError("Drain holes overlap the pole socket.")
-    if dh_r + dh_d / 2 > pot_bot_r - value("pot_wall") - 2:
-        raise SpecificationError("Drain holes reach the pot wall.")
-    saucer_r = value("saucer_outer_diameter") / 2
-    if saucer_r - value("saucer_wall") < pot_bot_r + 2:
-        raise SpecificationError("Saucer is not wider than the pot bottom.")
+    cover = _cover_insert(t)
     size = value("max_part_size")
-    for name, dim in (("pot", max(2 * pot_top_r, H)), ("saucer", 2 * saucer_r),
+    insert_h = cover.height_mm + cover.rim_height_mm - cover.column_bottom_z_mm
+    for name, dim in (("cover", max(2 * cover.top_r_mm, cover.height_mm)),
+                      ("insert", max(2 * cover.seat_r_mm, insert_h)),
                       ("segment", L), ("reservoir", res_L)):
         if dim > size:
-            raise SpecificationError(f"{name} ({dim} mm) exceeds max_part_size {size} mm.")
+            raise SpecificationError(f"{name} ({dim:.1f} mm) exceeds max_part_size {size} mm.")
     return Dimensions(
         pole_r_mm=R, pole_inner_r_mm=Ri, wall_mm=w, spigot_bore_r_mm=bore, shoulder_mm=shoulder,
         segment_length_mm=L, reservoir_length_mm=res_L, thread=t,
@@ -218,13 +328,7 @@ def derive_dimensions() -> Dimensions:
         drip_hole_d_mm=value("drip_hole_diameter"), drip_hole_count=int(value("drip_hole_count")),
         vent_hole_d_mm=value("vent_hole_diameter"), lid_thickness_mm=value("lid_thickness"),
         funnel_apex_z_mm=funnel_apex,
-        pot_top_r_mm=pot_top_r, pot_bottom_r_mm=pot_bot_r, pot_height_mm=H,
-        pot_wall_mm=value("pot_wall"), pot_floor_mm=value("pot_floor"),
-        drain_hole_d_mm=dh_d, drain_hole_count=int(value("drain_hole_count")), drain_hole_r_mm=dh_r,
-        socket_outer_r_mm=socket_outer, socket_height_mm=t.female_length_mm + LEAD_IN_MM,
-        saucer_r_mm=saucer_r, saucer_rim_height_mm=value("saucer_rim_height"),
-        saucer_wall_mm=value("saucer_wall"), saucer_rib_height_mm=value("saucer_rib_height"),
-        saucer_rib_count=int(value("saucer_rib_count")), segment_count=int(value("segment_count")),
+        cover=cover, segment_count=int(value("segment_count")),
         max_part_size_mm=size, max_overhang_deg=value("max_overhang_angle_deg"),
     )
 

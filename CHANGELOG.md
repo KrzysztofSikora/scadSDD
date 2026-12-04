@@ -7,6 +7,12 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`moss-pole-planter-001` v1.0.0 — osłonka + wiszący wkład zamiast
+  doniczki z podstawką** (system jak doniczka v5.1.0): osłonka Ø200 × 190 z
+  pełnym dnem, wkład na gnieździe 45° z lejkiem 15° (gładki od ziemi, 32
+  fałdy 45° od spodu, bez podpór) i kolumną-gniazdem tyczki sięgającą wody
+  (mech w tyczce jako knot), bez rurki. Ziemia 2,83 l, woda w osłonce
+  760 ml (zmierzone). Segmenty, zbiornik i pokrywka bez zmian.
 - **Nowy model `moss-pole-planter-001` — doniczka z tyczką mchową, system
   skręcany v0.1.0**: doniczka Ø200 × 190 z gniazdem gwintowanym w dnie,
   podstawka, segmenty Ø60 × 200 (ażur rombowy), zbiornik z lejkowym dnem i

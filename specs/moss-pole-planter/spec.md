@@ -8,30 +8,39 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Doniczka z tyczką mchową — system skręcany |
 | Identyfikator modelu  | `moss-pole-planter-001` |
-| Wersja specyfikacji   | `0.1.0`                           |
+| Wersja specyfikacji   | `1.0.0`                           |
 | Jednostki             | milimetry (mm)                    |
+
+**v1.0.0** (polecenie użytkownika): doniczka = **osłonka + wiszący wkład**
+(system jak doniczka samonawadniająca v5.1.0) zamiast doniczki z
+podstawką; dno wkładu = lejek 15° gładki od strony ziemi z fałdami 45° od
+spodu (bez podpór); gniazdo tyczki przechodzi w kolumnę sięgającą wody w
+osłonce; bez rurki. Patrz `decisions.md` („v1.0.0”), REQ-011 – REQ-015.
 
 ## Opis funkcjonalny
 
 Doniczka z modułową, skręcaną tyczką mchową i zbiornikiem wody na szczycie
 (REQ-001, REQ-002). Zasada działania jak w znanych tyczkach modułowych,
-wygląd własny: ażurowe segmenty z rombowymi oknami, stożkowa doniczka,
-płaska podstawka z żeberkami.
+wygląd własny: ażurowe segmenty z rombowymi oknami, stożkowa osłonka z
+wiszącym wkładem (bez podstawki — REQ-011).
 
 Części (każda ≤ `max_part_size` = 220 mm, zapas względem P1S — REQ-004):
 
 | Część | Sztuk | Orientacja druku |
 |---|---|---|
-| Doniczka z gniazdem gwintowanym w dnie (REQ-006, REQ-007, REQ-008) | 1 | dnem na stole |
-| Podstawka z żeberkami (REQ-008) | 1 | dnem na stole |
+| Osłonka Ø200 × 190, pełne dno (REQ-011, REQ-015) | 1 | dnem na stole |
+| Wkład wiszący w osłonce: lejek z fałdami, kolumna-gniazdo tyczki z gwintem (REQ-007, REQ-012 – REQ-014) | 1 | pionowo, na dnie kolumny |
 | Segment tyczki Ø60 × 200 (REQ-003) | `segment_count` (dowolnie więcej) | pionowo, przewężeniem w dół |
 | Zbiornik z lejkowym dnem i otworkami kroplującymi (REQ-005) | 1 | pionowo, przewężeniem w dół |
 | Pokrywka z otworem napowietrzającym | 1 | do góry nogami (dysk na stole) |
 
 Woda wlana do zbiornika kapie przez otworki w lejkowym dnie do wnętrza
 tyczki wypełnionej mchem (REQ-005); pokrywka ma otwór napowietrzający, żeby
-podciśnienie nie zatrzymało kapania. Nadmiar wody z doniczki wypływa
-otworami w dnie do podstawki (REQ-008).
+podciśnienie nie zatrzymało kapania. Woda spływa wnętrzem tyczki przez
+kolumnę-gniazdo wkładu do osłonki; nadmiar z ziemi spływa szczelinami
+lejka. Osłonka ma pełne dno i trzyma wodę, a mech w dole tyczki oraz
+ziemia przy szczelinach podciągają ją z powrotem (REQ-011, REQ-012). Nie ma
+rurki do dolewania (REQ-013) — dolewa się do zbiornika na szczycie tyczki.
 
 ## Parametry
 
@@ -41,7 +50,7 @@ Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py moss-p
 project:
   name: "Doniczka z tyczką mchową — system skręcany"
   model_id: "moss-pole-planter-001"
-  spec_version: "0.1.0"
+  spec_version: "1.0.0"
   units: "mm"
 
 parameters:
@@ -50,10 +59,10 @@ parameters:
      description: "Średnica zewnętrzna segmentów i zbiornika (REQ-003)."}
   - {id: segment_length, name: "Długość segmentu", value: 200.0, unit: mm, tolerance: 0.2,
      description: "Wysokość wydruku jednego segmentu, z przewężeniem gwintowanym (REQ-003)."}
-  - {id: pot_top_diameter, name: "Średnica doniczki (góra)", value: 200.0, unit: mm, tolerance: 0.3,
-     description: "Średnica zewnętrzna doniczki przy krawędzi (REQ-006)."}
-  - {id: pot_height, name: "Wysokość doniczki", value: 190.0, unit: mm, tolerance: 0.2,
-     description: "Wysokość doniczki (REQ-006)."}
+  - {id: cover_top_diameter, name: "Średnica osłonki (góra)", value: 200.0, unit: mm, tolerance: 0.3,
+     description: "Średnica zewnętrzna osłonki przy krawędzi (REQ-015)."}
+  - {id: cover_height, name: "Wysokość osłonki", value: 190.0, unit: mm, tolerance: 0.2,
+     description: "Wysokość osłonki; kołnierz wkładu wystaje ponad nią o insert_rim_height (REQ-015)."}
   - {id: max_part_size, name: "Maks. wymiar części", value: 220.0, unit: mm, tolerance: 0.0,
      description: "Każda część mieści się w 220 × 220 × 220 mm — zapas względem P1S 256 mm (REQ-004)."}
   # --- proposals (decisions.md, do potwierdzenia) ----------------------------
@@ -89,30 +98,52 @@ parameters:
      description: "Wpuszcza powietrze, żeby woda mogła kapać."}
   - {id: lid_thickness, name: "Grubość pokrywki", value: 3.0, unit: mm, tolerance: 0.1,
      description: "Płaski dysk pokrywki (drukowany na stole)."}
-  - {id: pot_bottom_diameter, name: "Średnica doniczki (dół)", value: 170.0, unit: mm, tolerance: 0.3,
-     description: "Doniczka lekko stożkowa."}
-  - {id: pot_wall, name: "Ścianka doniczki", value: 2.5, unit: mm, tolerance: 0.1,
-     description: "Grubość ścianki doniczki."}
-  - {id: pot_floor, name: "Dno doniczki", value: 3.0, unit: mm, tolerance: 0.1,
-     description: "Grubość dna doniczki."}
-  - {id: drain_hole_diameter, name: "Średnica otworów odpływowych", value: 8.0, unit: mm, tolerance: 0.1,
-     description: "Otwory w dnie doniczki (+ jeden w osi gniazda)."}
-  - {id: drain_hole_count, name: "Liczba otworów odpływowych", value: 8, unit: "-", tolerance: 0,
-     description: "Na okręgu drain_hole_radius."}
-  - {id: drain_hole_radius, name: "Promień okręgu otworów odpływowych", value: 60.0, unit: mm, tolerance: 0.1,
-     description: "Położenie otworów odpływowych."}
+  - {id: cover_bottom_diameter, name: "Średnica osłonki (dół)", value: 170.0, unit: mm, tolerance: 0.3,
+     description: "Osłonka lekko stożkowa."}
+  - {id: cover_wall, name: "Ścianka osłonki", value: 2.5, unit: mm, tolerance: 0.1,
+     description: "Grubość ścianki osłonki; przy krawędzi faza 45° gniazda do połowy ścianki."}
+  - {id: cover_floor, name: "Dno osłonki", value: 3.0, unit: mm, tolerance: 0.1,
+     description: "Pełne dno osłonki — zbiera wodę z wkładu, bez podstawki (REQ-011)."}
+  - {id: fit_clearance, name: "Luz wkład–osłonka", value: 0.5, unit: mm, tolerance: 0.05,
+     description: "Luz promieniowy między wkładem a osłonką poniżej gniazda (jak doniczka v5.1.0)."}
+  - {id: insert_wall, name: "Ścianka wkładu", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Grubość ścianki i lejka wkładu (normalna)."}
+  - {id: insert_rim_height, name: "Kołnierz wkładu ponad osłonką", value: 3.0, unit: mm, tolerance: 0.2,
+     description: "Wkład wisi na gnieździe 45° osłonki; kołnierz wystaje ponad krawędź."}
   - {id: socket_wall, name: "Ścianka gniazda", value: 3.0, unit: mm, tolerance: 0.1,
-     description: "Ścianka gniazda w dnie doniczki, na zewnątrz dna rowka gwintu."}
-  - {id: saucer_outer_diameter, name: "Średnica podstawki", value: 215.0, unit: mm, tolerance: 0.3,
-     description: "Podstawka pod doniczkę."}
-  - {id: saucer_rim_height, name: "Wysokość rantu podstawki", value: 15.0, unit: mm, tolerance: 0.1,
-     description: "Wysokość podstawki."}
-  - {id: saucer_wall, name: "Ścianka i dno podstawki", value: 2.0, unit: mm, tolerance: 0.1,
-     description: "Grubość ścianki i dna podstawki."}
-  - {id: saucer_rib_height, name: "Wysokość żeberek podstawki", value: 3.0, unit: mm, tolerance: 0.1,
-     description: "Żeberka unoszą doniczkę — odpływ i przewiew pod dnem."}
-  - {id: saucer_rib_count, name: "Liczba żeberek", value: 3, unit: "-", tolerance: 0,
-     description: "Promieniowe żeberka podstawki."}
+     description: "Ścianka kolumny-gniazda tyczki na zewnątrz dna rowka gwintu."}
+  - {id: wick_column_floor_gap, name: "Kolumna nad dnem osłonki", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Odstęp dna kolumny od dna osłonki (jak v5.1.0)."}
+  - {id: wick_column_height, name: "Wysokość kolumny do dolin lejka", value: 33.0, unit: mm, tolerance: 0.1,
+     description: "Od dna kolumny do dolin fałd przy kolumnie = nominalny poziom wody w osłonce."}
+  - {id: wick_bottom_thickness, name: "Dno kolumny", value: 1.2, unit: mm, tolerance: 0.1,
+     description: "Dno kolumny ze szczelinami — mech nie wypada do wody (jak v5.1.0)."}
+  - {id: wick_bottom_slot_width, name: "Szczeliny w dnie kolumny", value: 1.2, unit: mm, tolerance: 0.1,
+     description: "Szerokość równoległych szczelin w dnie kolumny."}
+  - {id: wick_bottom_slot_pitch, name: "Podziałka szczelin dna kolumny", value: 4.0, unit: mm, tolerance: 0.1,
+     description: "Odstęp osi szczelin w dnie kolumny."}
+  - {id: wick_slot_width, name: "Szczelina w ściance kolumny — szerokość", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Rombowe szczeliny w ściance kolumny, w strefie wody."}
+  - {id: wick_slot_height, name: "Szczelina w ściance kolumny — wysokość", value: 6.0, unit: mm, tolerance: 0.1,
+     description: "Wysokość rombowej szczeliny."}
+  - {id: wick_slot_count, name: "Liczba szczelin w ściance kolumny", value: 8, unit: "-", tolerance: 0,
+     description: "Jeden rząd na obwodzie kolumny."}
+  - {id: funnel_soil_slope_deg, name: "Spadek lejka od strony ziemi", value: 15.0, unit: deg, tolerance: 0.5,
+     description: "Gładki stożek od strony ziemi (REQ-014); fałdy tylko od spodu."}
+  - {id: funnel_pleat_count, name: "Liczba fałd pod lejkiem", value: 32, unit: "-", tolerance: 0,
+     description: "Fałdy od spodu: ścianki = płaskie trójkąty nachylone max_overhang_angle_deg (druk bez podpór)."}
+  - {id: floor_slot_count, name: "Szczeliny w lejku", value: 16, unit: "-", tolerance: 0,
+     description: "Pionowe promieniowe szczeliny w co drugiej dolinie: odpływ nadmiaru wody do osłonki, napowietrzenie."}
+  - {id: floor_slot_width, name: "Szerokość szczeliny w lejku", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Szerokość szczeliny w lejku."}
+  - {id: floor_slot_length, name: "Długość szczeliny w lejku", value: 15.0, unit: mm, tolerance: 0.1,
+     description: "Długość promieniowa szczeliny."}
+  - {id: floor_slot_inner_offset, name: "Odsunięcie szczeliny od kolumny", value: 3.0, unit: mm, tolerance: 0.1,
+     description: "Odstęp początku szczeliny od kolumny."}
+  - {id: grip_notch_width, name: "Wycięcie na palce — szerokość", value: 20.0, unit: mm, tolerance: 0.2,
+     description: "Dwa łukowe wycięcia w kołnierzu wkładu (90° i 270°) do wyjmowania."}
+  - {id: grip_notch_depth, name: "Wycięcie na palce — głębokość", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Mniejsza niż insert_rim_height."}
   - {id: segment_count, name: "Segmentów w zestawie", value: 4, unit: "-", tolerance: 0,
      description: "Liczba segmentów w złożeniu (rendery, wysokość); system dowolnie rozszerzalny."}
   - {id: max_overhang_angle_deg, name: "Maks. nawis (od pionu)", value: 45.0, unit: deg, tolerance: 0.5,
@@ -145,15 +176,34 @@ parameters:
   na okręgu r = 5 mm).
 * **Pokrywka** — przewężenie z gwintem zewnętrznym + dysk
   Ø`pole_outer_diameter` grubości `lid_thickness`; otwór Ø`vent_hole_diameter`.
-* **Doniczka** — stożek Ø`pot_bottom_diameter` → Ø`pot_top_diameter`,
-  wysokość `pot_height`, ścianka `pot_wall`, dno `pot_floor`. W osi dna
-  gniazdo: tuleja ze ścianką `socket_wall` na zewnątrz dna rowka gwintu,
-  wysokość = strefa gwintu + faza wejścia. Odpływ: `drain_hole_count`
-  otworów Ø`drain_hole_diameter` na okręgu `drain_hole_radius` + jeden w
-  osi gniazda.
-* **Podstawka** — Ø`saucer_outer_diameter`, rant `saucer_rim_height`,
-  ścianka i dno `saucer_wall`, `saucer_rib_count` promieniowych żeberek
-  wysokości `saucer_rib_height`, na których stoi doniczka.
+* **Osłonka** (REQ-011, REQ-015) — stożek Ø`cover_bottom_diameter` →
+  Ø`cover_top_diameter`, wysokość `cover_height`, ścianka `cover_wall`,
+  pełne dno `cover_floor`. Przy krawędzi od środka faza 45° do połowy
+  ścianki = gniazdo wkładu (jak v5.1.0).
+* **Wkład** (REQ-012) — w pozycji złożonej: ścianka zewnętrzna =
+  wnętrze osłonki − `fit_clearance` (równoległa do stożka), grubość
+  `insert_wall`; przy krawędzi stożek 45° leżący na gnieździe osłonki i
+  kołnierz wystający o `insert_rim_height`; dwa łukowe wycięcia na palce
+  (`grip_notch_*`, 90° i 270°).
+* **Lejek** (REQ-014) — od strony ziemi gładki stożek
+  `funnel_soil_slope_deg` od kolumny; od spodu `funnel_pleat_count` fałd:
+  płaskie trójkąty przez wierzchołek na osi, nachylone dokładnie
+  `90° − max_overhang_angle_deg` (doliny opadają ku kolumnie, grzbiety
+  równoległe do stożka ziemi, grubość normalna `insert_wall` nad
+  grzbietami — jak doniczka v4). `floor_slot_count` pionowych szczelin
+  `floor_slot_width × floor_slot_length` w dolinach, od
+  `floor_slot_inner_offset` za kolumną — odpływ do osłonki.
+* **Kolumna = gniazdo tyczki** (REQ-007, REQ-012) — w osi, promień
+  zewnętrzny = dno rowka gwintu + `socket_wall`, od
+  `wick_column_floor_gap` nad dnem osłonki do stożka ziemi; doliny fałd
+  przy kolumnie na wysokości `wick_column_height` nad jej dnem = nominalny
+  poziom wody. Wnętrze: dno `wick_bottom_thickness` z równoległymi
+  szczelinami (`wick_bottom_slot_width` co `wick_bottom_slot_pitch`),
+  otwór = średnica wewnętrzna tyczki, rampa 45°, u góry gwint wewnętrzny
+  złącza z fazą wejścia. `wick_slot_count` rombowych szczelin
+  `wick_slot_width × wick_slot_height` w ściance, w strefie wody. Dół
+  wkręconego segmentu stoi poniżej poziomu wody — mech w tyczce jest
+  knotem.
 
 ## Reguły
 
@@ -165,19 +215,26 @@ parameters:
 4. Zbiornik bez okien; otworki kroplujące przelotowe.
 5. Wariant niewykonalny jest odrzucany (`SpecificationError` z
    `derive_dimensions()`), nigdy dopasowywany.
-6. `thread_clearance` jest zablokowany na skalę: modelu nie wolno
-   skalować w slicerze (skill `print-scale-guard`).
+6. `thread_clearance` i `fit_clearance` są zablokowane na skalę: modelu
+   nie wolno skalować w slicerze (skill `print-scale-guard`).
+7. Wkład: styk na gnieździe bez kolizji, luz poniżej gniazda ≥
+   `fit_clearance`; spadek lejka od strony ziemi zmierzony na bryle =
+   `funnel_soil_slope_deg` ± tolerancja; kolumna i dół tyczki poniżej
+   poziomu wody; szczeliny lejka i dna kolumny przelotowe; osłonka bez
+   otworów; brak rurki.
 
 ## Oczekiwane wyniki
 
 Raport `output/moss-pole-planter/reports/validation-report.json`, checki
 zmierzone na bryłach: `pole_outer_diameter`, `segment_length`,
-`pot_top_diameter`, `pot_height`, `parts_fit_with_margin`,
-`drip_holes_open`, `reservoir_water_volume`, `pot_drain_holes_open`,
-`pot_socket_thread_fits`, `saucer_catches_pot`, `assembly_no_interference`,
+`cover_top_diameter`, `cover_height`, `parts_fit_with_margin`,
+`drip_holes_open`, `reservoir_water_volume`, `insert_seated_in_cover`,
+`funnel_soil_side_slope`, `wick_reaches_water` (z wodą w osłonce, ml),
+`cover_holds_drainage`, `insert_socket_thread_fits`, `soil_volume`,
+`assembly_no_interference`,
 `thread_fit_clearance`, `all_parts_printable_without_supports`,
 `parts_single_valid_solid`. Eksport: STEP + STL każdej części w orientacji
-druku i STEP złożenia.
+druku (osłonka, wkład, segment, zbiornik, pokrywka) i STEP złożenia.
 
 ## Definition of Done
 

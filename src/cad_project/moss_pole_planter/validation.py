@@ -12,14 +12,18 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from build123d import Align, Box, Cylinder, Part, Pos
+from build123d import Align, Cylinder, Part, Pos
 
+from cad_project.geom_utils import revolve_profile
 from cad_project.measurements import measure
 from cad_project.moss_pole_planter import parameters as p
 from cad_project.moss_pole_planter.model import (
     PlanterResult,
-    drain_positions,
+    below_soil_cone,
+    bottom_slot_offsets,
     drip_positions,
+    floor_slot_angles,
+    insert_print_oriented,
     lid_print_oriented,
 )
 from cad_project.printability import analyse
@@ -27,6 +31,7 @@ from cad_project.printability import analyse
 REPORT_PATH = p.REPO_ROOT / "output" / "moss-pole-planter" / "reports" / "validation-report.json"
 _BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
 _PROBE_MARGIN_MM = 0.1   # probe radius = hole radius − margin
+_PROBE_R_MM = 0.1
 _OVERLAP_LIMIT_MM3 = 1e-3
 
 
@@ -59,8 +64,9 @@ def _volume(shape: Any) -> float:
 
 def print_oriented_parts(result: PlanterResult) -> dict[str, Part]:
     """Every distinct printed part, resting on Z = 0 as it is printed."""
-    return {"pot": result.pot.part, "saucer": result.saucer.part, "segment": result.segment.part,
-            "reservoir": result.reservoir.part, "lid": lid_print_oriented(result.lid.part)}
+    return {"cover": result.cover.part, "insert": insert_print_oriented(result.insert.part),
+            "segment": result.segment.part, "reservoir": result.reservoir.part,
+            "lid": lid_print_oriented(result.lid.part)}
 
 
 def _open_holes(part: Part, positions: list[tuple[float, float]], d: float,
@@ -87,22 +93,127 @@ def _water_cavity_ml(result: PlanterResult) -> float:
     return solids[-1].volume / 1000.0 if solids else 0.0
 
 
+def _top_of_material(part: Part, x: float, y: float, z0: float, z1: float) -> float | None:
+    """Highest Z of material in a thin vertical probe at (x, y) within [z0, z1]."""
+    hit = part & (Pos(x, y, z0) * Cylinder(_PROBE_R_MM, z1 - z0, align=_BOTTOM))
+    solids = hit.solids() if hit is not None and hit._wrapped is not None else []  # noqa: SLF001
+    return max(s.bounding_box().max.Z for s in solids) if solids else None
+
+
+def _bottom_of_material(part: Part, x: float, y: float, z0: float, z1: float) -> float | None:
+    hit = part & (Pos(x, y, z0) * Cylinder(_PROBE_R_MM, z1 - z0, align=_BOTTOM))
+    solids = hit.solids() if hit is not None and hit._wrapped is not None else []  # noqa: SLF001
+    return min(s.bounding_box().min.Z for s in solids) if solids else None
+
+
+def _polar(r: float, deg: float) -> tuple[float, float]:
+    return r * math.cos(math.radians(deg)), r * math.sin(math.radians(deg))
+
+
+def _cover_insert_checks(result: PlanterResult, placed: dict[str, Part]) -> list[Check]:
+    d = result.dimensions
+    c, t = d.cover, d.thread
+    cover, insert = result.cover.part, result.insert.part
+    out: list[Check] = []
+    # seat: insert hangs on the cover seat, clearance below it, collar proud of the rim
+    overlap = _volume(cover & insert)
+    seat_gap = insert.distance_to(cover)
+    below = insert & (Pos(0, 0, -1) * Cylinder(c.seat_r_mm + 5, c.seat_start_z_mm - 1, align=_BOTTOM))
+    side_gap = below.distance_to(cover)
+    proud = insert.bounding_box().max.Z - cover.bounding_box().max.Z
+    expected_side = c.clearance_mm * math.cos(math.atan(c.lean))
+    ok = (overlap < _OVERLAP_LIMIT_MM3 and seat_gap < 0.01
+          and side_gap >= expected_side - p.tolerance("fit_clearance")
+          and abs(proud - c.rim_height_mm) <= p.tolerance("insert_rim_height") + 1e-6)
+    out.append(_flag("insert_seated_in_cover",
+                     "Wkład wisi na gnieździe 45° osłonki (styk, bez kolizji), poniżej gniazda luz "
+                     "≥ fit_clearance, kołnierz wystaje o insert_rim_height.", ok,
+                     {"overlap_mm3": round(overlap, 6), "seat_gap_mm": round(seat_gap, 4),
+                      "clearance_below_seat_mm": round(side_gap, 4),
+                      "expected_clearance_mm": round(expected_side, 4), "rim_proud_mm": round(proud, 3)},
+                     "insert does not sit on the seat with the declared clearance"))
+    # soil-side funnel slope, measured at an odd valley (no slot there)
+    a_free = 360.0 / c.pleat_count
+    r1, r2 = c.column_r_mm + 20.0, c.column_r_mm + 45.0
+    z1 = _top_of_material(insert, *_polar(r1, a_free), c.column_bottom_z_mm, c.seat_start_z_mm - 20)
+    z2 = _top_of_material(insert, *_polar(r2, a_free), c.column_bottom_z_mm, c.seat_start_z_mm - 20)
+    slope = math.degrees(math.atan2((z2 or 0) - (z1 or 0), r2 - r1))
+    out.append(_near("funnel_soil_side_slope", "Spadek gładkiego lejka od strony ziemi (sondy na r1, r2).",
+                     c.soil_slope_deg, slope, p.tolerance("funnel_soil_slope_deg")))
+    # water: lowest underside of the funnel at a valley next to the column = water level
+    valley = _bottom_of_material(insert, *_polar(c.column_r_mm + 1.0, a_free),
+                                 c.column_bottom_z_mm + 0.5, c.seat_start_z_mm)
+    level = valley if valley is not None else 0.0
+    col_bottom = insert.bounding_box().min.Z
+    spigot_bottom = placed["segment-1"].bounding_box().min.Z
+    slots = bottom_slot_offsets(d)
+    n_bottom = _open_holes(insert, [(0.0, y) for y in slots], c.bottom_slot_width_mm + 2 * _PROBE_MARGIN_MM
+                           - 0.4, col_bottom - 1, c.bottom_thickness_mm + 2)
+    cavity = Cylinder(c.cover_inner_r(level), level, align=_BOTTOM) & (
+        Pos(0, 0, c.floor_mm) * Cylinder(c.top_r_mm, level - c.floor_mm, align=_BOTTOM))
+    water = _volume(cavity - cover - insert) / 1000.0
+    ok = col_bottom < level and spigot_bottom < level and n_bottom == len(slots)
+    out.append(_flag("wick_reaches_water",
+                     "Kolumna (gniazdo tyczki) i dół tyczki z mchem sięgają poniżej poziomu wody "
+                     "(doliny lejka); szczeliny dna kolumny przelotowe.", ok,
+                     {"water_level_z_mm": round(level, 2), "column_bottom_z_mm": round(col_bottom, 2),
+                      "pole_bottom_z_mm": round(spigot_bottom, 2),
+                      "bottom_slots_open": f"{n_bottom}/{len(slots)}",
+                      "cover_water_ml": round(water, 1)},
+                     "the wick does not reach the water"))
+    # drainage: funnel slots open into the cover, cover floor closed (no saucer)
+    r_mid = c.column_r_mm + c.floor_slot_inner_offset_mm + c.floor_slot_length_mm / 2
+    angles = floor_slot_angles(d)
+    n_open = _open_holes(insert, [_polar(r_mid, a) for a in angles],
+                         c.floor_slot_width_mm + 2 * _PROBE_MARGIN_MM - 0.4,
+                         c.column_bottom_z_mm, c.seat_start_z_mm - c.column_bottom_z_mm - 30)
+    under = [(0.0, 0.0)] + [_polar(r_mid, a) for a in angles]  # below the column and each slot
+    floor_hits = sum(1 for x, y in under
+                     if _volume(cover & (Pos(x, y, -1) * Cylinder(0.5, c.floor_mm + 1.5,
+                                                                    align=_BOTTOM))) > 1e-6)
+    ok = n_open == len(angles) == c.floor_slot_count and floor_hits == len(angles) + 1
+    out.append(_flag("cover_holds_drainage",
+                     "Nadmiar wody spływa szczelinami lejka do osłonki, a jej pełne dno ją zatrzymuje "
+                     "(bez podstawki).", ok,
+                     {"funnel_slots_open": f"{n_open}/{c.floor_slot_count}",
+                      "cover_floor_closed_probes": f"{floor_hits}/{len(angles) + 1}"},
+                     "funnel slots blocked or cover floor open"))
+    # pole socket in the insert
+    seg = placed["segment-1"]
+    ov = _volume(placed["insert"] & seg)
+    caught = _volume(placed["insert"] & (Pos(0, 0, t.pitch_mm / 2) * seg))
+    out.append(_flag("insert_socket_thread_fits",
+                     "Segment wkręcony w gniazdo wkładu: brak kolizji, a wyciągnięty bez obrotu o pół "
+                     "skoku zahacza gwintem (gwint w zazębieniu).",
+                     ov < _OVERLAP_LIMIT_MM3 and caught > 1.0,
+                     {"overlap_mm3": round(ov, 6), "pulled_half_pitch_overlap_mm3": round(caught, 2)},
+                     "socket thread collides or does not engage"))
+    fill = c.height_mm - 10.0  # soil up to 10 mm below the rim
+    z0 = c.column_bottom_z_mm
+    region = revolve_profile([(c.column_r_mm, z0), (c.insert_inner_r(z0), z0),
+                              (c.insert_inner_r(fill), fill), (c.column_r_mm, fill)])
+    soil = _volume(region - below_soil_cone(d) - insert) / 1e6
+    out.append(_flag("soil_volume", "Objętość ziemi we wkładzie (do 10 mm pod krawędzią, bez tyczki).",
+                     soil > 0, {"soil_l": round(soil, 3)}, "no soil space"))
+    return out
+
+
 def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat list of checks
     d = result.dimensions
     t = d.thread
-    seg, pot, saucer = result.segment.part, result.pot.part, result.saucer.part
-    seg_bb, pot_bb = seg.bounding_box(), pot.bounding_box()
+    seg, cover = result.segment.part, result.cover.part
+    seg_bb, cover_bb = seg.bounding_box(), cover.bounding_box()
     checks = [
         _near("pole_outer_diameter", "Średnica zewnętrzna segmentu (obrys X/Y).",
               p.value("pole_outer_diameter"), max(seg_bb.size.X, seg_bb.size.Y),
               p.tolerance("pole_outer_diameter")),
         _near("segment_length", "Wysokość segmentu (obrys Z, z przewężeniem).",
               p.value("segment_length"), seg_bb.size.Z, p.tolerance("segment_length")),
-        _near("pot_top_diameter", "Średnica doniczki przy krawędzi (obrys X/Y).",
-              p.value("pot_top_diameter"), max(pot_bb.size.X, pot_bb.size.Y),
-              p.tolerance("pot_top_diameter")),
-        _near("pot_height", "Wysokość doniczki (obrys Z).",
-              p.value("pot_height"), pot_bb.size.Z, p.tolerance("pot_height")),
+        _near("cover_top_diameter", "Średnica osłonki przy krawędzi (obrys X/Y).",
+              p.value("cover_top_diameter"), max(cover_bb.size.X, cover_bb.size.Y),
+              p.tolerance("cover_top_diameter")),
+        _near("cover_height", "Wysokość osłonki (obrys Z).",
+              p.value("cover_height"), cover_bb.size.Z, p.tolerance("cover_height")),
     ]
     printed = print_oriented_parts(result)
     sizes = {n: round(max(b.size.X, b.size.Y, b.size.Z), 3)
@@ -128,46 +239,16 @@ def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat li
                         "Zbiornik ma zamkniętą komorę na wodę nad lejkiem (objętość zmierzona, ml).",
                         water > 0, {"volume_ml": round(water, 1)}, "no closed water cavity"))
 
-    # --- pot: drain holes, socket, saucer ---------------------------------------------
-    drains = drain_positions(d)
-    n_drain = _open_holes(pot, drains, d.drain_hole_d_mm, -1.0, d.pot_floor_mm + 2.0)
-    checks.append(_flag("pot_drain_holes_open",
-                        "Otwory odpływowe w dnie doniczki są przelotowe (sonda, z otworem w osi gniazda).",
-                        n_drain == len(drains), {"open": n_drain, "declared": len(drains)},
-                        f"{n_drain}/{len(drains)} drain holes open"))
+    # --- cover + insert ------------------------------------------------------------
     placed = dict(result.assembled())
-    pot_seg = _volume(placed["pot"] & placed["segment-1"])
-    lifted = Pos(0, 0, t.pitch_mm / 2) * placed["segment-1"]
-    caught = _volume(placed["pot"] & lifted)
-    checks.append(_flag("pot_socket_thread_fits",
-                        "Segment wkręcony w gniazdo doniczki: brak kolizji, a wyciągnięty bez obrotu "
-                        "o pół skoku zahacza gwintem (gwint w zazębieniu).",
-                        pot_seg < _OVERLAP_LIMIT_MM3 and caught > 1.0,
-                        {"overlap_mm3": round(pot_seg, 6), "pulled_half_pitch_overlap_mm3": round(caught, 2)},
-                        "socket thread collides or does not engage"))
-    ring = saucer & (Pos(0, 0, d.saucer_rim_height_mm - 1.0) * Box(3 * d.saucer_r_mm, 0.2, 0.2))
-    saucer_inner = min(b.bounding_box().min.X for b in ring.solids() if b.bounding_box().min.X > 0)
-    foot = placed["pot"] & (Pos(0, 0, placed["pot"].bounding_box().min.Z)
-                            * Cylinder(d.pot_top_r_mm + 5, 0.5, align=_BOTTOM))
-    foot_r = foot.bounding_box().size.X / 2
-    drain_reach = max(math.hypot(x, y) for x, y in drains) + d.drain_hole_d_mm / 2
-    pot_saucer = _volume(placed["pot"] & placed["saucer"])
-    checks.append(_flag("saucer_catches_pot",
-                        "Dno doniczki i wszystkie otwory odpływowe mieszczą się w podstawce; "
-                        "doniczka stoi na żeberkach bez kolizji.",
-                        foot_r < saucer_inner and drain_reach < saucer_inner
-                        and pot_saucer < _OVERLAP_LIMIT_MM3,
-                        {"pot_foot_r": round(foot_r, 2), "saucer_inner_r": round(saucer_inner, 2),
-                         "drain_reach_r": round(drain_reach, 2), "overlap_mm3": round(pot_saucer, 6)},
-                        "pot foot/drain holes outside the saucer or colliding"))
+    checks += _cover_insert_checks(result, placed)
 
     # --- joints -----------------------------------------------------------------------
     names = [n for n, _ in result.assembled()]
     overlaps = {f"{a}/{b}": round(_volume(placed[a] & placed[b]), 6)
-                for a, b in zip(names[1:], names[2:], strict=False)}
-    overlaps["saucer/pot"] = round(pot_saucer, 6)
+                for a, b in zip(names, names[1:], strict=False)}
     checks.append(_flag("assembly_no_interference",
-                        "Złożenie (podstawka, doniczka, segmenty, zbiornik, pokrywka): sąsiednie "
+                        "Złożenie (osłonka, wkład, segmenty, zbiornik, pokrywka): sąsiednie "
                         "części nie przenikają się.",
                         all(v < _OVERLAP_LIMIT_MM3 for v in overlaps.values()), overlaps,
                         "parts overlap in the assembly"))
@@ -202,8 +283,8 @@ def run_checks(result: PlanterResult) -> list[Check]:  # noqa: PLR0915 - flat li
 def build_report(result: PlanterResult, exports: dict[str, Any] | None = None,
                  previews: dict[str, Any] | None = None) -> dict[str, Any]:
     checks = run_checks(result)
-    counts = {"pot": 1, "saucer": 1, "segment": result.dimensions.segment_count, "reservoir": 1,
-              "lid": 1}
+    counts = {"cover": 1, "insert": 1, "segment": result.dimensions.segment_count,
+              "reservoir": 1, "lid": 1}
     parts = {}
     for name, part in print_oriented_parts(result).items():
         m = measure(part)

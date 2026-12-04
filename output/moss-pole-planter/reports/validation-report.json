@@ -1,8 +1,8 @@
 {
   "status": "passed",
   "model_id": "moss-pole-planter-001",
-  "spec_version": "0.1.0",
-  "generated_at": "2026-12-04T17:41:26.691072+00:00",
+  "spec_version": "1.0.0",
+  "generated_at": "2026-12-04T18:41:22.674875+00:00",
   "dimensions": {
     "pole_r_mm": 30.0,
     "pole_inner_r_mm": 28.0,
@@ -39,45 +39,70 @@
     "vent_hole_d_mm": 1.5,
     "lid_thickness_mm": 3.0,
     "funnel_apex_z_mm": 18.9,
-    "pot_top_r_mm": 100.0,
-    "pot_bottom_r_mm": 85.0,
-    "pot_height_mm": 190.0,
-    "pot_wall_mm": 2.5,
-    "pot_floor_mm": 3.0,
-    "drain_hole_d_mm": 8.0,
-    "drain_hole_count": 8,
-    "drain_hole_r_mm": 60.0,
-    "socket_outer_r_mm": 31.0,
-    "socket_height_mm": 17.3,
-    "saucer_r_mm": 107.5,
-    "saucer_rim_height_mm": 15.0,
-    "saucer_wall_mm": 2.0,
-    "saucer_rib_height_mm": 3.0,
-    "saucer_rib_count": 3,
+    "cover": {
+      "top_r_mm": 100.0,
+      "bottom_r_mm": 85.0,
+      "height_mm": 190.0,
+      "wall_mm": 2.5,
+      "floor_mm": 3.0,
+      "clearance_mm": 0.5,
+      "insert_wall_mm": 2.0,
+      "rim_height_mm": 3.0,
+      "seat_r_mm": 98.75,
+      "seat_start_z_mm": 188.1,
+      "column_r_mm": 31.0,
+      "column_bottom_z_mm": 5.0,
+      "valley_z_mm": 38.0,
+      "socket_top_z_mm": 43.03797157544062,
+      "soil_slope_deg": 15.0,
+      "valley_slope_deg": 9.771957120095594,
+      "pleat_count": 32,
+      "pleat_k_per_mm": 0.09572320047162769,
+      "bottom_thickness_mm": 1.2,
+      "bottom_slot_width_mm": 1.2,
+      "bottom_slot_pitch_mm": 4.0,
+      "wick_slot_width_mm": 2.0,
+      "wick_slot_height_mm": 6.0,
+      "wick_slot_count": 8,
+      "floor_slot_count": 16,
+      "floor_slot_width_mm": 2.0,
+      "floor_slot_length_mm": 15.0,
+      "floor_slot_inner_offset_mm": 3.0,
+      "grip_notch_width_mm": 20.0,
+      "grip_notch_depth_mm": 2.0
+    },
     "segment_count": 4,
     "max_part_size_mm": 220.0,
     "max_overhang_deg": 45.0
   },
   "features": {
-    "pot": {
-      "name": "pot",
-      "male_thread": false,
-      "female_thread": true,
-      "female_origin_z_mm": -1.0,
-      "window_count": 0,
-      "drip_hole_count": 0,
-      "drain_hole_count": 9,
-      "vent_hole_count": 0
-    },
-    "saucer": {
-      "name": "saucer",
+    "cover": {
+      "name": "cover",
       "male_thread": false,
       "female_thread": false,
       "female_origin_z_mm": null,
       "window_count": 0,
       "drip_hole_count": 0,
-      "drain_hole_count": 0,
-      "vent_hole_count": 0
+      "vent_hole_count": 0,
+      "floor_slot_count": 0,
+      "wick_slot_count": 0,
+      "bottom_slot_count": 0,
+      "pleat_count": 0,
+      "fill_tube": false
+    },
+    "insert": {
+      "name": "insert",
+      "male_thread": false,
+      "female_thread": true,
+      "female_origin_z_mm": 21.73797157544062,
+      "window_count": 0,
+      "drip_hole_count": 0,
+      "vent_hole_count": 0,
+      "floor_slot_count": 16,
+      "wick_slot_count": 8,
+      "bottom_slot_count": 13,
+      "pleat_count": 32,
+      "fill_tube": false
     },
     "segment": {
       "name": "segment",
@@ -86,8 +111,12 @@
       "female_origin_z_mm": 178.7,
       "window_count": 104,
       "drip_hole_count": 0,
-      "drain_hole_count": 0,
-      "vent_hole_count": 0
+      "vent_hole_count": 0,
+      "floor_slot_count": 0,
+      "wick_slot_count": 0,
+      "bottom_slot_count": 0,
+      "pleat_count": 0,
+      "fill_tube": false
     },
     "reservoir": {
       "name": "reservoir",
@@ -96,8 +125,12 @@
       "female_origin_z_mm": 178.7,
       "window_count": 0,
       "drip_hole_count": 3,
-      "drain_hole_count": 0,
-      "vent_hole_count": 0
+      "vent_hole_count": 0,
+      "floor_slot_count": 0,
+      "wick_slot_count": 0,
+      "bottom_slot_count": 0,
+      "pleat_count": 0,
+      "fill_tube": false
     },
     "lid": {
       "name": "lid",
@@ -106,57 +139,61 @@
       "female_origin_z_mm": null,
       "window_count": 0,
       "drip_hole_count": 0,
-      "drain_hole_count": 0,
-      "vent_hole_count": 1
+      "vent_hole_count": 1,
+      "floor_slot_count": 0,
+      "wick_slot_count": 0,
+      "bottom_slot_count": 0,
+      "pleat_count": 0,
+      "fill_tube": false
     }
   },
   "assembly": [
     {
-      "name": "saucer",
+      "name": "cover",
       "z_mm": 0.0,
       "angle_deg": 0.0
     },
     {
-      "name": "pot",
-      "z_mm": 5.0,
+      "name": "insert",
+      "z_mm": 0.0,
       "angle_deg": 0.0
     },
     {
       "name": "segment-1",
-      "z_mm": 10.0,
+      "z_mm": 27.73797157544062,
       "angle_deg": 72.0
     },
     {
       "name": "segment-2",
-      "z_mm": 194.7,
+      "z_mm": 212.4379715754406,
       "angle_deg": 144.0
     },
     {
       "name": "segment-3",
-      "z_mm": 379.4,
+      "z_mm": 397.1379715754406,
       "angle_deg": 216.0
     },
     {
       "name": "segment-4",
-      "z_mm": 564.1,
-      "angle_deg": 288.0000000000082
+      "z_mm": 581.8379715754406,
+      "angle_deg": 288.0
     },
     {
       "name": "reservoir",
-      "z_mm": 748.8000000000001,
-      "angle_deg": 1.6370904631912708e-11
+      "z_mm": 766.5379715754407,
+      "angle_deg": 0.0
     },
     {
       "name": "lid",
-      "z_mm": 933.5000000000001,
-      "angle_deg": 72.00000000002456
+      "z_mm": 951.2379715754407,
+      "angle_deg": 72.0
     }
   ],
   "parts": {
-    "pot": {
+    "cover": {
       "model": {
-        "volume_mm3": 347281.351,
-        "surface_area_mm2": 269474.191,
+        "volume_mm3": 336146.884,
+        "surface_area_mm2": 262318.233,
         "bounding_box_mm": {
           "x": 200.0,
           "y": 200.0,
@@ -165,14 +202,14 @@
         "print_count": 1
       }
     },
-    "saucer": {
+    "insert": {
       "model": {
-        "volume_mm3": 91763.2,
-        "surface_area_mm2": 92583.085,
+        "volume_mm3": 284578.924,
+        "surface_area_mm2": 231651.356,
         "bounding_box_mm": {
-          "x": 215.0,
-          "y": 215.0,
-          "z": 15.0
+          "x": 197.5,
+          "y": 197.5,
+          "z": 188.0
         },
         "print_count": 1
       }
@@ -234,8 +271,8 @@
       "message": ""
     },
     {
-      "id": "pot_top_diameter",
-      "description": "Średnica doniczki przy krawędzi (obrys X/Y).",
+      "id": "cover_top_diameter",
+      "description": "Średnica osłonki przy krawędzi (obrys X/Y).",
       "expected": 200.0,
       "actual": 200.0,
       "tolerance": 0.3,
@@ -243,8 +280,8 @@
       "message": ""
     },
     {
-      "id": "pot_height",
-      "description": "Wysokość doniczki (obrys Z).",
+      "id": "cover_height",
+      "description": "Wysokość osłonki (obrys Z).",
       "expected": 190.0,
       "actual": 190.0,
       "tolerance": 0.2,
@@ -256,8 +293,8 @@
       "description": "Największy wymiar każdej części ≤ max_part_size 220.0 mm (zapas do stołu P1S).",
       "expected": true,
       "actual": {
-        "pot": 200.0,
-        "saucer": 215.0,
+        "cover": 200.0,
+        "insert": 197.5,
         "segment": 200.0,
         "reservoir": 200.0,
         "lid": 60.0
@@ -290,20 +327,59 @@
       "message": ""
     },
     {
-      "id": "pot_drain_holes_open",
-      "description": "Otwory odpływowe w dnie doniczki są przelotowe (sonda, z otworem w osi gniazda).",
+      "id": "insert_seated_in_cover",
+      "description": "Wkład wisi na gnieździe 45° osłonki (styk, bez kolizji), poniżej gniazda luz ≥ fit_clearance, kołnierz wystaje o insert_rim_height.",
       "expected": true,
       "actual": {
-        "open": 9,
-        "declared": 9
+        "overlap_mm3": 0.0,
+        "seat_gap_mm": 0.0,
+        "clearance_below_seat_mm": 0.4984,
+        "expected_clearance_mm": 0.4984,
+        "rim_proud_mm": 3.0
       },
       "tolerance": null,
       "status": "passed",
       "message": ""
     },
     {
-      "id": "pot_socket_thread_fits",
-      "description": "Segment wkręcony w gniazdo doniczki: brak kolizji, a wyciągnięty bez obrotu o pół skoku zahacza gwintem (gwint w zazębieniu).",
+      "id": "funnel_soil_side_slope",
+      "description": "Spadek gładkiego lejka od strony ziemi (sondy na r1, r2).",
+      "expected": 15.0,
+      "actual": 15.0,
+      "tolerance": 0.5,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "wick_reaches_water",
+      "description": "Kolumna (gniazdo tyczki) i dół tyczki z mchem sięgają poniżej poziomu wody (doliny lejka); szczeliny dna kolumny przelotowe.",
+      "expected": true,
+      "actual": {
+        "water_level_z_mm": 38.16,
+        "column_bottom_z_mm": 5.0,
+        "pole_bottom_z_mm": 27.74,
+        "bottom_slots_open": "13/13",
+        "cover_water_ml": 759.8
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "cover_holds_drainage",
+      "description": "Nadmiar wody spływa szczelinami lejka do osłonki, a jej pełne dno ją zatrzymuje (bez podstawki).",
+      "expected": true,
+      "actual": {
+        "funnel_slots_open": "16/16",
+        "cover_floor_closed_probes": "17/17"
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "insert_socket_thread_fits",
+      "description": "Segment wkręcony w gniazdo wkładu: brak kolizji, a wyciągnięty bez obrotu o pół skoku zahacza gwintem (gwint w zazębieniu).",
       "expected": true,
       "actual": {
         "overlap_mm3": 0.0,
@@ -314,14 +390,11 @@
       "message": ""
     },
     {
-      "id": "saucer_catches_pot",
-      "description": "Dno doniczki i wszystkie otwory odpływowe mieszczą się w podstawce; doniczka stoi na żeberkach bez kolizji.",
+      "id": "soil_volume",
+      "description": "Objętość ziemi we wkładzie (do 10 mm pod krawędzią, bez tyczki).",
       "expected": true,
       "actual": {
-        "pot_foot_r": 85.04,
-        "saucer_inner_r": 105.5,
-        "drain_reach_r": 64.0,
-        "overlap_mm3": 0.0
+        "soil_l": 2.827
       },
       "tolerance": null,
       "status": "passed",
@@ -329,16 +402,16 @@
     },
     {
       "id": "assembly_no_interference",
-      "description": "Złożenie (podstawka, doniczka, segmenty, zbiornik, pokrywka): sąsiednie części nie przenikają się.",
+      "description": "Złożenie (osłonka, wkład, segmenty, zbiornik, pokrywka): sąsiednie części nie przenikają się.",
       "expected": true,
       "actual": {
-        "pot/segment-1": 0.0,
+        "cover/insert": 0.0,
+        "insert/segment-1": 0.0,
         "segment-1/segment-2": 0.0,
         "segment-2/segment-3": 0.0,
         "segment-3/segment-4": 0.0,
         "segment-4/reservoir": 0.0,
-        "reservoir/lid": 0.0,
-        "saucer/pot": 0.0
+        "reservoir/lid": 0.0
       },
       "tolerance": null,
       "status": "passed",
@@ -358,15 +431,15 @@
       "description": "Każda część w orientacji druku: nawisy ≤ limit, brak poziomych sufitów.",
       "expected": true,
       "actual": {
-        "pot": {
-          "max_overhang_deg": 39.99,
+        "cover": {
+          "max_overhang_deg": 4.51,
           "horizontal_ceilings": [],
-          "bed_contact_mm2": 22245.6
+          "bed_contact_mm2": 22698.0
         },
-        "saucer": {
-          "max_overhang_deg": 0.0,
+        "insert": {
+          "max_overhang_deg": 45.0,
           "horizontal_ceilings": [],
-          "bed_contact_mm2": 36305.0
+          "bed_contact_mm2": 2295.2
         },
         "segment": {
           "max_overhang_deg": 45.0,
@@ -399,24 +472,24 @@
     }
   ],
   "exports": {
-    "pot_step": {
+    "cover_step": {
       "status": "passed",
-      "path": "/home/user/scadSDD/output/moss-pole-planter/step/pot.step",
+      "path": "/home/user/scadSDD/output/moss-pole-planter/step/cover.step",
       "error": null
     },
-    "pot_stl": {
+    "cover_stl": {
       "status": "passed",
-      "path": "/home/user/scadSDD/output/moss-pole-planter/stl/pot.stl",
+      "path": "/home/user/scadSDD/output/moss-pole-planter/stl/cover.stl",
       "error": null
     },
-    "saucer_step": {
+    "insert_step": {
       "status": "passed",
-      "path": "/home/user/scadSDD/output/moss-pole-planter/step/saucer.step",
+      "path": "/home/user/scadSDD/output/moss-pole-planter/step/insert.step",
       "error": null
     },
-    "saucer_stl": {
+    "insert_stl": {
       "status": "passed",
-      "path": "/home/user/scadSDD/output/moss-pole-planter/stl/saucer.stl",
+      "path": "/home/user/scadSDD/output/moss-pole-planter/stl/insert.stl",
       "error": null
     },
     "segment_step": {
@@ -464,6 +537,11 @@
     "section": {
       "status": "passed",
       "path": "/home/user/scadSDD/output/moss-pole-planter/previews/section.png",
+      "error": null
+    },
+    "pot-section": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/moss-pole-planter/previews/pot-section.png",
       "error": null
     },
     "exploded": {

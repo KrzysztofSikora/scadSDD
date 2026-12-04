@@ -18,10 +18,11 @@ def test_all_validation_checks_pass(checks):
 
 
 def test_system_has_all_parts(built):
-    """REQ-002: pole (segments + reservoir + lid) and pot (+ saucer)."""
+    """REQ-002 / REQ-011: pole (segments + reservoir + lid) and pot = cover + insert, no saucer."""
     names = [pl.name for pl in built.placements]
     n = p.value("segment_count")
-    assert names == ["saucer", "pot", *[f"segment-{i + 1}" for i in range(int(n))], "reservoir", "lid"]
+    assert names == ["cover", "insert", *[f"segment-{i + 1}" for i in range(int(n))], "reservoir",
+                     "lid"]
     zs = [pl.z_mm for pl in built.placements]
     assert zs == sorted(zs)
 
@@ -34,18 +35,18 @@ def _spigot_outer_diameter(part, z_lo: float, z_hi: float) -> float:
 
 def test_one_thread_everywhere(built, checks):
     """REQ-009: the same external thread on segment, reservoir and lid; the
-    same internal thread in segment, reservoir and pot socket."""
+    same internal thread in segment, reservoir and the insert socket."""
     t = built.dimensions.thread
     z_lo, z_hi = t.pitch_mm, t.engagement_mm - t.pitch_mm  # full-depth turns, away from the fades
     for name in ("segment", "reservoir", "lid"):
         bp = getattr(built, name)
         assert bp.features.male_thread
         assert _spigot_outer_diameter(bp.part, z_lo, z_hi) == pytest.approx(2 * t.male_apex_r_mm, abs=0.05)
-    for name in ("segment", "reservoir", "pot"):
+    for name in ("segment", "reservoir", "insert"):
         assert getattr(built, name).features.female_thread
     assert not built.lid.features.female_thread
     # the same male part screws into each kind of socket without collision
-    assert checks["pot_socket_thread_fits"].status == "passed"
+    assert checks["insert_socket_thread_fits"].status == "passed"
     assert checks["assembly_no_interference"].status == "passed"
 
 
@@ -80,12 +81,38 @@ def _derive_with(**overrides: float):
     ({"thread_flank_angle_deg": 40.0}, "overhang"),
     ({"thread_pitch": 3.0}, "does not fit in the pitch"),
     ({"segment_length": 240.0}, "max_part_size"),
-    ({"pot_bottom_diameter": 210.0}, "overhang"),
-    ({"drain_hole_radius": 30.0}, "socket"),
-    ({"saucer_outer_diameter": 175.0}, "Saucer"),
+    ({"cover_bottom_diameter": 210.0}, "overhang"),
+    ({"funnel_pleat_count": 4}, "more pleats needed"),
+    ({"funnel_soil_slope_deg": 50.0}, "funnel_soil_slope_deg"),
+    ({"grip_notch_depth": 3.0}, "grip_notch_depth"),
+    ({"cover_height": 90.0}, "Cover too low"),
+    ({"floor_slot_length": 60.0}, "Funnel slots reach"),
+    ({"wick_column_height": 8.0}, "Wick slots"),
     ({"windows_per_row": 16}, "Web between windows"),
     ({"reservoir_length": 40.0}, "Reservoir too short"),
 ])
 def test_infeasible_specs_are_refused(overrides, fragment):
     with pytest.raises(SpecificationError, match=fragment):
         _derive_with(**overrides)
+
+
+def test_no_fill_tube(built):
+    """REQ-013: no tube in the insert — the water comes from the reservoir on the pole.
+    Probe the whole soil annulus at mid height: only the column and the wall are solid."""
+    c = built.dimensions.cover
+    z = (c.socket_top_z_mm + c.seat_start_z_mm) / 2
+    ring = built.insert.part & (Pos(0, 0, z) * Cylinder(c.insert_inner_r(z) - 0.2, 1.0, align=_BOTTOM))
+    assert ring is None or ring._wrapped is None or not ring.solids()  # noqa: SLF001
+    assert built.insert.features.fill_tube is False
+
+
+def test_insert_prints_on_column_and_cover_closed(built, checks):
+    """REQ-014 / REQ-011: insert stands on the column plate; cover floor closed."""
+    from cad_project.moss_pole_planter.model import insert_print_oriented
+
+    ins = insert_print_oriented(built.insert.part)
+    assert abs(ins.bounding_box().min.Z) < 1e-6
+    assert built.insert.features.pleat_count == p.value("funnel_pleat_count")
+    assert checks["cover_holds_drainage"].status == "passed"
+    assert checks["funnel_soil_side_slope"].actual == pytest.approx(p.value("funnel_soil_slope_deg"),
+                                                                    abs=0.5)
