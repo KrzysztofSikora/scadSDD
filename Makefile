@@ -5,7 +5,7 @@
 	planter-clean planter-view planter-release planter-releases \
 	pipe-cover-build pipe-cover-validate pipe-cover-render pipe-cover-all \
 	pipe-cover-release pipe-cover-releases pipe-cover-clean \
-	moss-build moss-validate moss-render moss-all moss-release moss-releases moss-clean
+	moss-build moss-validate moss-render moss-all moss-release moss-releases moss-openscad moss-clean
 
 VENV_PYTHON := .venv/bin/python
 VENV_PYTEST := .venv/bin/pytest
@@ -129,5 +129,5 @@ pipe-cover-build pipe-cover-validate pipe-cover-render pipe-cover-all pipe-cover
 	$(VENV_PYTHON) -m cad_project.pipe_cover.cli $(subst pipe-cover-,,$@)
 
 # Moss-pole planter (screw-together moss pole + pot) — output/moss-pole-planter/
-moss-build moss-validate moss-render moss-all moss-release moss-releases moss-clean:
+moss-build moss-validate moss-render moss-all moss-release moss-releases moss-openscad moss-clean:
 	$(VENV_PYTHON) -m cad_project.moss_pole_planter.cli $(subst moss-,,$@)

@@ -160,3 +160,11 @@ requirements:
       - "check:stem_solid_wall"
       - "check:pole_drains_to_cover"
       - "check:cover_holds_drainage"
+  - id: REQ-025
+    text: "Parametryczny plik OpenSCAD dla MakerWorld (Parametric Model Maker) w osobnym katalogu obok STL, generowany na żądanie (osobna komenda, nie zmienia pipeline’u all/release); w Customizerze tylko wygląd (okna-liście segmentów, twist osłonki); gwinty, luzy i wymiary zablokowane; tylko ten model."
+    source: "użytkownik, 2026-12-04 („dodatkowy katalog obok stl openscad dla makerworld żeby był parametryczny”; wybory „Tylko wygląd”, „Tylko moss pole”)"
+    status: active
+    verified_by:
+      - "test:tests/moss_pole_planter/test_openscad.py::test_customizer_exposes_only_the_look"
+      - "test:tests/moss_pole_planter/test_openscad.py::test_infeasible_looks_are_refused_by_the_model_too"
+      - "test:tests/moss_pole_planter/test_openscad.py::test_default_look_matches_the_model"

@@ -127,7 +127,7 @@ def female_cutter(t: ThreadDims, z_start: float, length: float) -> tuple[Part, f
 
 # --- parts ------------------------------------------------------------------
 
-def _tube_profile(d: Dimensions, length: float) -> list[tuple[float, float]]:
+def tube_profile(d: Dimensions, length: float) -> list[tuple[float, float]]:
     """(r, z) outline of a pole tube: threaded spigot below, socket on top."""
     t = d.thread
     E, sh = t.engagement_mm, d.shoulder_mm
@@ -142,7 +142,7 @@ def _tube_profile(d: Dimensions, length: float) -> list[tuple[float, float]]:
 
 def _tube(d: Dimensions, length: float) -> tuple[Part, float]:
     t = d.thread
-    body = revolve_profile(_tube_profile(d, length))
+    body = revolve_profile(tube_profile(d, length))
     z_start = length - t.female_length_mm
     cutter, origin = female_cutter(t, z_start, t.female_length_mm)
     body = as_part(body - cutter)
@@ -196,7 +196,7 @@ def stem_outer_profile(d: Dimensions) -> list[tuple[float, float]]:
             (0, st.length_mm)]
 
 
-def _stem_inner_profile(d: Dimensions) -> list[tuple[float, float]]:
+def stem_inner_profile(d: Dimensions) -> list[tuple[float, float]]:
     t, st = d.thread, d.stem
     rf, lead, bore = t.female_bore_r_mm, p.LEAD_IN_MM, d.spigot_bore_r_mm
     ri, L = st.inner_r_mm, st.length_mm
@@ -210,7 +210,7 @@ def build_stem(d: Dimensions) -> BuiltPart:
     and solid-walled in the soil (no openings), widening to the pole under the
     soil surface, socket on top."""
     t, st = d.thread, d.stem
-    body = as_part(revolve_profile(stem_outer_profile(d)) - revolve_profile(_stem_inner_profile(d)))
+    body = as_part(revolve_profile(stem_outer_profile(d)) - revolve_profile(stem_inner_profile(d)))
     cutter, origin = female_cutter(t, st.thread_start_z_mm, t.female_length_mm)
     body = as_part(body - (cutter & (Pos(0, 0, st.thread_start_z_mm)
                                      * Cylinder(d.pole_r_mm + 1, st.length_mm, align=_BOTTOM))))
@@ -240,13 +240,18 @@ def drip_positions(d: Dimensions) -> list[tuple[float, float]]:
     return pts[: d.drip_hole_count]
 
 
+def reservoir_funnel_profile(d: Dimensions) -> list[tuple[float, float]]:
+    """(r, z) of the apex-down funnel floor of the reservoir (0.5 mm into the wall for the fuse)."""
+    fa, Ri, w = d.funnel_apex_z_mm, d.pole_inner_r_mm, d.wall_mm
+    e = 0.5
+    return [(0, fa), (Ri + e, fa + Ri + e), (Ri + e, fa + Ri + e + w * math.sqrt(2)),
+            (0, fa + w * math.sqrt(2))]
+
+
 def build_reservoir(d: Dimensions) -> BuiltPart:
     body, origin = _tube(d, d.reservoir_length_mm)
-    fa, Ri, w = d.funnel_apex_z_mm, d.pole_inner_r_mm, d.wall_mm
-    e = 0.5  # into the wall for a clean fuse
-    funnel = revolve_profile([(0, fa), (Ri + e, fa + Ri + e), (Ri + e, fa + Ri + e + w * math.sqrt(2)),
-                              (0, fa + w * math.sqrt(2))])
-    body = safe_fuse([body, funnel])
+    fa = d.funnel_apex_z_mm
+    body = safe_fuse([body, revolve_profile(reservoir_funnel_profile(d))])
     for x, y in drip_positions(d):
         body = as_part(body - Pos(x, y, fa - 5) * Cylinder(d.drip_hole_d_mm / 2, 40, align=_BOTTOM))
     check_single_valid_solid(body, "reservoir")
@@ -258,15 +263,23 @@ def lid_vent_position(d: Dimensions) -> tuple[float, float]:
     return (d.spigot_bore_r_mm / 2, 0.0)
 
 
+def lid_height(d: Dimensions) -> float:
+    return d.thread.engagement_mm + d.shoulder_mm + d.lid_thickness_mm
+
+
+def lid_profile(d: Dimensions) -> list[tuple[float, float]]:
+    t = d.thread
+    E, sh, R, bore = t.engagement_mm, d.shoulder_mm, d.pole_r_mm, d.spigot_bore_r_mm
+    top = lid_height(d)
+    rs = t.male_root_r_mm + _SPIGOT_OVERLAP_MM
+    return [(bore, 0), (rs, 0), (rs, E), (R, E + sh), (R, top), (0, top), (0, E + sh), (bore, E)]
+
+
 def build_lid(d: Dimensions) -> BuiltPart:
     """Lid in use orientation (spigot down, Z=0 at the spigot end)."""
     t = d.thread
-    E, sh, R, bore = t.engagement_mm, d.shoulder_mm, d.pole_r_mm, d.spigot_bore_r_mm
-    top = E + sh + d.lid_thickness_mm
-    rs = t.male_root_r_mm + _SPIGOT_OVERLAP_MM
-    body = revolve_profile([(bore, 0), (rs, 0), (rs, E), (R, E + sh),
-                            (R, top), (0, top), (0, E + sh), (bore, E)])
-    body = safe_fuse([body, male_thread(t)])
+    top = lid_height(d)
+    body = safe_fuse([revolve_profile(lid_profile(d)), male_thread(t)])
     vx, vy = lid_vent_position(d)
     body = as_part(body - Pos(vx, vy, -1) * Cylinder(d.vent_hole_d_mm / 2, top + 2, align=_BOTTOM))
     check_single_valid_solid(body, "lid")
@@ -317,33 +330,43 @@ def build_cover(d: Dimensions) -> BuiltPart:
 
 def plain_cover_interior(d: Dimensions) -> Part:
     """The cover's interior as a solid (identical for every cover look)."""
+    return revolve_profile(cover_interior_profile(d))
+
+
+def cover_interior_profile(d: Dimensions) -> list[tuple[float, float]]:
     c = d.cover
     H, fc = c.height_mm, c.floor_mm
     # inner 45° seat line r = seat_r − (H − z) meets the inner wall at z_c
     z_c = (c.bottom_r_mm - c.wall_mm - c.seat_r_mm + H) / (1 - c.lean)
-    return revolve_profile([(0, fc), (c.cover_inner_r(fc), fc), (c.cover_inner_r(z_c), z_c),
-                            (c.seat_r_mm, H), (c.seat_r_mm, H + 1), (0, H + 1)])
+    return [(0, fc), (c.cover_inner_r(fc), fc), (c.cover_inner_r(z_c), z_c),
+            (c.seat_r_mm, H), (c.seat_r_mm, H + 1), (0, H + 1)]
+
+
+def _below_cone_profile(d: Dimensions, z0: float) -> list[tuple[float, float]]:
+    c = d.cover
+    m = math.tan(math.radians(c.soil_slope_deg))
+    r_c = c.column_r_mm
+    r_big, z_bot = c.seat_r_mm + 5.0, c.column_bottom_z_mm - 5.0
+    return [(0, z_bot), (r_big, z_bot), (r_big, z0 + m * (r_big - r_c)), (0, z0 - m * r_c)]
+
+
+def below_funnel_underside_profile(d: Dimensions) -> list[tuple[float, float]]:
+    """Region below the smooth funnel underside (cone through the water level
+    at the column, as planter v5.1.0 — printed on slicer supports, REQ-017)."""
+    return _below_cone_profile(d, d.cover.cup_z_mm)
+
+
+def below_soil_cone_profile(d: Dimensions) -> list[tuple[float, float]]:
+    """Region below the smooth soil-side funnel cone (REQ-016)."""
+    return _below_cone_profile(d, d.cover.socket_top_z_mm)
 
 
 def below_funnel_underside(d: Dimensions) -> Part:
-    """Region below the smooth funnel underside (cone through the water level
-    at the column, as planter v5.1.0 — printed on slicer supports, REQ-017)."""
-    c = d.cover
-    m = math.tan(math.radians(c.soil_slope_deg))
-    r_c, z0 = c.column_r_mm, c.cup_z_mm
-    r_big, z_bot = c.seat_r_mm + 5.0, c.column_bottom_z_mm - 5.0
-    return revolve_profile([(0, z_bot), (r_big, z_bot), (r_big, z0 + m * (r_big - r_c)),
-                            (0, z0 - m * r_c)])
+    return revolve_profile(below_funnel_underside_profile(d))
 
 
 def below_soil_cone(d: Dimensions) -> Part:
-    """Region below the smooth soil-side funnel cone (REQ-016)."""
-    c = d.cover
-    m = math.tan(math.radians(c.soil_slope_deg))
-    r_c, z0 = c.column_r_mm, c.socket_top_z_mm
-    r_big, z_bot = c.seat_r_mm + 5.0, c.column_bottom_z_mm - 5.0
-    return revolve_profile([(0, z_bot), (r_big, z_bot), (r_big, z0 + m * (r_big - r_c)),
-                            (0, z0 - m * r_c)])
+    return revolve_profile(below_soil_cone_profile(d))
 
 
 def bottom_slot_offsets(d: Dimensions) -> list[float]:
@@ -365,28 +388,50 @@ def wick_slot_z(d: Dimensions) -> float:
     return c.column_bottom_z_mm + c.bottom_thickness_mm + 1.0 + c.wick_slot_height_mm / 2
 
 
+def insert_envelope_profile(d: Dimensions) -> list[tuple[float, float]]:
+    c = d.cover
+    z_cb, z_top = c.column_bottom_z_mm, c.height_mm + c.rim_height_mm
+    return [(0, z_cb), (c.insert_outer_r(z_cb), z_cb),
+            (c.insert_outer_r(c.seat_start_z_mm), c.seat_start_z_mm),
+            (c.seat_r_mm, c.height_mm), (c.seat_r_mm, z_top), (0, z_top)]
+
+
+def insert_sleeve_profile(d: Dimensions) -> list[tuple[float, float]]:
+    c = d.cover
+    z_cb, z_top = c.column_bottom_z_mm, c.height_mm + c.rim_height_mm
+    return [(0, z_cb - 1), (c.insert_inner_r(z_cb - 1), z_cb - 1),
+            (c.insert_inner_r(z_top + 1), z_top + 1), (0, z_top + 1)]
+
+
+def insert_bore_profile(d: Dimensions) -> list[tuple[float, float]]:
+    """Column bore: slotted bottom plate, bore = pole inner radius, 45° ramp, thread zone."""
+    c, t = d.cover, d.thread
+    top = c.socket_top_z_mm
+    Ri, rf, lead = d.pole_inner_r_mm, t.female_bore_r_mm, p.LEAD_IN_MM
+    f0 = top - t.female_length_mm
+    z_plate = c.column_bottom_z_mm + c.bottom_thickness_mm
+    return [(0, z_plate), (Ri, z_plate), (Ri, f0 - (Ri - rf)), (rf, f0),
+            (rf, top - lead), (rf + lead, top), (rf + lead, top + 1), (0, top + 1)]
+
+
 def build_insert(d: Dimensions) -> BuiltPart:
     """Insert hanging on the cover seat: smooth funnel, central column = pole socket."""
     c, t = d.cover, d.thread
     H, rim = c.height_mm, c.rim_height_mm
     r_c, z_cb, top = c.column_r_mm, c.column_bottom_z_mm, c.socket_top_z_mm
     z_top = H + rim
-    envelope = revolve_profile([(0, z_cb), (c.insert_outer_r(z_cb), z_cb),
-                                (c.insert_outer_r(c.seat_start_z_mm), c.seat_start_z_mm),
-                                (c.seat_r_mm, H), (c.seat_r_mm, z_top), (0, z_top)])
+    envelope = revolve_profile(insert_envelope_profile(d))
     shell = as_part(envelope - below_funnel_underside(d))
-    sleeve = revolve_profile([(0, z_cb - 1), (c.insert_inner_r(z_cb - 1), z_cb - 1),
-                              (c.insert_inner_r(z_top + 1), z_top + 1), (0, z_top + 1)])
+    sleeve = revolve_profile(insert_sleeve_profile(d))
     cavity = as_part(sleeve - below_soil_cone(d))
     body = as_part(shell - cavity)
     body = as_part(body - Pos(0, 0, top) * Cylinder(r_c, z_top, align=_BOTTOM))
     body = safe_fuse([body, Pos(0, 0, z_cb) * Cylinder(r_c, top - z_cb, align=_BOTTOM)])
     # column bore: slotted bottom plate, bore = pole inner radius, 45° ramp, thread zone
-    Ri, rf, lead = d.pole_inner_r_mm, t.female_bore_r_mm, p.LEAD_IN_MM
+    Ri = d.pole_inner_r_mm
     f0 = top - t.female_length_mm
     z_plate = z_cb + c.bottom_thickness_mm
-    bore = revolve_profile([(0, z_plate), (Ri, z_plate), (Ri, f0 - (Ri - rf)), (rf, f0),
-                            (rf, top - lead), (rf + lead, top), (rf + lead, top + 1), (0, top + 1)])
+    bore = revolve_profile(insert_bore_profile(d))
     body = as_part(body - bore)
     cutter, origin = female_cutter(t, f0, t.female_length_mm)
     body = as_part(body - (cutter & (Pos(0, 0, z_plate + 0.5) * Cylinder(r_c - 0.5, top, align=_BOTTOM))))

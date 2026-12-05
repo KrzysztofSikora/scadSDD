@@ -108,3 +108,8 @@ def existing_export_outcome(path: Path, label: str) -> ExportOutcome:
         path=str(path),
         error=f"{label} file not found at {path}. Run `export` or `all` first.",
     )
+
+
+def export_text_file(text: str, path: Path) -> ExportOutcome:
+    """Write a generated text artifact (e.g. a parametric OpenSCAD source) to ``path``."""
+    return _run_export(path, lambda p: p.write_text(text, encoding="utf-8"))

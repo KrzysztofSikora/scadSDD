@@ -69,3 +69,17 @@
 * Powierzchnia przewężenia i rdzeń narzędzia gwintu wewnętrznego są
   przesunięte o 0,02 mm za dno rowka (unikanie wspólnych ścian w OCCT —
   `occt-pitfalls`); efektywny luz u dna rowka 0,28 mm zamiast 0,30.
+
+## Plik OpenSCAD (MakerWorld, REQ-025)
+
+* Plik `.scad` jest drugą implementacją geometrii (OpenSCAD), generowaną
+  ze specyfikacji; zgodność z Build123d sprawdza walidacja tylko dla
+  **domyślnego** wyglądu i (w testach) jednego innego wyglądu segmentu. Inne
+  kombinacje z Customizera są pilnowane regułami `assert()`, nie pomiarem
+  drukowalności na bryle.
+* Lokalna walidacja używa OpenSCAD 2021.01 (CGAL); MakerWorld używa
+  nowszej wersji (sprawdzone składniowo tylko pod 2021.01 — plik nie używa
+  funkcji spoza tej wersji).
+* Siatka OpenSCAD jest przybliżeniem (okręgi $fn 180) — różnice objętości
+  do ~0,5 % względem STL z Build123d.
+

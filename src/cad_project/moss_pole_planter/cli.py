@@ -1,10 +1,12 @@
 """Command-line entry point for the moss-pole planter pipeline.
 
-    python -m cad_project.moss_pole_planter.cli build|export|render|validate|all|release|releases|clean
+    python -m cad_project.moss_pole_planter.cli build|export|render|validate|all|release|releases|openscad|clean
 
 Outputs live in ``output/moss-pole-planter/``. One STL per distinct part, in
 print orientation (the segment STL is printed ``segment_count`` times); the
-assembly STEP/PNG show the whole stack.
+assembly STEP/PNG show the whole stack. ``openscad`` (on demand only, not part
+of ``all``/``release``) writes the parametric ``.scad`` for the MakerWorld
+customizer to ``openscad/`` and checks it against the Build123d parts (REQ-025).
 """
 
 from __future__ import annotations
@@ -19,10 +21,11 @@ from pathlib import Path
 
 from build123d import Align, Box, Compound, Part, Pos, Rot
 
-from cad_project.exports import ExportOutcome, export_step_file, export_stl_file
+from cad_project.exports import ExportOutcome, export_step_file, export_stl_file, export_text_file
 from cad_project.geom_utils import as_part
 from cad_project.moss_pole_planter import parameters as p
 from cad_project.moss_pole_planter.model import PlanterResult, build_model
+from cad_project.moss_pole_planter.openscad import SCAD_NAME, makerworld_readme, render_scad
 from cad_project.moss_pole_planter.validation import (
     REPORT_PATH,
     build_report,
@@ -37,6 +40,8 @@ PART_NAMES = ("cover", "insert", "stem", "sieve", "segment", "reservoir", "lid")
 PART_STEP = {n: OUTPUT_ROOT / "step" / f"{n}.step" for n in PART_NAMES}
 PART_STL = {n: OUTPUT_ROOT / "stl" / f"{n}.stl" for n in PART_NAMES}
 ASSEMBLY_STEP = OUTPUT_ROOT / "step" / "assembly.step"
+OPENSCAD_FILES = {SCAD_NAME: OUTPUT_ROOT / "openscad" / SCAD_NAME,
+                  "README.md": OUTPUT_ROOT / "openscad" / "README.md"}
 PREVIEWS = {name: OUTPUT_ROOT / "previews" / f"{name}.png"
             for name in ("assembly", "section", "pot-section", "exploded", "parts", "joint")}
 LOG_PATH = OUTPUT_ROOT / "logs" / "build.log"
@@ -207,6 +212,31 @@ def cmd_release(args: argparse.Namespace) -> int:
     return 0
 
 
+OPENSCAD_REPORT = OUTPUT_ROOT / "openscad" / "openscad-report.json"
+
+
+def cmd_openscad(args: argparse.Namespace) -> int:
+    """On demand: write the MakerWorld .scad + README and check them against Build123d."""
+    from cad_project.moss_pole_planter.openscad_check import check_openscad
+
+    result = build_model()
+    outs = {"scad": export_text_file(render_scad(result.dimensions), OPENSCAD_FILES[SCAD_NAME]),
+            "readme": export_text_file(makerworld_readme(), OPENSCAD_FILES["README.md"])}
+    for label, o in outs.items():
+        logger.info("OpenSCAD %s: %s %s", label, o.status, o.error or o.path)
+    if any(o.status != "passed" for o in outs.values()):
+        return 1
+    if getattr(args, "no_check", False):
+        return 0
+    matches, refusals = check_openscad(result.dimensions, print_oriented_parts(result))
+    report = {"model_id": p.MODEL_ID, "spec_version": p.SPEC_VERSION,
+              "status": "passed" if matches["ok"] and refusals["ok"] else "failed",
+              "openscad_matches_model": matches, "openscad_refuses_infeasible_look": refusals}
+    OPENSCAD_REPORT.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    logger.info("OpenSCAD check: %s -> %s", report["status"], OPENSCAD_REPORT)
+    return 0 if report["status"] == "passed" else 1
+
+
 def cmd_releases(_args: argparse.Namespace) -> int:
     manifests = list_releases(OUTPUT_ROOT)
     if not manifests:
@@ -220,7 +250,7 @@ def cmd_releases(_args: argparse.Namespace) -> int:
 
 def cmd_clean(_args: argparse.Namespace) -> int:
     removed = 0
-    for sub in ("step", "stl", "previews", "reports", "logs"):
+    for sub in ("step", "stl", "openscad", "previews", "reports", "logs"):
         target = OUTPUT_ROOT / sub
         if target.exists():
             for entry in target.iterdir():
@@ -239,6 +269,7 @@ _COMMANDS = {
     "all": (cmd_all, "Run the full pipeline end to end."),
     "release": (cmd_release, "Run the full pipeline and archive it as an immutable release."),
     "releases": (cmd_releases, "List archived releases."),
+    "openscad": (cmd_openscad, "On demand: write the MakerWorld .scad (+README) and check it vs Build123d."),
     "clean": (cmd_clean, "Remove generated files (never releases)."),
 }
 
@@ -247,7 +278,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m cad_project.moss_pole_planter.cli", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     for name, (_fn, help_text) in _COMMANDS.items():
-        sub.add_parser(name, help=help_text)
+        sp = sub.add_parser(name, help=help_text)
+        if name == "openscad":
+            sp.add_argument("--no-check", action="store_true",
+                            help="only write the .scad, skip the OpenSCAD comparison (needs openscad)")
     args = parser.parse_args(argv)
     _setup_logging()
     return _COMMANDS[args.command][0](args)

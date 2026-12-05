@@ -287,3 +287,64 @@ zmian.
 **Wartości do potwierdzenia przez użytkownika**: liść 20 × 7 mm,
 pochylenie 20°, 7 okien w rzędzie co 13 mm (dobrane pod wygląd i
 drukowalność).
+
+## 2026-12-04 — v4.1.0 — Parametryczny plik OpenSCAD dla MakerWorld (bez zmiany geometrii)
+
+**Wymagania**: REQ-025 (`requirements.yaml`)
+
+**Problem**: użytkownik chce publikować model na MakerWorld jako
+parametryczny („Customize”). MakerWorld (Parametric Model Maker) uruchamia
+po swojej stronie skrypt OpenSCAD, a model jest w Build123d — STL nie da się
+zrobić parametrycznym.
+
+**Research**: Parametric Model Maker wykonuje wgrany plik `.scad`; zmienne
+z początku pliku (sekcje `/* [..] */`, komentarze z zakresem) stają się
+kontrolkami Customizera; dostępne są tylko biblioteki zainstalowane na
+MakerWorld (głównie BOSL2); wersja OpenSCAD po ich stronie nie jest
+oficjalnie udokumentowana (źródła: forum Bambu Lab, all3dp, nieoficjalna
+dokumentacja PMM).
+
+**Rozważone opcje** (pytanie do użytkownika): parametry w Customizerze —
+„bezpieczne” (wygląd + liczba segmentów + wysokość osłonki), „wszystkie”
+(łącznie z gwintami i luzami), „tylko wygląd”. **Wybór: tylko wygląd.**
+Zakres: tylko ten model albo wszystkie modele. **Wybór: tylko moss pole.**
+
+**Decyzja**:
+* Jeden samodzielny plik `.scad`, bez bibliotek (bez zależności od wersji
+  BOSL2 na MakerWorld), zgodny z OpenSCAD 2021.01. Gwint napisany w
+  OpenSCAD jako helisa z tym samym profilem i fazą co `bd_warehouse.Thread`
+  (końce „fade” na 90°), więc części ze STL i z Customizera pasują do siebie.
+* Plik jest **generowany** (`src/cad_project/moss_pole_planter/openscad.py`)
+  z tych samych funkcji co model: profile obrotowe przeniesione do
+  publicznych funkcji `model.py` (refaktor bez zmiany geometrii), liczby
+  zablokowane w `[Hidden]`. W pliku liczone są tylko: kontur liścia i
+  rozkład okien, twist osłonki, reguły wykonalności (`assert()`).
+* Nowa reguła w `derive_dimensions()` i w pliku: nawis grzbietów twist ≤
+  45° (górne oszacowanie atan(pochylenie + h·n·φ'/2); obecnie 12,8°, zmierzony
+  12,7°) — przy dużym skręcie Customizer mógłby inaczej dać osłonkę z
+  podporami.
+* Walidacja `openscad_matches_model`: OpenSCAD renderuje każdą część,
+  porównanie z Build123d — objętość ≤ 0,5 %, pole ≤ 1 %, gabaryt ≤ 0,15 mm,
+  rozbieżność przynależności punktów ≤ 2 % (1500 losowych w gabarycie + 600
+  w każdej strefie gwintu; błędna faza/skręt gwintu dałby ~50 %). Granice
+  wynikają z przybliżenia siatki OpenSCAD (okręgi $fn 180, małe otwory
+  $fn 48, 72 odcinki helisy na zwój, osłonka z 72 przekrojów liniowych
+  zamiast loftu splajnami), nie z dopasowania do wyniku.
+  `openscad_refuses_infeasible_look`: 4 niewykonalne wyglądy kończą się
+  `assert()` z tym samym komunikatem co w Pythonie, bez STL.
+* **Na żądanie** (polecenie użytkownika: „scad ma być generowany na żądanie,
+  nie psuj flow”): komenda `python -m cad_project.moss_pole_planter.cli
+  openscad` zapisuje `.scad` + README i raport porównania
+  `openscad/openscad-report.json`; `all`, `validate` i `release` działają jak
+  w v4.0.0 (bez OpenSCAD, bez dodatkowych minut). Porównanie wymaga
+  zainstalowanego `openscad` (`--no-check` tylko zapisuje plik).
+
+**Zmienione parametry / konsekwencje**: brak zmian wartości i geometrii
+(STL/STEP bajtowo identyczne z v4.0.0). Katalog `openscad/` powstaje
+tylko na żądanie i nie wchodzi do archiwum wydania.
+
+**Wartości do potwierdzenia przez użytkownika**: zakresy suwaków
+Customizera (tylko granice interfejsu — wykonalność sprawdzają `assert()`):
+długość liścia 12–30 mm, szerokość 3–12 mm, pochylenie −35…35°, 3–12 liści
+w rzędzie, odstęp rzędów 8–30 mm, 3–24 grzbiety, wysokość grzbietu
+0,5–10 mm, skręt −360…360°.

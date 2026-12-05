@@ -8,8 +8,15 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Doniczka z tyczką mchową — system skręcany |
 | Identyfikator modelu  | `moss-pole-planter-001` |
-| Wersja specyfikacji   | `4.0.0`                           |
+| Wersja specyfikacji   | `4.1.0`                           |
 | Jednostki             | milimetry (mm)                    |
+
+**v4.1.0** (polecenie użytkownika): **parametryczny plik OpenSCAD dla
+MakerWorld** w katalogu `openscad/` obok STL (Parametric Model Maker),
+generowany na żądanie komendą `openscad`. W
+Customizerze tylko wygląd: okna-liście segmentów i twist osłonki; gwinty,
+luzy, ścianki i wymiary są zablokowane. Geometria bez zmian. Patrz
+`decisions.md` („v4.1.0”), REQ-025.
 
 **v4.0.0** (polecenie użytkownika + research): **okna segmentów w
 kształcie skręconych liści** (zaokrąglona podstawa, ostry czubek do góry,
@@ -82,7 +89,7 @@ Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py moss-p
 project:
   name: "Doniczka z tyczką mchową — system skręcany"
   model_id: "moss-pole-planter-001"
-  spec_version: "4.0.0"
+  spec_version: "4.1.0"
   units: "mm"
 
 parameters:
@@ -308,6 +315,20 @@ parameters:
 9. Okna-liście (REQ-023): każde przelotowe, nawis ścianek okien ≤
    `max_overhang_angle_deg` (zmierzony na bryle); trzon w ziemi bez
    otworów (REQ-024).
+10. Osłonka twist: nachylenie grzbietu atan(pochylenie ścianki +
+    `twist_rib_height` · `twist_rib_count` · `twist_angle_deg` [rad] /
+    (2 · `cover_height`)) ≤ `max_overhang_angle_deg` (górne oszacowanie
+    nawisu grzbietu).
+11. Plik OpenSCAD (REQ-025): jeden plik `.scad` bez bibliotek, generowany
+    ze specyfikacji. W Customizerze wyłącznie: `window_length`,
+    `window_width`, `window_tilt_deg`, `windows_per_row`,
+    `window_row_pitch`, `twist_rib_count`, `twist_rib_height`,
+    `twist_angle_deg` oraz wybór części; reszta w sekcji `[Hidden]`. Reguły
+    wykonalności wyglądu (pkt 5, 9, 10, mostek okien, `max_part_size`)
+    jako `assert()` z komunikatem jak `derive_dimensions()`. Domyślny
+    wygląd renderowany w OpenSCAD zgadza się z modelem Build123d. Plik
+    powstaje na żądanie komendą `openscad` — nie jest częścią `all` ani
+    `release`.
 
 ## Oczekiwane wyniki
 
@@ -326,6 +347,9 @@ zmierzone na bryłach: `pole_outer_diameter`, `segment_length`,
 `thread_fit_clearance`, `all_parts_printable_without_supports`,
 `parts_single_valid_solid`. Eksport: STEP + STL każdej części w orientacji
 druku (osłonka, wkład, trzon, sitko, segment, zbiornik, pokrywka) i STEP złożenia.
+Na żądanie (`cli openscad`, poza `all`/`release`):
+`openscad/moss-pole-planter.scad` + `README.md` (MakerWorld) i
+`openscad/openscad-report.json` z porównaniem z Build123d.
 
 ## Definition of Done
 

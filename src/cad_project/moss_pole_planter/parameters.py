@@ -262,6 +262,12 @@ def _cover_insert(t: ThreadDims) -> CoverInsertDims:
         raise SpecificationError("Twist needs >= 3 ribs of positive height.")
     if 2 * (top_r + rib_h) > value("max_part_size"):
         raise SpecificationError("Twist ribs make the cover wider than max_part_size.")
+    # steepest outward slope of the rib surface ∂r/∂z ≤ lean + h·n·φ'/2 (upper bound of the overhang)
+    twist_ovh = math.degrees(math.atan(lean + rib_h * n_ribs * math.radians(abs(twist)) / (2 * H)))
+    if twist_ovh > max_ovh:
+        raise SpecificationError(
+            f"Twist rib overhang {twist_ovh:.1f}° exceeds max_overhang_angle_deg."
+        )
     funnel_top_at_wall = socket_top + math.tan(math.radians(soil_deg)) * (r_ii_low - col_r)
     if seat_start < funnel_top_at_wall + 40.0:
         raise SpecificationError("Cover too low: less than 40 mm of soil above the funnel at the wall.")

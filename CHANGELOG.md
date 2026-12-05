@@ -7,6 +7,12 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`moss-pole-planter-001` v4.1.0 — plik OpenSCAD dla MakerWorld**:
+  `output/moss-pole-planter/openscad/moss-pole-planter.scad` (+ README),
+  parametryczny w Customizerze tylko co do wyglądu (okna-liście, twist
+  osłonki); gwinty i luzy zablokowane, reguły wykonalności jako `assert()`.
+  Generowany na żądanie (`cli openscad`), porównywany z Build123d;
+  pipeline `all`/`release` bez zmian. Geometria bez zmian.
 - **`moss-pole-planter-001` v4.0.0 — okna-liście i pełny trzon**: okna
   segmentów w kształcie skręconych liści (20 × 7 mm, pochylone 20° jak
   twist osłonki, nawis 38°, bez podpór) zamiast rombów; trzon podziemny bez

@@ -7,7 +7,7 @@
 project:
   name: "Doniczka z tyczką mchową — system skręcany"
   model_id: "moss-pole-planter-001"
-  spec_version: "4.0.0"
+  spec_version: "4.1.0"
   units: "mm"
 
 parameters:

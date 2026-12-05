@@ -1,0 +1,109 @@
+{
+  "model_id": "moss-pole-planter-001",
+  "spec_version": "4.1.0",
+  "status": "passed",
+  "openscad_matches_model": {
+    "ok": true,
+    "parts": {
+      "segment": {
+        "ok": true,
+        "volume_dev_pct": 0.007,
+        "area_dev_pct": -0.013,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0007,
+          "male_thread": 0.0083,
+          "female_thread": 0.0033
+        },
+        "triangles": 65622
+      },
+      "cover": {
+        "ok": true,
+        "volume_dev_pct": 0.018,
+        "area_dev_pct": -0.011,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.002
+        },
+        "triangles": 36116
+      },
+      "insert": {
+        "ok": true,
+        "volume_dev_pct": -0.005,
+        "area_dev_pct": -0.011,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0,
+          "female_thread": 0.01
+        },
+        "triangles": 15580
+      },
+      "stem": {
+        "ok": true,
+        "volume_dev_pct": -0.005,
+        "area_dev_pct": -0.035,
+        "bbox_dev_mm": 0.0004,
+        "membership_disagreement": {
+          "random": 0.0007,
+          "male_thread": 0.0083,
+          "female_thread": 0.0033
+        },
+        "triangles": 14398
+      },
+      "sieve": {
+        "ok": true,
+        "volume_dev_pct": 0.066,
+        "area_dev_pct": 0.022,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0
+        },
+        "triangles": 15024
+      },
+      "reservoir": {
+        "ok": true,
+        "volume_dev_pct": -0.006,
+        "area_dev_pct": -0.019,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0007,
+          "male_thread": 0.0083,
+          "female_thread": 0.0033
+        },
+        "triangles": 17202
+      },
+      "lid": {
+        "ok": true,
+        "volume_dev_pct": -0.118,
+        "area_dev_pct": -0.055,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0007,
+          "male_thread": 0.0067
+        },
+        "triangles": 5970
+      }
+    }
+  },
+  "openscad_refuses_infeasible_look": {
+    "ok": true,
+    "looks": {
+      "window_tilt_deg=30": {
+        "refused": true,
+        "message_fragment": "Leaf window overhang"
+      },
+      "windows_per_row=12": {
+        "refused": true,
+        "message_fragment": "Web between windows"
+      },
+      "window_width=25": {
+        "refused": true,
+        "message_fragment": "smaller than its length"
+      },
+      "twist_rib_height=8, twist_angle_deg=360": {
+        "refused": true,
+        "message_fragment": "Twist rib overhang"
+      }
+    }
+  }
+}
