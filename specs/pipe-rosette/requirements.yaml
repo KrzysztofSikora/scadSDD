@@ -1,0 +1,41 @@
+# Requirements ledger for pipe-rosette-001 — see .claude/skills/requirements-ledger.
+# status: active | superseded | open-conflict
+# verified_by: ["test:tests/<pkg>/<file>.py::<function>", "check:<validation check id>"]
+model_id: "pipe-rosette-001"
+requirements:
+  - id: REQ-001
+    text: "Nowy przedmiot: parametryczna rozeta do rur do wrzucenia na MakerWorld (plik OpenSCAD dla Customizera, generowany na żądanie; STL/STEP w pipeline)."
+    source: "użytkownik, 2026-12-05 („zrób nowy przedmiot wygeneruj rozetę parametryczną którą wrzucę potem na makerworld”; „scad ma być generowany na żądanie”)"
+    status: active
+    verified_by:
+      - "test:tests/pipe_rosette/test_openscad.py::test_default_rosettes_match_the_model"
+      - "test:tests/pipe_rosette/test_openscad.py::test_customizer_parameters"
+  - id: REQ-002
+    text: "Dwie wersje obrysu: okrągła i sześciokątna (otwór na rurę zawsze okrągły)."
+    source: "użytkownik, 2026-12-05 („jedna wersja okrągła druga sześciokątna”; wybór „Obrys rozety”)"
+    status: active
+    verified_by:
+      - "check:outline_size"
+  - id: REQ-003
+    text: "Trzy profile przodu do wyboru: płaska, ścięta (fazowana), zaokrąglona."
+    source: "użytkownik, 2026-12-05 (grafika „Trzy estetyczne profile”; wybór „Wszystkie trzy”)"
+    status: active
+    verified_by:
+      - "check:profile_heights"
+  - id: REQ-004
+    text: "Dwie równe połówki łączone zatrzaskiem bez śrub; montaż na istniejącej rurze bez demontażu; wymiary dopasowywane do rury i otworu w podłożu (Ø rury, Ø rozety, grubość)."
+    source: "użytkownik, 2026-12-05 (grafika: „Dwie równe połówki”, „Zatrzaskowe połączenie (bez śrub)”, „Montaż bez demontażu rury”, „dopasuj wymiary do swojej rury”)"
+    status: active
+    verified_by:
+      - "check:halves_identical"
+      - "check:pipe_hole_diameter"
+      - "check:assembly_no_interference"
+  - id: REQ-005
+    text: "Premium, zatrzaski mają działać: zatrzask sprężysty w płaszczyźnie druku (hak + okno, „klik”, trzyma na rozciąganie), luzy zablokowane na skalę."
+    source: "użytkownik, 2026-12-05 („zrób to jako premium żeby zatrzaski działały”; design-options: wybór „A: hak sprężysty”)"
+    status: active
+    verified_by:
+      - "check:snap_holds_halves"
+      - "check:snap_strain"
+      - "check:seam_closes"
+      - "check:printable_without_supports"

@@ -17,9 +17,10 @@ plików drugiego:
 | Doniczka samonawadniająca (`self-watering-planter-001`) | `specs/planter/spec.md`, `specs/planter/parameters.yaml` | `src/cad_project/planter/{parameters,model}.py` | `python -m cad_project.planter.cli <cmd> --variant <id>` |
 | Zaślepka rury — dzielona rozeta (`pipe-cover-001`) | `specs/pipe-cover/spec.md`, `specs/pipe-cover/parameters.yaml` | `src/cad_project/pipe_cover/{parameters,model}.py` | `python -m cad_project.pipe_cover.cli` |
 | Doniczka z tyczką mchową — system skręcany (`moss-pole-planter-001`) | `specs/moss-pole-planter/spec.md`, `specs/moss-pole-planter/parameters.yaml` | `src/cad_project/moss_pole_planter/{parameters,model}.py` | `python -m cad_project.moss_pole_planter.cli` |
+| Rozeta dzielona do rur — parametryczna, MakerWorld (`pipe-rosette-001`) | `specs/pipe-rosette/spec.md`, `specs/pipe-rosette/parameters.yaml` | `src/cad_project/pipe_rosette/{parameters,model}.py` | `python -m cad_project.pipe_rosette.cli` (`openscad` — plik MakerWorld na żądanie) |
 
 Moduły `measurements.py`, `exports.py`, `rendering.py`, `releases.py`,
-`geom_utils.py`, `printability.py` w
+`geom_utils.py`, `printability.py`, `stl_mesh.py`, `openscad_tools.py` w
 `src/cad_project/` są **generyczne** (biorą dowolny Build123d `Part` /
 dowolne pliki) i są reużywane przez wszystkie modele — nie duplikuj ich
 przy dodawaniu kolejnego modelu.

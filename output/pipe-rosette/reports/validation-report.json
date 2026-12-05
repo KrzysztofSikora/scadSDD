@@ -1,0 +1,471 @@
+{
+  "status": "passed",
+  "model_id": "pipe-rosette-001",
+  "spec_version": "0.1.0",
+  "generated_at": "2026-12-05T13:07:12.020803+00:00",
+  "snap": {
+    "x_mm": 11.9,
+    "beam_t_mm": 1.6,
+    "beam_len_mm": 12.0,
+    "height_mm": 3.0,
+    "barb_depth_mm": 0.8,
+    "barb_len_mm": 1.6,
+    "clearance_mm": 0.2,
+    "z_clearance_mm": 0.3,
+    "axial_play_mm": 0.1,
+    "window_half_w_mm": 1.8,
+    "window_depth_mm": 12.2,
+    "shoulder_y_mm": 10.3,
+    "roof_apex_z_mm": 5.1,
+    "catch_mm": 0.6,
+    "deflection_mm": 0.6,
+    "strain": 0.0133
+  },
+  "parts": {
+    "round-flat": {
+      "half": {
+        "volume_mm3": 12869.318,
+        "surface_area_mm2": 4371.13,
+        "bounding_box_mm": {
+          "x": 60.0,
+          "y": 42.0,
+          "z": 10.0
+        },
+        "print_count": 2
+      }
+    },
+    "round-chamfer": {
+      "half": {
+        "volume_mm3": 8248.998,
+        "surface_area_mm2": 3724.115,
+        "bounding_box_mm": {
+          "x": 60.0,
+          "y": 42.0,
+          "z": 10.0
+        },
+        "print_count": 2
+      }
+    },
+    "round-rounded": {
+      "half": {
+        "volume_mm3": 10732.917,
+        "surface_area_mm2": 3937.932,
+        "bounding_box_mm": {
+          "x": 60.0,
+          "y": 42.0,
+          "z": 10.0
+        },
+        "print_count": 2
+      }
+    },
+    "hex-flat": {
+      "half": {
+        "volume_mm3": 14316.769,
+        "surface_area_mm2": 4843.983,
+        "bounding_box_mm": {
+          "x": 69.282,
+          "y": 42.0,
+          "z": 10.0
+        },
+        "print_count": 2
+      }
+    },
+    "hex-chamfer": {
+      "half": {
+        "volume_mm3": 9222.137,
+        "surface_area_mm2": 4124.205,
+        "bounding_box_mm": {
+          "x": 69.282,
+          "y": 42.0,
+          "z": 10.0
+        },
+        "print_count": 2
+      }
+    },
+    "hex-rounded": {
+      "half": {
+        "volume_mm3": 11961.05,
+        "surface_area_mm2": 4363.594,
+        "bounding_box_mm": {
+          "x": 69.282,
+          "y": 42.0,
+          "z": 10.0
+        },
+        "print_count": 2
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "outline_size",
+      "description": "Obrys złożonej rozety: okrągły Ø = rosette_diameter; sześciokąt: między ściankami = rosette_diameter, między wierzchołkami = 2/√3 × (bbox złożenia).",
+      "expected": true,
+      "actual": {
+        "round-flat": {
+          "x": 60.0,
+          "y": 60.0,
+          "expected_x": 60.0,
+          "expected_y": 60.0
+        },
+        "round-chamfer": {
+          "x": 60.0,
+          "y": 60.0,
+          "expected_x": 60.0,
+          "expected_y": 60.0
+        },
+        "round-rounded": {
+          "x": 60.0,
+          "y": 60.0,
+          "expected_x": 60.0,
+          "expected_y": 60.0
+        },
+        "hex-flat": {
+          "x": 69.282,
+          "y": 60.0,
+          "expected_x": 69.282,
+          "expected_y": 60.0
+        },
+        "hex-chamfer": {
+          "x": 69.282,
+          "y": 60.0,
+          "expected_x": 69.282,
+          "expected_y": 60.0
+        },
+        "hex-rounded": {
+          "x": 69.282,
+          "y": 60.0,
+          "expected_x": 69.282,
+          "expected_y": 60.0
+        }
+      },
+      "tolerance": 0.2,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "profile_heights",
+      "description": "Profil: wysokość przy otworze = thickness; wysokość przodu przy krawędzi = profil (sonda pionowa).",
+      "expected": true,
+      "actual": {
+        "round-flat": {
+          "max_z": 10.0,
+          "z_at_s=28.4": 10.0,
+          "expected": 10.0
+        },
+        "round-chamfer": {
+          "max_z": 10.0,
+          "z_at_s=28.4": 3.66,
+          "expected": 3.64
+        },
+        "round-rounded": {
+          "max_z": 10.0,
+          "z_at_s=28.4": 5.948,
+          "expected": 5.905
+        },
+        "hex-flat": {
+          "max_z": 10.0,
+          "z_at_s=28.4": 10.0,
+          "expected": 10.0
+        },
+        "hex-chamfer": {
+          "max_z": 10.0,
+          "z_at_s=28.4": 3.66,
+          "expected": 3.64
+        },
+        "hex-rounded": {
+          "max_z": 10.0,
+          "z_at_s=28.4": 5.948,
+          "expected": 5.905
+        }
+      },
+      "tolerance": 0.1,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "pipe_hole_diameter",
+      "description": "Otwór = Ø rury + 2 × hole_clearance (sonda ±0,05 mm na złożeniu).",
+      "expected": true,
+      "actual": {
+        "round-flat": {
+          "hole_diameter": 17.0,
+          "pipe_diameter": 16.0
+        },
+        "round-chamfer": {
+          "hole_diameter": 17.0,
+          "pipe_diameter": 16.0
+        },
+        "round-rounded": {
+          "hole_diameter": 17.0,
+          "pipe_diameter": 16.0
+        },
+        "hex-flat": {
+          "hole_diameter": 17.0,
+          "pipe_diameter": 16.0
+        },
+        "hex-chamfer": {
+          "hole_diameter": 17.0,
+          "pipe_diameter": 16.0
+        },
+        "hex-rounded": {
+          "hole_diameter": 17.0,
+          "pipe_diameter": 16.0
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "halves_identical",
+      "description": "Dwie równe połówki: druga = ta sama bryła obrócona o 180° (jeden STL drukowany 2×).",
+      "expected": true,
+      "actual": {
+        "round-flat": {
+          "volume_mm3": 12869.32
+        },
+        "round-chamfer": {
+          "volume_mm3": 8249.0
+        },
+        "round-rounded": {
+          "volume_mm3": 10732.92
+        },
+        "hex-flat": {
+          "volume_mm3": 14316.77
+        },
+        "hex-chamfer": {
+          "volume_mm3": 9222.14
+        },
+        "hex-rounded": {
+          "volume_mm3": 11961.05
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "assembly_no_interference",
+      "description": "Zatrzaśnięte połówki nie przenikają się (hak w oknie z luzem).",
+      "expected": true,
+      "actual": {
+        "round-flat": 0.0,
+        "round-chamfer": 0.0,
+        "round-rounded": 0.0,
+        "hex-flat": 0.0,
+        "hex-chamfer": 0.0,
+        "hex-rounded": 0.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "seam_closes",
+      "description": "Szew zamknięty: płaszczyzny podziału stykają się (odległość brył = 0).",
+      "expected": true,
+      "actual": {
+        "round-flat": 0.0,
+        "round-chamfer": 0.0,
+        "round-rounded": 0.0,
+        "hex-flat": 0.0,
+        "hex-chamfer": 0.0,
+        "hex-rounded": 0.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "snap_holds_halves",
+      "description": "Zatrzask trzyma: rozsunięcie szwu o luz osiowy + 0,05 mm daje kolizję zęba z zaczepem, o luz − 0,05 mm jeszcze nie.",
+      "expected": true,
+      "actual": {
+        "round-flat": {
+          "overlap_at_play+0.05_mm3": 0.1763,
+          "overlap_at_play-0.05_mm3": 0.0,
+          "catch_mm": 0.6
+        },
+        "round-chamfer": {
+          "overlap_at_play+0.05_mm3": 0.1763,
+          "overlap_at_play-0.05_mm3": 0.0,
+          "catch_mm": 0.6
+        },
+        "round-rounded": {
+          "overlap_at_play+0.05_mm3": 0.1763,
+          "overlap_at_play-0.05_mm3": 0.0,
+          "catch_mm": 0.6
+        },
+        "hex-flat": {
+          "overlap_at_play+0.05_mm3": 0.1763,
+          "overlap_at_play-0.05_mm3": 0.0,
+          "catch_mm": 0.6
+        },
+        "hex-chamfer": {
+          "overlap_at_play+0.05_mm3": 0.1763,
+          "overlap_at_play-0.05_mm3": 0.0,
+          "catch_mm": 0.6
+        },
+        "hex-rounded": {
+          "overlap_at_play+0.05_mm3": 0.1763,
+          "overlap_at_play-0.05_mm3": 0.0,
+          "catch_mm": 0.6
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "snap_strain",
+      "description": "Odkształcenie haka przy wejściu zęba ε = 1,5·t·δ/L² (%) ≤ max_snap_strain.",
+      "expected": 2.0,
+      "actual": {
+        "round-flat": 1.331,
+        "round-chamfer": 1.331,
+        "round-rounded": 1.331,
+        "hex-flat": 1.331,
+        "hex-chamfer": 1.331,
+        "hex-rounded": 1.331
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "printable_without_supports",
+      "description": "Połówka tyłem na stole: nawisy ≤ limit (sklepienie okna 45°), brak poziomych sufitów, mieści się na stole.",
+      "expected": true,
+      "actual": {
+        "round-flat": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 1236.0,
+          "problems": []
+        },
+        "round-chamfer": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 1236.0,
+          "problems": []
+        },
+        "round-rounded": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 1236.0,
+          "problems": []
+        },
+        "hex-flat": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 1377.3,
+          "problems": []
+        },
+        "hex-chamfer": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 1377.3,
+          "problems": []
+        },
+        "hex-rounded": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 1377.3,
+          "problems": []
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    }
+  ],
+  "exports": {
+    "round-flat_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/stl/round-flat.stl",
+      "error": null
+    },
+    "round-flat_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/step/round-flat.step",
+      "error": null
+    },
+    "round-chamfer_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/stl/round-chamfer.stl",
+      "error": null
+    },
+    "round-chamfer_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/step/round-chamfer.step",
+      "error": null
+    },
+    "round-rounded_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/stl/round-rounded.stl",
+      "error": null
+    },
+    "round-rounded_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/step/round-rounded.step",
+      "error": null
+    },
+    "hex-flat_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/stl/hex-flat.stl",
+      "error": null
+    },
+    "hex-flat_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/step/hex-flat.step",
+      "error": null
+    },
+    "hex-chamfer_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/stl/hex-chamfer.stl",
+      "error": null
+    },
+    "hex-chamfer_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/step/hex-chamfer.step",
+      "error": null
+    },
+    "hex-rounded_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/stl/hex-rounded.stl",
+      "error": null
+    },
+    "hex-rounded_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/step/hex-rounded.step",
+      "error": null
+    },
+    "assembly_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/step/assembly-round-chamfer.step",
+      "error": null
+    }
+  },
+  "previews": {
+    "assembly": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/previews/assembly.png",
+      "error": null
+    },
+    "exploded": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/previews/exploded.png",
+      "error": null
+    },
+    "back": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/previews/back.png",
+      "error": null
+    },
+    "lineup": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/pipe-rosette/previews/lineup.png",
+      "error": null
+    }
+  }
+}

@@ -47,6 +47,9 @@ def models(root: Path = REPO_ROOT) -> dict[str, ModelPaths]:
         "moss-pole-planter": ModelPaths("moss-pole-planter", root / "specs" / "moss-pole-planter",
                                         root / "output" / "moss-pole-planter",
                                         "output/moss-pole-planter/reports/validation-report.json"),
+        "pipe-rosette": ModelPaths("pipe-rosette", root / "specs" / "pipe-rosette",
+                                   root / "output" / "pipe-rosette",
+                                   "output/pipe-rosette/reports/validation-report.json"),
     }
 
 

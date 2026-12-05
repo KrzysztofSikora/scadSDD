@@ -11,8 +11,6 @@ with the same message as ``derive_dimensions()``.
 
 from __future__ import annotations
 
-import shutil
-import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -22,10 +20,10 @@ from typing import Any
 import numpy as np
 from build123d import Part
 
-from cad_project.measurements import measure
+from cad_project import openscad_tools as _tools
 from cad_project.moss_pole_planter.openscad import PART_CHOICES, render_scad
 from cad_project.moss_pole_planter.parameters import Dimensions
-from cad_project.stl_mesh import Triangles, measure_mesh, points_inside, read_stl
+from cad_project.stl_mesh import Triangles, read_stl
 
 #: Comparison limits — set by the approximation of the OpenSCAD mesh, not by
 #: the result (decisions.md v4.1.0): polygonal circles ($fn = 180, small holes
@@ -34,10 +32,10 @@ VOLUME_REL_TOL = 0.005
 AREA_REL_TOL = 0.01
 BBOX_TOL_MM = 0.15
 MEMBERSHIP_TOL = 0.02          # share of sample points classified differently
-REFERENCE_MESH_TOL_MM = 0.02   # tessellation of the Build123d part for membership
 RANDOM_POINTS = 1500
 BAND_POINTS = 600
-RENDER_TIMEOUT_S = 900
+_TOL = _tools.MeshTolerances(VOLUME_REL_TOL, AREA_REL_TOL, BBOX_TOL_MM, MEMBERSHIP_TOL, RANDOM_POINTS)
+openscad_binary = _tools.openscad_binary
 
 #: Looks that must be refused (customizer overrides → message fragment of derive_dimensions()).
 INFEASIBLE_LOOKS: tuple[tuple[dict[str, float], str], ...] = (
@@ -48,10 +46,6 @@ INFEASIBLE_LOOKS: tuple[tuple[dict[str, float], str], ...] = (
 )
 
 
-def openscad_binary() -> str | None:
-    return shutil.which("openscad")
-
-
 @dataclass(frozen=True)
 class RenderResult:
     part: str
@@ -60,26 +54,9 @@ class RenderResult:
     log: str
 
 
-def _scad_value(v: float | str) -> str:
-    return f'"{v}"' if isinstance(v, str) else repr(v)
-
-
 def render(scad: Path, out: Path, part: str, defines: dict[str, Any] | None = None) -> RenderResult:
-    exe = openscad_binary()
-    if exe is None:
-        raise FileNotFoundError("openscad is not installed (needed to check the .scad file).")
-    args = [exe, "-o", str(out), "-D", f'part="{part}"']
-    for k, v in (defines or {}).items():
-        args += ["-D", f"{k}={_scad_value(v)}"]
-    args.append(str(scad))
-    proc = subprocess.run(args, capture_output=True, text=True, timeout=RENDER_TIMEOUT_S, check=False)
-    return RenderResult(part, proc.returncode, out, proc.stdout + proc.stderr)
-
-
-def _tri(part: Part) -> Triangles:
-    verts, faces = part.tessellate(REFERENCE_MESH_TOL_MM)
-    v = np.array([[p.X, p.Y, p.Z] for p in verts], dtype=np.float64)
-    return v[np.array(faces, dtype=np.int64)]
+    r = _tools.render(scad, out, {"part": part, **(defines or {})})
+    return RenderResult(part, r.returncode, r.stl, r.log)
 
 
 def _bands(d: Dimensions, name: str, ref: Part) -> list[tuple[str, float, float, float, float]]:
@@ -101,30 +78,16 @@ def _bands(d: Dimensions, name: str, ref: Part) -> list[tuple[str, float, float,
 
 
 def compare(d: Dimensions, name: str, ref: Part, mesh: Triangles, seed: int = 0) -> dict[str, Any]:
-    """Measured comparison of one OpenSCAD mesh with its Build123d part."""
-    rm, mm = measure(ref), measure_mesh(mesh)
-    bb = ref.bounding_box()
-    lo = np.array([bb.min.X, bb.min.Y, bb.min.Z])
-    hi = np.array([bb.max.X, bb.max.Y, bb.max.Z])
-    bbox_dev = float(max(np.abs(lo - np.array(mm.bbox_min)).max(), np.abs(hi - np.array(mm.bbox_max)).max()))
-    rng = np.random.default_rng(seed)
-    ref_tri = _tri(ref)
-    samples = {"random": lo + rng.random((RANDOM_POINTS, 3)) * (hi - lo)}
+    """Measured comparison of one OpenSCAD mesh with its Build123d part (+ thread zones)."""
+    rng = np.random.default_rng(seed + 1)
+    extra = {}
     for lab, r0, r1, z0, z1 in _bands(d, name, ref):
         margin = 0.05
         r = r0 + margin + rng.random(BAND_POINTS) * (r1 - r0 - 2 * margin)
         a = rng.random(BAND_POINTS) * 2 * np.pi
         z = z0 + rng.random(BAND_POINTS) * (z1 - z0)
-        samples[f"{lab}_thread"] = np.c_[r * np.cos(a), r * np.sin(a), z]
-    disagree = {k: round(float(np.mean(points_inside(mesh, pts) != points_inside(ref_tri, pts))), 4)
-                for k, pts in samples.items()}
-    vol_dev = mm.volume_mm3 / rm.volume_mm3 - 1
-    area_dev = mm.surface_area_mm2 / rm.surface_area_mm2 - 1
-    ok = (abs(vol_dev) <= VOLUME_REL_TOL and abs(area_dev) <= AREA_REL_TOL
-          and bbox_dev <= BBOX_TOL_MM and all(v <= MEMBERSHIP_TOL for v in disagree.values()))
-    return {"ok": ok, "volume_dev_pct": round(100 * vol_dev, 3), "area_dev_pct": round(100 * area_dev, 3),
-            "bbox_dev_mm": round(bbox_dev, 4), "membership_disagreement": disagree,
-            "triangles": mm.triangles}
+        extra[f"{lab}_thread"] = np.c_[r * np.cos(a), r * np.sin(a), z]
+    return _tools.compare_mesh(ref, mesh, _TOL, extra, seed)
 
 
 def check_openscad(d: Dimensions, printed: dict[str, Part]) -> tuple[dict[str, Any], dict[str, Any]]:

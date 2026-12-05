@@ -1,0 +1,131 @@
+{
+  "model_id": "pipe-rosette-001",
+  "spec_version": "0.1.0",
+  "status": "passed",
+  "openscad_matches_model": {
+    "ok": true,
+    "configs": {
+      "outline=round, profile=flat": {
+        "ok": true,
+        "volume_dev_pct": -0.02,
+        "area_dev_pct": -0.013,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0,
+          "hook": 0.0,
+          "window": 0.0
+        },
+        "triangles": 1860
+      },
+      "outline=round, profile=chamfer": {
+        "ok": true,
+        "volume_dev_pct": -0.021,
+        "area_dev_pct": -0.015,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0,
+          "hook": 0.0,
+          "window": 0.0
+        },
+        "triangles": 1860
+      },
+      "outline=round, profile=rounded": {
+        "ok": true,
+        "volume_dev_pct": -0.021,
+        "area_dev_pct": -0.014,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0,
+          "hook": 0.0,
+          "window": 0.0
+        },
+        "triangles": 4590
+      },
+      "outline=hex, profile=flat": {
+        "ok": true,
+        "volume_dev_pct": 0.002,
+        "area_dev_pct": 0.001,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0,
+          "hook": 0.0,
+          "window": 0.0
+        },
+        "triangles": 1164
+      },
+      "outline=hex, profile=chamfer": {
+        "ok": true,
+        "volume_dev_pct": 0.002,
+        "area_dev_pct": 0.001,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0,
+          "hook": 0.0,
+          "window": 0.0
+        },
+        "triangles": 1164
+      },
+      "outline=hex, profile=rounded": {
+        "ok": true,
+        "volume_dev_pct": 0.002,
+        "area_dev_pct": 0.001,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0,
+          "hook": 0.0,
+          "window": 0.0
+        },
+        "triangles": 1284
+      },
+      "outline=round, profile=rounded, pipe_diameter=22.0, rosette_diameter=80.0, thickness=12.0, edge_thickness=4.0": {
+        "ok": true,
+        "volume_dev_pct": -0.02,
+        "area_dev_pct": -0.015,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0,
+          "hook": 0.0,
+          "window": 0.0
+        },
+        "triangles": 4590
+      },
+      "outline=hex, profile=chamfer, pipe_diameter=12.0, rosette_diameter=50.0, thickness=9.0, plateau_width=6.0": {
+        "ok": true,
+        "volume_dev_pct": 0.002,
+        "area_dev_pct": 0.001,
+        "bbox_dev_mm": 0.0,
+        "membership_disagreement": {
+          "random": 0.0,
+          "hook": 0.0,
+          "window": 0.0
+        },
+        "triangles": 1164
+      }
+    }
+  },
+  "openscad_refuses_infeasible": {
+    "ok": true,
+    "settings": {
+      "profile=flat, thickness=6.0": {
+        "scad_refused": true,
+        "python_refused": true,
+        "message_fragment": "too thin for the snap"
+      },
+      "pipe_diameter=40.0": {
+        "scad_refused": true,
+        "python_refused": true,
+        "message_fragment": "Snap window does not fit"
+      },
+      "rosette_diameter=24.0": {
+        "scad_refused": true,
+        "python_refused": true,
+        "message_fragment": "too small for the pipe hole"
+      },
+      "edge_thickness=12.0": {
+        "scad_refused": true,
+        "python_refused": true,
+        "message_fragment": "edge_thickness must be"
+      }
+    }
+  }
+}
