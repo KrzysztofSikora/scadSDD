@@ -34,6 +34,7 @@ output/moss-pole-planter/logs/*
 output/pipe-rosette/logs/*
 output/vase-lid/logs/*
 output/aquarium-lid/logs/*
+output/vase-filter/logs/*
 output/**/review/
 
 # Half-written release (renamed to its final name only when complete)

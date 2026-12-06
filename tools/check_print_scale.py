@@ -60,6 +60,9 @@ SCALE_LOCKED: dict[str, dict[str, str]] = {
                      "bulb_diameter": "purchased", "bulb_length": "purchased", "holder_diameter": "purchased",
                      "holder_height": "purchased", "holder_hole_spacing": "purchased",
                      "holder_screw_hole": "fastener", "cable_gland_hole": "purchased", "tube_diameter": "purchased"},
+    "vase-filter": {"back_gap": "clearance", "airline_clearance": "clearance", "riser_joint_gap": "clearance",
+                    "top_clearance": "clearance",
+                    "vase_outer_diameter": "purchased", "airline_diameter": "purchased"},
 }
 
 #: Parameter ids that look like a fit and therefore must be declared.

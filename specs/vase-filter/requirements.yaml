@@ -1,0 +1,48 @@
+# Requirements ledger for vase-shrimp-filter-001 — see .claude/skills/requirements-ledger.
+# status: active | superseded | open-conflict
+# verified_by: ["test:tests/<pkg>/<file>.py::<function>", "check:<validation check id>"]
+model_id: "vase-shrimp-filter-001"
+requirements:
+  - id: REQ-001
+    text: "Nowy przedmiot: mini filtr do wazonu, rozwiązanie premium, zasilany powietrzem z pompki (airlift)."
+    source: "użytkownik, 2026-12-06 („zaprojektuj mini filtr do tej wazy jako nowy przedmiot zaproponuj rozwiązanie premium … zasilany powietrzem z pompki”)"
+    status: active
+    verified_by:
+      - "check:parts_valid"
+      - "check:riser_bore_free"
+      - "check:airline_fits_riser"
+      - "check:outlet_at_water_level"
+  - id: REQ-002
+    text: "Kształt dopasowany do wazonu (ten sam wazon: Ø161 zewn., ścianka 4 mm → wnętrze Ø153)."
+    source: "użytkownik, 2026-12-06 („dostosuj kształt do wazy”); wymiary wazonu jak vase-lid-001"
+    status: active
+    verified_by:
+      - "check:fits_vase"
+      - "check:below_lid"
+  - id: REQ-003
+    text: "Druk z PETG (bez podpór)."
+    source: "użytkownik, 2026-12-06 („będę z PETG drukował”)"
+    status: active
+    verified_by:
+      - "check:printable_without_supports"
+  - id: REQ-004
+    text: "Akwarium z roślinami i krewetkami: woda przechodzi przez gąbkę (bezpieczne dla młodych krewetek), szczeliny tylko nad podłożem, wylot przy lustrze wody."
+    source: "użytkownik, 2026-12-06 („planuję tutaj trzymać rośliny i krewetki więc dopracuj ten filtr”); research (gąbka/HMF najbezpieczniejsze, wylot airliftu przy powierzchni)"
+    status: active
+    verified_by:
+      - "check:slots_above_substrate"
+      - "check:intakes_below_sponge"
+      - "check:outlet_at_water_level"
+  - id: REQ-005
+    text: "Koncepcja B: smukła kolumna przyścienna o profilu dopasowanym do szkła, ażurowa osłona ze szczelinami, wymienny wkład gąbkowy, airlift z wylotem przy lustrze wody, stopa w podłożu."
+    source: "użytkownik, 2026-12-06 (design-options: „B: kolumna przyścienna (Recommended)”)"
+    status: active
+    verified_by:
+      - "check:modules_seat"
+      - "check:riser_flow_area"
+  - id: REQ-006
+    text: "Estetyka całości: zwarta, mało widoczna kolumna (mały udział w przekroju wazonu), jednolita ażurowa osłona."
+    source: "użytkownik, 2026-12-06 („zależy mi na estetyce całości”)"
+    status: active
+    verified_by:
+      - "check:footprint_share"

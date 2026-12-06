@@ -20,6 +20,7 @@ plików drugiego:
 | Rozeta dzielona do rur — parametryczna, MakerWorld (`pipe-rosette-001`) | `specs/pipe-rosette/spec.md`, `specs/pipe-rosette/parameters.yaml` | `src/cad_project/pipe_rosette/{parameters,model}.py` | `python -m cad_project.pipe_rosette.cli` (`openscad` — plik MakerWorld na żądanie) |
 | Pokrywka do szklanego wazonu z plexi (`vase-lid-001`) | `specs/vase-lid/spec.md`, `specs/vase-lid/parameters.yaml` | `src/cad_project/vase_lid/{parameters,model}.py` | `python -m cad_project.vase_lid.cli` |
 | Pokrywa akwariowa do wazonu — modułowa, bagnet + klosz GU10 (`vase-aquarium-lid-001`) | `specs/aquarium-lid/spec.md`, `specs/aquarium-lid/parameters.yaml` | `src/cad_project/aquarium_lid/{parameters,model}.py` | `python -m cad_project.aquarium_lid.cli` |
+| Mini filtr powietrzny do wazonu — kolumna przyścienna, airlift (`vase-shrimp-filter-001`) | `specs/vase-filter/spec.md`, `specs/vase-filter/parameters.yaml` | `src/cad_project/vase_filter/{parameters,model}.py` | `python -m cad_project.vase_filter.cli` |
 
 Moduły `measurements.py`, `exports.py`, `rendering.py`, `releases.py`,
 `geom_utils.py`, `printability.py`, `stl_mesh.py`, `openscad_tools.py` w

@@ -1,0 +1,100 @@
+# Machine-readable parameter source for "Mini filtr powietrzny do wazonu — kolumna przyścienna".
+# THIS FILE IS THE AUTHORITATIVE SOURCE OF TRUTH FOR ALL NUMERIC VALUES.
+# Every entry: id, name, value, unit, tolerance, description.
+# Values proposed by Claude are listed in decisions.md ("do potwierdzenia").
+# Coordinates (in use): Z = 0 on the inner glass bottom, origin on the vase axis, the column on +X.
+
+project:
+  name: "Mini filtr powietrzny do wazonu — kolumna przyścienna"
+  model_id: "vase-shrimp-filter-001"
+  spec_version: "0.1.0"
+  units: "mm"
+
+parameters:
+  # --- vase (user; the same vase as vase-lid-001) ----------------------------------
+  - {id: vase_outer_diameter, name: "Średnica zewnętrzna szkła", value: 161.0, unit: mm, tolerance: 0.2,
+     description: "Zewnętrzna średnica wazonu (REQ-002, jak vase-lid-001)."}
+  - {id: vase_wall_thickness, name: "Grubość ścianki szkła", value: 4.0, unit: mm, tolerance: 0.0,
+     description: "Grubość szkła (REQ-002) — wnętrze Ø153."}
+  - {id: vase_radial_tolerance, name: "Odchyłka promienia szkła", value: 0.4, unit: mm, tolerance: 0.0,
+     description: "± promieniowo (jak vase-lid-001); kolumna nie dotyka szkła także w najmniejszym."}
+  - {id: lid_collar_depth, name: "Kołnierz pokrywy w wazonie", value: 10.0, unit: mm, tolerance: 0.0,
+     description: "Na ile kołnierz pokrywy (vase-lid / aquarium-lid) wchodzi w wazon — szczyt filtra pod nim."}
+  # --- vase use (proposed, do potwierdzenia) ----------------------------------------
+  - {id: vase_height, name: "Wysokość wnętrza wazonu", value: 300.0, unit: mm, tolerance: 0.0,
+     description: "Od dna do krawędzi (szacunek ze zdjęcia — do zmierzenia)."}
+  - {id: water_level, name: "Poziom wody", value: 260.0, unit: mm, tolerance: 0.0,
+     description: "Projektowy poziom lustra wody od dna = środek wylotu (do potwierdzenia)."}
+  - {id: substrate_depth, name: "Grubość podłoża", value: 50.0, unit: mm, tolerance: 0.0,
+     description: "Aquasoil/żwir na dnie; stopa filtra ma pełne ścianki w tej strefie (do potwierdzenia)."}
+  - {id: top_clearance, name: "Odstęp szczytu od pokrywy", value: 5.0, unit: mm, tolerance: 0.0,
+     description: "Minimalny odstęp szczytu filtra od kołnierza pokrywy."}
+  # --- airline (purchased; proposed) ------------------------------------------------
+  - {id: airline_diameter, name: "Średnica wężyka powietrza", value: 6.0, unit: mm, tolerance: 0.0,
+     description: "Zewnętrzna średnica wężyka 4/6 (standard; jak tube_diameter w aquarium-lid) — do potwierdzenia."}
+  - {id: airline_clearance, name: "Luz wężyka (na stronę)", value: 0.5, unit: mm, tolerance: 0.05,
+     description: "Luz wężyka w otworze głowicy (szczelina służy też za odpowietrzenie)."}
+  # --- column profile (proposed) ----------------------------------------------------
+  - {id: back_gap, name: "Odstęp od szkła", value: 1.0, unit: mm, tolerance: 0.05,
+     description: "Plecy kolumny = łuk współśrodkowy ze szkłem, odsunięty o tę wartość."}
+  - {id: body_width, name: "Szerokość kolumny", value: 60.0, unit: mm, tolerance: 0.1,
+     description: "Cięciwa przy szkle (rozstaw narożników przed zaokrągleniem)."}
+  - {id: body_depth, name: "Głębokość kolumny", value: 30.0, unit: mm, tolerance: 0.1,
+     description: "Od pleców do czoła (front = łuk wypukły — profil soczewki)."}
+  - {id: corner_radius, name: "Promień narożników", value: 4.0, unit: mm, tolerance: 0.05,
+     description: "Zaokrąglenie narożników soczewki przy szkle."}
+  - {id: wall_thickness, name: "Grubość ścianki", value: 2.4, unit: mm, tolerance: 0.05,
+     description: "Ścianka osłony (6 obrysów 0,4)."}
+  - {id: seat_flat, name: "Płaska półka połączenia", value: 1.2, unit: mm, tolerance: 0.05,
+     description: "Połączenie modułów: płaska półka od wewnątrz + skos 45° na reszcie ścianki (samocentrujące)."}
+  - {id: riser_bore, name: "Średnica rury airliftu", value: 12.0, unit: mm, tolerance: 0.05,
+     description: "Wewnętrzna średnica rury wznośnej (wężyk powietrza w środku)."}
+  - {id: riser_wall, name: "Ścianka rury", value: 1.5, unit: mm, tolerance: 0.05,
+     description: "Rura przyklejona do czoła kolumny (mostek do ścianki)."}
+  - {id: riser_joint_gap, name: "Szczelina rury między modułami", value: 0.3, unit: mm, tolerance: 0.05,
+     description: "Rura krótsza o tyle u góry modułu — styk przenosi tylko skos osłony."}
+  - {id: min_riser_flow_area, name: "Min. przekrój przepływu rury", value: 60.0, unit: mm2, tolerance: 0.0,
+     description: "Pole pierścienia rura − wężyk (≈ Ø8,7 mm) — airlift dla 10–25 l/h z zapasem."}
+  # --- stack (proposed) -------------------------------------------------------------
+  - {id: foot_height, name: "Wysokość stopy", value: 60.0, unit: mm, tolerance: 0.1,
+     description: "Stopa z dnem, pełne ścianki (w podłożu), wloty rury przy dnie."}
+  - {id: floor_thickness, name: "Grubość dna stopy", value: 2.0, unit: mm, tolerance: 0.05,
+     description: "Dno stopy (na szkle)."}
+  - {id: module_height, name: "Wysokość modułu", value: 90.0, unit: mm, tolerance: 0.1,
+     description: "Moduł filtracyjny ze szczelinami (rozstaw płaszczyzn styku)."}
+  - {id: module_count, name: "Liczba modułów", value: 2, unit: "-", tolerance: 0,
+     description: "Moduły między stopą a głowicą — dobiera się do poziomu wody."}
+  - {id: head_height, name: "Wysokość głowicy", value: 40.0, unit: mm, tolerance: 0.1,
+     description: "Głowica z wylotem przy lustrze wody i daszkiem z otworem wężyka."}
+  - {id: cap_thickness, name: "Grubość daszka", value: 2.4, unit: mm, tolerance: 0.05,
+     description: "Daszek głowicy (na stole przy druku)."}
+  - {id: top_chamfer, name: "Faza daszka", value: 1.0, unit: mm, tolerance: 0.05,
+     description: "Faza 45° krawędzi daszka."}
+  # --- openings (proposed) ----------------------------------------------------------
+  - {id: slot_width, name: "Szerokość szczeliny", value: 1.2, unit: mm, tolerance: 0.05,
+     description: "Pionowe szczeliny osłony (ostre końce 45°); barierą dla krewetek jest gąbka za nimi."}
+  - {id: slot_pitch, name: "Podziałka szczelin", value: 3.6, unit: mm, tolerance: 0.05,
+     description: "Rozstaw szczelin mierzony po łuku czoła."}
+  - {id: slot_margin, name: "Margines szczelin", value: 6.0, unit: mm, tolerance: 0.1,
+     description: "Odstęp szczelin od płaszczyzn styku modułu (pełne pasy góra/dół)."}
+  - {id: slot_field_half_angle_deg, name: "Pole szczelin (pół-kąt)", value: 68.0, unit: deg, tolerance: 0.0,
+     description: "Szczeliny na łuku czoła ± ten kąt od osi (z dala od narożników)."}
+  - {id: intake_count, name: "Liczba wlotów rury", value: 3, unit: "-", tolerance: 0,
+     description: "Okna w rurze przy dnie stopy (tył i boki rury)."}
+  - {id: intake_width, name: "Szerokość wlotu", value: 4.0, unit: mm, tolerance: 0.05,
+     description: "Okno wlotu w rurze (ostry daszek 45°)."}
+  - {id: intake_height, name: "Wysokość wlotu", value: 12.0, unit: mm, tolerance: 0.1,
+     description: "Wysokość okna wlotu nad dnem stopy."}
+  - {id: outlet_width, name: "Szerokość wylotu", value: 8.0, unit: mm, tolerance: 0.05,
+     description: "Okno wylotu w czole głowicy (rura → zbiornik)."}
+  - {id: outlet_height, name: "Wysokość wylotu", value: 24.0, unit: mm, tolerance: 0.1,
+     description: "Okno wylotu (ostre końce 45°); lustro wody w jego pionowej części, górna część odpowietrza."}
+  # --- limits -----------------------------------------------------------------------
+  - {id: max_footprint_share, name: "Maks. udział w przekroju", value: 0.08, unit: "-", tolerance: 0.0,
+     description: "Profil kolumny / przekrój wnętrza wazonu (REQ-006)."}
+  - {id: max_overhang_angle_deg, name: "Maks. nawis", value: 45.0, unit: deg, tolerance: 0.0,
+     description: "W orientacji druku: stopa i moduły pionowo, głowica daszkiem do stołu."}
+  - {id: max_part_size, name: "Maks. rozmiar części", value: 220.0, unit: mm, tolerance: 0.0,
+     description: "Największy wymiar części na stole."}
+  - {id: min_bed_contact, name: "Min. styk ze stołem", value: 150.0, unit: mm2, tolerance: 0.0,
+     description: "Najmniejsza powierzchnia pierwszej warstwy części (moduły: półka + rura; zalecany brim)."}

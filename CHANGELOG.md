@@ -7,6 +7,12 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-shrimp-filter-001` v0.1.0 — mini filtr powietrzny do wazonu**:
+  nowy model. Kolumna przyścienna o profilu soczewki 60×30 (plecy
+  współśrodkowe ze szkłem Ø153, 7,1 % przekroju), airlift Ø12 z wężykiem
+  4/6 do dna, ażurowe moduły (16 szczelin 1,2 mm na moduł) z wkładem
+  gąbki, wylot przy lustrze wody. Części: stopa + 2 moduły + głowica,
+  gniazdo 45°, druk z PETG bez podpór. Wysokości do potwierdzenia.
 - **`vase-lid-001` v1.0.0 — kołnierz bez zatrzasku, szersze oparcie plexi**:
   usunięte sprężyste żeberka z garbami (kołnierz gładki, luz 1,0 mm do
   szkła); pierścień 15 → 18 mm, czyli oparcie plexi 8 → 11 mm, otwór

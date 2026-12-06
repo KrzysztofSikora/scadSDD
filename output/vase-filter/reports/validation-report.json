@@ -1,0 +1,386 @@
+{
+  "status": "passed",
+  "model_id": "vase-shrimp-filter-001",
+  "spec_version": "0.1.0",
+  "generated_at": "2026-12-06T11:35:33.653152+00:00",
+  "derived": {
+    "stack_seat_z_mm": [
+      60.0,
+      150.0,
+      240.0
+    ],
+    "top_z_mm": 280.0,
+    "water_range_mm": [
+      252.0,
+      268.0
+    ],
+    "outlet_window_z_mm": [
+      248.0,
+      272.0
+    ],
+    "front_arc_radius_mm": 30.812,
+    "sponge": {
+      "profile_area_mm2": 789.3,
+      "profile_bbox_mm": [
+        24.2,
+        53.4
+      ],
+      "height_mm": 238.0,
+      "volume_ml": 187.9
+    }
+  },
+  "parts": {
+    "foot": {
+      "volume_mm3": 25454.357,
+      "surface_area_mm2": 21574.147,
+      "bounding_box_mm": {
+        "x": 30.0,
+        "y": 58.2429,
+        "z": 60.0
+      },
+      "print_count": 1
+    },
+    "module": {
+      "volume_mm3": 32804.644,
+      "surface_area_mm2": 33424.851,
+      "bounding_box_mm": {
+        "x": 30.0,
+        "y": 58.2429,
+        "z": 91.2
+      },
+      "print_count": 2
+    },
+    "head": {
+      "volume_mm3": 17884.584,
+      "surface_area_mm2": 15363.823,
+      "bounding_box_mm": {
+        "x": 30.0,
+        "y": 58.2429,
+        "z": 41.2
+      },
+      "print_count": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "parts_valid",
+      "description": "Każda część to jedna poprawna bryła (REQ-001).",
+      "expected": {
+        "solids": 1,
+        "valid": true
+      },
+      "actual": {
+        "foot": {
+          "solids": 1,
+          "valid": true
+        },
+        "module": {
+          "solids": 1,
+          "valid": true
+        },
+        "head": {
+          "solids": 1,
+          "valid": true
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "fits_vase",
+      "description": "Plecy kolumny współśrodkowe ze szkłem, odstęp = back_gap; brak kolizji z najmniejszym szkłem (−vase_radial_tolerance); stopa stoi na dnie (REQ-002).",
+      "expected": {
+        "back_gap_mm": 1.0,
+        "overlap_smallest_glass_mm3": 0,
+        "bottom_z_mm": 0
+      },
+      "actual": {
+        "back_gap_mm": 1.0,
+        "overlap_smallest_glass_mm3": 0.0,
+        "bottom_z_mm": 0.0
+      },
+      "tolerance": 0.05,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "below_lid",
+      "description": "Szczyt filtra poniżej kołnierza pokrywy: ≤ vase_height − lid_collar_depth − top_clearance (REQ-002).",
+      "expected": {
+        "max_top_z_mm": 285.0
+      },
+      "actual": {
+        "top_z_mm": 280.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "footprint_share",
+      "description": "Udział profilu kolumny w przekroju wnętrza wazonu ≤ max_footprint_share (REQ-006).",
+      "expected": 0.08,
+      "actual": {
+        "share": 0.0711,
+        "profile_area_mm2": 1306.8,
+        "width_mm": 58.24,
+        "depth_mm": 30.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "modules_seat",
+      "description": "Kolejne części stykają się na półce i skosie 45° (odległość 0) bez kolizji; rura krótsza o riser_joint_gap (REQ-005).",
+      "expected": {
+        "overlap_mm3": 0,
+        "distance_mm": 0
+      },
+      "actual": {
+        "foot/module_1": {
+          "overlap_mm3": 0.0,
+          "distance_mm": 0.0
+        },
+        "module_1/module_2": {
+          "overlap_mm3": 0.0,
+          "distance_mm": 0.0
+        },
+        "module_2/head": {
+          "overlap_mm3": 0.0,
+          "distance_mm": 0.0
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "riser_bore_free",
+      "description": "Rura airliftu drożna od dna stopy do daszka (sonda Ø bore − 0,1), ścianka rury w każdej części (sonda Ø bore + 0,1).",
+      "expected": {
+        "bore_d_mm": 12.0
+      },
+      "actual": {
+        "inside_probe_mm3": 0.0,
+        "wall_probe_mm3": {
+          "foot": 100.222,
+          "module_1": 169.785,
+          "module_2": 169.785,
+          "head": 64.7736
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "airline_fits_riser",
+      "description": "Wężyk powietrza przechodzi przez otwór daszka i rurę do dna stopy bez kolizji; otwór = wężyk + 2 × luz (REQ-001).",
+      "expected": {
+        "airline_d_mm": 6.0,
+        "hole_d_mm": 7.0
+      },
+      "actual": {
+        "airline_overlap_mm3": 0.0,
+        "hole_edge_probe_mm3": 2.6578
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "riser_flow_area",
+      "description": "Przekrój przepływu rury (bore − wężyk) ≥ min_riser_flow_area (REQ-005).",
+      "expected": 60.0,
+      "actual": {
+        "flow_area_mm2": 84.8,
+        "equivalent_d_mm": 10.39,
+        "air_injection_z_mm": 3.0,
+        "submergence_mm": 257.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "outlet_at_water_level",
+      "description": "Wylot otwarty z rury do zbiornika w całym zakresie lustra wody (pionowa część okna), powyżej okna ścianka pełna (REQ-001, REQ-004).",
+      "expected": {
+        "water_level_mm": 260.0,
+        "water_range_mm": [
+          252.0,
+          268.0
+        ]
+      },
+      "actual": {
+        "probe_overlap_open_mm3": {
+          "z=252": 0.0,
+          "z=260": 0.0,
+          "z=268": 0.0
+        },
+        "probe_above_window_mm3": 0.4902
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "slots_above_substrate",
+      "description": "Ścianka zewnętrzna pełna w strefie podłoża (brak otworów do substrate_depth); szczeliny tylko w modułach, najniższa nad podłożem (REQ-004).",
+      "expected": {
+        "substrate_depth_mm": 50.0,
+        "missing_wall_in_substrate_mm3": 0
+      },
+      "actual": {
+        "missing_wall_in_substrate_mm3": 0.0,
+        "slot_area_per_module_mm3": 3852.7,
+        "lowest_slot_z_mm": 66.0,
+        "slots_per_module": 16,
+        "slot_width_mm": 1.2,
+        "wall_mm": 2.4
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "intakes_below_sponge",
+      "description": "Woda wchodzi do rury tylko wlotami przy dnie stopy (wewnątrz wkładu gąbki); ścianka rury pełna od wlotów do wylotu (poza szczelinami styku).",
+      "expected": {
+        "intakes": 3,
+        "riser_wall_missing_mm3": 0
+      },
+      "actual": {
+        "intake_open_mm3": 147.327,
+        "riser_wall_missing_mm3": {
+          "foot": 0.0,
+          "module_1": 0.0,
+          "module_2": 0.0,
+          "head": 0.0
+        },
+        "intake_angles_deg": [
+          0.0,
+          90.0,
+          -90.0
+        ]
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "printable_without_supports",
+      "description": "PETG bez podpór: stopa i moduły pionowo, głowica daszkiem do stołu; nawisy ≤ limit, brak poziomych sufitów, styk ze stołem ≥ min_bed_contact, mieści się na stole (REQ-003).",
+      "expected": [],
+      "actual": {
+        "foot": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 1306.8,
+          "size_mm": [
+            30.0,
+            58.2,
+            60.0
+          ],
+          "problems": []
+        },
+        "module": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 239.1,
+          "size_mm": [
+            30.0,
+            58.2,
+            91.2
+          ],
+          "problems": []
+        },
+        "head": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 1129.9,
+          "size_mm": [
+            30.0,
+            58.2,
+            41.2
+          ],
+          "problems": []
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    }
+  ],
+  "exports": {
+    "foot_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/stl/vase-filter-foot.stl",
+      "error": null
+    },
+    "foot_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/step/vase-filter-foot.step",
+      "error": null
+    },
+    "module_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/stl/vase-filter-module.stl",
+      "error": null
+    },
+    "module_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/step/vase-filter-module.step",
+      "error": null
+    },
+    "head_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/stl/vase-filter-head.stl",
+      "error": null
+    },
+    "head_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/step/vase-filter-head.step",
+      "error": null
+    },
+    "assembly_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/step/vase-filter-assembly.step",
+      "error": null
+    }
+  },
+  "previews": {
+    "in-vase": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/previews/in-vase.png",
+      "error": null
+    },
+    "front": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/previews/front.png",
+      "error": null
+    },
+    "section-head": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/previews/section-head.png",
+      "error": null
+    },
+    "section-foot": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/previews/section-foot.png",
+      "error": null
+    },
+    "exploded": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/previews/exploded.png",
+      "error": null
+    },
+    "print": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-filter/previews/print.png",
+      "error": null
+    }
+  }
+}
