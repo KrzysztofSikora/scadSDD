@@ -39,8 +39,9 @@ _REQUIRED_PARAMETER_IDS: set[str] = {
     "slot_width", "slot_pitch", "slot_length", "slot_rib", "slot_angle_deg", "slot_margin",
     "slot_field_half_angle_deg",
     "intake_count", "intake_width", "intake_height", "outlet_direction_deg",
-    "spout_bore", "spout_wall", "spout_angle_deg", "spout_lid_gap", "spout_mouth_rise", "spout_flare",
-    "spout_flare_length", "sieve_rib_width", "sieve_rib_pitch", "airline_outer_diameter",
+    "spout_bore", "spout_wall", "spout_angle_deg", "spout_lid_gap", "spout_mouth_rise", "outlet_tail_height",
+    "outlet_bar_length", "outlet_bar_width", "outlet_bar_direction_deg", "outlet_bar_offset", "outlet_hole_width",
+    "outlet_hole_length", "outlet_hole_pitch", "min_outlet_open_share", "airline_outer_diameter",
     "suction_cup_diameter", "suction_cup_height", "suction_neck_diameter", "suction_neck_length",
     "suction_head_diameter", "suction_clearance", "suction_neck_z", "suction_slot_travel", "suction_ear_rim",
     "template_thickness", "sponge_oversize",
@@ -153,16 +154,22 @@ class SpoutDims:
     outer_r_mm: float
     angle_deg: float              # axis above horizontal
     z0_mm: float                  # axis crosses the riser axis here
-    mouth_z_mm: float             # mouth cut horizontally (chimney top + spout_mouth_rise)
-    reach_mm: float               # lowest outer line at the mouth, horizontal distance from the riser axis
+    mouth_z_mm: float             # top of the outlet bar (chimney top + spout_mouth_rise)
+    reach_mm: float               # farthest point of the outlet from the riser axis, in plan
     area_mm2: float
     flow_share: float             # spout bore / riser bore
-    flare_outer_r_mm: float       # funnel: outer radius after the flare
-    flare_bore_r_mm: float        # funnel: bore radius after the flare
-    flare_t_mm: tuple[float, float]           # funnel cone along the axis (from the riser axis point)
-    rib_offsets_mm: tuple[float, ...]         # sieve ribs: offsets across the outlet direction
-    rib_width_mm: float           # V ribs, top flush with the mouth
-    sieve_open_mm2: float         # mouth opening minus ribs (plan)
+    tail_base_z_mm: float         # the tilted spout ends here; vertical transition up into the bar
+    tail_base_xy_mm: tuple[float, float]      # spout axis at the tail base (plan)
+    bar_centre_xy_mm: tuple[float, float]     # REQ-019: outlet bar centre (plan)
+    bar_dir_deg: float            # bar length direction in plan
+    bar_length_mm: float          # chamber length under the roof
+    bar_width_mm: float           # chamber width at the roof base
+    roof_z_mm: float              # roof base (45° gable above, ridge at + width/2)
+    hole_offsets_mm: tuple[float, ...]        # hole centres along the bar from its centre
+    hole_width_mm: float          # along the bar
+    hole_length_mm: float         # across the ridge
+    holes_area_mm2: float         # opening into the chamber (width × min(length, chamber width))
+    tail_flare_deg: float         # steepest tail wall from vertical (must stay ≤ max overhang)
 
 
 @dataclass(frozen=True)
@@ -314,40 +321,55 @@ def derive_dimensions(**overrides: float) -> Dimensions:
     z0 = H + value("spout_lid_gap") + sp_ro * ca - t_exit * sa
     if z0 + sp_ri / ca > H_tot:
         raise SpecificationError("Chimney too low for the spout: its bore would break through above the chimney top.")
-    # REQ-014: mouth spout_mouth_rise above the chimney top, funnel (flare) at the end, V-rib sieve in the mouth
-    rise_m, fl, fl_len = value("spout_mouth_rise"), value("spout_flare"), value("spout_flare_length")
-    mouth = H_tot + rise_m
-    if rise_m < 0 or fl <= 0 or fl_len <= 0:
-        raise SpecificationError("Funnel: spout_mouth_rise ≥ 0, spout_flare > 0 and spout_flare_length > 0.")
-    if alpha - math.degrees(math.atan2(fl, fl_len)) < 90.0 - value("max_overhang_angle_deg"):
+    # REQ-019: the tilted spout ends at the tail base; a vertical transition widens it into an outlet bar along
+    # outlet_bar_direction_deg with a 45° gable roof; a row of holes is cut vertically through the ridge
+    mouth = H_tot + value("spout_mouth_rise")
+    tail_h = value("outlet_tail_height")
+    bl, bw = value("outlet_bar_length"), value("outlet_bar_width")
+    b_off, b_dir = value("outlet_bar_offset"), value("outlet_bar_direction_deg")
+    hw, hl, hp = value("outlet_hole_width"), value("outlet_hole_length"), value("outlet_hole_pitch")
+    wt = value("spout_wall")
+    z_a = mouth - tail_h
+    if z_a < H_tot or tail_h <= 0:
+        raise SpecificationError("Outlet transition starts inside the chimney: spout_mouth_rise must exceed "
+                                 "outlet_tail_height.")
+    # roof: inner ridge bw/2 above the roof base; outer roof parallel (wall·√2 higher), flat top 2·wall/√2... wide
+    top_half = wt * (math.sqrt(2) - 1)                # outer flat top half width where the outer roof meets z = mouth
+    z_r = mouth - (bw / 2 + wt * math.sqrt(2) - top_half)
+    if z_r - z_a < 2.0:
+        raise SpecificationError("Outlet transition too short under the roof (< 2 mm).")
+    if bw >= 2 * sp_ri:
+        raise SpecificationError("Outlet bar not flat: outlet_bar_width must be narrower than the spout bore.")
+    t_a = (z_a - z0) / sa
+    h_a = t_a * ca
+    ph_o = math.radians(value("outlet_direction_deg"))
+    xa, ya = x_r + h_a * math.cos(ph_o), h_a * math.sin(ph_o)
+    ph_b = math.radians(b_dir)
+    xb, yb = xa + b_off * math.cos(ph_b), ya + b_off * math.sin(ph_b)
+    grow_far = bl / 2 + wt + abs(b_off) - sp_ro       # conservative: smallest base semi-axis against the far end
+    flare = math.degrees(math.atan2(grow_far, z_r - z_a))
+    if flare > value("max_overhang_angle_deg"):
         raise SpecificationError(
-            f"Funnel flares too fast: its underside is {alpha - math.degrees(math.atan2(fl, fl_len)):.1f}° "
-            f"< 90° − max_overhang_angle_deg.")
-    R_o, R_i = sp_ro + fl, sp_ri + fl
-    t_ax = (mouth - z0) / sa                         # axis meets the mouth plane
-    t_c = t_ax - R_o * ca / sa                       # cone ends below the whole mouth (mouth cuts the cylinder)
-    t_f = t_c - fl_len
-    if z0 + t_f * sa - sp_ro * ca < H_tot + 1.0:
-        raise SpecificationError("Spout too short for the funnel: the flare would start inside the chimney.")
-    reach = t_ax * ca + R_o / sa
-    if reach > W / 2 - rc:
-        raise SpecificationError(f"Spout reaches past the body: {reach:.1f} mm > body_width/2 − corner_radius.")
-    rib_w, rib_p = value("sieve_rib_width"), value("sieve_rib_pitch")
-    if rib_p - rib_w < 1.0 or rib_w <= 0:
-        raise SpecificationError(f"Sieve slots too narrow: sieve_rib_pitch − sieve_rib_width {rib_p - rib_w:.2f} < 1.0 mm.")
-    n_rib = 0                                        # ribs keep ≥ 1 mm from the funnel wall
-    while n_rib * rib_p / 2 + rib_w / 2 <= R_i - 1.0:
-        n_rib += 1
-    if n_rib < 1:
-        raise SpecificationError("Sieve has no ribs: the funnel mouth is narrower than one rib pitch.")
-    offs = tuple((k - (n_rib - 1) / 2) * rib_p for k in range(n_rib))
-    mouth_area = math.pi * R_i ** 2 / sa
-    open_area = mouth_area - sum(rib_w * 2 * math.sqrt(R_i ** 2 - u ** 2) / sa for u in offs)
+            f"Outlet transition flares too fast: wall {flare:.1f}° from vertical > max_overhang_angle_deg (taller "
+            f"transition or shorter bar).")
+    if hp - hw < 1.0 or hw <= 0 or hl <= 0:
+        raise SpecificationError(f"Outlet holes too dense: bridge outlet_hole_pitch − outlet_hole_width "
+                                 f"{hp - hw:.2f} < 1.0 mm.")
+    if hl > bw + 2 * wt - 1.0:
+        raise SpecificationError("Outlet holes cut through the bar sides: outlet_hole_length > bar width + 2 walls − 1.")
+    n_holes = int((bl - 2 * wt - hw) // hp) + 1 if bl - 2 * wt >= hw else 0
+    if n_holes < 1:
+        raise SpecificationError("Outlet bar too short for one hole.")
+    offs_h = tuple((k - (n_holes - 1) / 2) * hp for k in range(n_holes))
+    holes_area = n_holes * hw * min(hl, bw)
     sp_area = math.pi * sp_ri ** 2
-    if open_area < sp_area:
-        raise SpecificationError(f"Sieve chokes the spout: open {open_area:.1f} mm² < spout bore {sp_area:.1f} mm².")
+    if holes_area < value("min_outlet_open_share") * sp_area:
+        raise SpecificationError(
+            f"Outlet holes choke the spout: {holes_area:.1f} mm² < min_outlet_open_share × spout bore "
+            f"{value('min_outlet_open_share') * sp_area:.1f} mm².")
+    reach = max(bl / 2 + wt + abs(b_off) + h_a, h_a + sp_ro / sa)
     spout = SpoutDims(sp_ri, sp_ro, alpha, z0, mouth, reach, sp_area, sp_area / (math.pi * bore_r ** 2),
-                      R_o, R_i, (t_f, t_c), offs, rib_w, open_area)
+                      z_a, (xa, ya), (xb, yb), b_dir, bl, bw, z_r, offs_h, hw, hl, holes_area, flare)
     o_lo, o_hi = z0 - sp_ri / ca, mouth
     pw, ph = value("air_port_width"), value("air_port_height")
     if pw > 2 * ch_r or floor + 1.0 + ph > floor + ih:

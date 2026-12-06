@@ -98,11 +98,8 @@ requirements:
   - id: REQ-014
     text: "Dysza wyższa, zakończona szerszym lejkiem z żeberkami (sitkiem), żeby bąbelki ładnie leciały."
     source: "użytkownik, 2026-12-06 („zrób też dyszę wyższą oraz z jakimś sitkiem”; „zrób szerszy lejek z żeberkami”)"
-    status: active
-    verified_by:
-      - "check:outlet_open"
-      - "check:barb_fits_airline"
-      - "check:lid_fits"
+    status: superseded
+    superseded_by: REQ-019
   - id: REQ-015
     text: "Listwy zatrzasku na korpusie z większą ilością materiału, żeby nie urwały się po warstwie: wyrastają z ciągłego grzbietu tylnej ścianki."
     source: "użytkownik, 2026-12-06 („nadlej więcej materiału w tych zapinkach przy filtrze, bo urwie się po warstwie”; wybór „A: grzbiet pleców”)"
@@ -116,4 +113,23 @@ requirements:
     status: active
     verified_by:
       - "check:suction_mount"
+      - "check:printable_without_supports"
+  - id: REQ-017
+    text: "Sitko w wylocie nie jako kratka w poprzek wylotu (wymaga podpór/mostów), tylko jako żebra wewnątrz rurki dyszy — drukowalne bez podpór."
+    source: "użytkownik, 2026-12-06 („to sitko na wylocie chyba się popsuje w drukowaniu… zaprojektuj to nie jak kratkę, tylko jak żebra wewnątrz tej rurki”)"
+    status: superseded
+    superseded_by: REQ-019
+  - id: REQ-018
+    text: "Wylot wysoko nad kominem (jak w REQ-014), płaski i szeroki — długa, wąska szczelina („szyna”), żeby bąbelki wychodziły drobniejsze; drukowalny bez podpór."
+    source: "użytkownik, 2026-12-06 („zrób płaski szeroki wylot, żeby te bąbelki były drobne, zrób taką jakby szynę długą i wąską”; wybór „A: rybi ogon”)"
+    status: superseded
+    superseded_by: REQ-019
+  - id: REQ-019
+    text: "Wylot wysoko nad kominem (jak w REQ-014), podłużny, z rzędem małych dziurek, żeby wychodziło dużo małych bąbelków; drukowalny bez podpór."
+    source: "użytkownik, 2026-12-06 („zrób podłużny wylot z dziurkami, tak żeby było dużo małych bąbelków”; zastępuje płaską szczelinę z REQ-018)"
+    status: active
+    verified_by:
+      - "check:outlet_open"
+      - "check:barb_fits_airline"
+      - "check:lid_fits"
       - "check:printable_without_supports"

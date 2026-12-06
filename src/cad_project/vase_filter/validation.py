@@ -173,43 +173,66 @@ def run_checks(r: FilterResult) -> list[Check]:
                           "interference_per_side_mm": round(a.barb_interference_mm, 3),
                           "length_mm": a.barb_length_mm, "ridges": a.barb_ridges}, msg="barb wrong"))
 
-    # outlet (REQ-001/008/014): open from the bore up to the sieve, sieve slots open, closed in the opposite direction
+    # outlet (REQ-001/008/019): spout bore open from the riser to the tail base, chamber of the outlet bar open, every
+    # hole open into the chamber, roof material between the holes, closed in the opposite direction
     sp = d.spout
-    from cad_project.vase_filter.model import _spout_plane
-    sa = math.sin(math.radians(sp.angle_deg))
-    ca = math.cos(math.radians(sp.angle_deg))
-    rib_low = sp.mouth_z_mm - sp.rib_width_mm / 2
+    from build123d import BuildSketch, Polygon
+
+    from cad_project.geom_utils import convex_hull_solid
+    from cad_project.vase_filter.model import (
+        _ellipse_pts,
+        _prism,
+        _rect_pts,
+        _spout_plane,
+        _spout_section,
+    )
+    pl = _spout_plane(d)
+    sa, ca = math.sin(math.radians(sp.angle_deg)), math.cos(math.radians(sp.angle_deg))
     r_pr = sp.bore_r_mm - 0.3
-    t_probe = (rib_low - 0.3 - sp.z0_mm - r_pr * ca) / sa        # probe top stays under the rib tips
-    along = _vol(body & (_spout_plane(d) * Cylinder(r_pr, t_probe, align=_BOTTOM)))
-    ph = math.radians(b.outlet_dir_deg)
-    h_m = (sp.mouth_z_mm - sp.z0_mm) / math.tan(math.radians(sp.angle_deg))
-    xm, ym = a.riser_x_mm + h_m * math.cos(ph), h_m * math.sin(ph)
-    offs = sp.rib_offsets_mm
-    gaps = [(u0 + u1) / 2 for u0, u1 in zip(offs, offs[1:], strict=False)]
-    gap_w = sp.rib_offsets_mm[1] - sp.rib_offsets_mm[0] - sp.rib_width_mm if len(offs) > 1 else 0.0
-    sieve_open = 0.0
-    for u in gaps:
-        sieve_open += _vol(body & (Pos(xm - u * math.sin(ph), ym + u * math.cos(ph), rib_low - 1.0)
-                                   * Rot(0, 0, b.outlet_dir_deg) * Box(2.0, max(gap_w - 0.2, 0.1), 3.0,
-                                                                      align=_BOTTOM)))
-    rib_mat = sum(_vol(body & (Pos(xm - u * math.sin(ph), ym + u * math.cos(ph), sp.mouth_z_mm - 0.2)
-                               * Rot(0, 0, b.outlet_dir_deg) * Box(2.0, 0.2, 0.15, align=_BOTTOM))) for u in offs)
+    along = _vol(body & (pl * Cylinder(r_pr, (sp.tail_base_z_mm - sp.z0_mm - r_pr * ca) / sa, align=_BOTTOM)))
+    ph, p_bar = math.radians(b.outlet_dir_deg), math.radians(sp.bar_dir_deg)
+    bx, by = sp.bar_centre_xy_mm
+    zp = sp.tail_base_z_mm + 0.2
+    cx, cy, al, ac = _spout_section(d, sp.bore_r_mm - 0.3, zp)
+    chamber = convex_hull_solid(_ellipse_pts(cx, cy, al, ac, ph, zp)
+                                + _rect_pts(bx, by, sp.bar_length_mm - 0.6, sp.bar_width_mm - 0.6, p_bar,
+                                            sp.roof_z_mm - 0.2))
+    chamber_free = _vol(body & chamber)
+
+    def _box(u: float, length: float, width: float, z0: float, h: float) -> Part:
+        with BuildSketch() as s:
+            Polygon(*[(x, y) for x, y, _ in _rect_pts(bx + u * math.cos(p_bar), by + u * math.sin(p_bar), length, width,
+                                                         p_bar, 0.0)], align=None)
+        return _prism(s.sketch, z0, h)
+
+    holes_free = sum(_vol(body & _box(u, sp.hole_width_mm - 0.3, min(sp.hole_length_mm, sp.bar_width_mm) - 0.6,
+                                      sp.roof_z_mm + 0.3, sp.mouth_z_mm - sp.roof_z_mm + 0.2))
+                     for u in sp.hole_offsets_mm)
+    hp = sp.hole_offsets_mm[1] - sp.hole_offsets_mm[0] if len(sp.hole_offsets_mm) > 1 else 0.0
+    bridges = [(u0 + u1) / 2 for u0, u1 in zip(sp.hole_offsets_mm, sp.hole_offsets_mm[1:], strict=False)]
+    bridge_mat = [_vol(body & _box(u, 0.3, 0.3, sp.mouth_z_mm - 0.4, 0.3)) for u in bridges]
     back = _vol(body & _hline(a.riser_x_mm, sp.z0_mm, b.outlet_dir_deg + 180.0, a.outer_r_mm + 1.0))
-    checks.append(_check("outlet_open", "Dziobek wylotu otwarty z rury aż do sitka, skośnie w górę "
-                         "(spout_angle_deg) w kierunku outlet_direction_deg (wzdłuż szkła); lejek z żeberkami V "
-                         "w wylocie, szczeliny sitka otwarte, wolne pole ≥ przekrój dziobka; w przeciwną stronę "
-                         "ścianka pełna (REQ-001, REQ-008, REQ-011, REQ-014).",
-                         along < _OVERLAP_LIMIT_MM3 and back > _OVERLAP_LIMIT_MM3 and sieve_open < _OVERLAP_LIMIT_MM3
-                         and rib_mat > _OVERLAP_LIMIT_MM3 and sp.sieve_open_mm2 >= sp.area_mm2,
+    checks.append(_check("outlet_open", "Wylot otwarty: dziobek od rury do podstawy przejścia (skośnie w górę, "
+                         "spout_angle_deg, w kierunku outlet_direction_deg), komora belki drożna, każda dziurka w "
+                         "grzbiecie otwarta do komory, dach między dziurkami pełny, przekrój dziurek ≥ "
+                         "min_outlet_open_share × dziobek; w przeciwną stronę ścianka pełna (REQ-001, REQ-008, "
+                         "REQ-011, REQ-019).",
+                         along < _OVERLAP_LIMIT_MM3 and back > _OVERLAP_LIMIT_MM3 and chamber_free < _OVERLAP_LIMIT_MM3
+                         and holes_free < _OVERLAP_LIMIT_MM3 and all(v > _OVERLAP_LIMIT_MM3 / 10 for v in bridge_mat)
+                         and sp.holes_area_mm2 >= p.value("min_outlet_open_share") * sp.area_mm2,
                          {"direction_deg": b.outlet_dir_deg, "angle_deg": sp.angle_deg, "probe_along_mm3": 0,
-                          "sieve_slots_mm3": 0, "sieve_open_mm2_min": round(sp.area_mm2, 1)},
+                          "chamber_probe_mm3": 0, "holes_probe_mm3": 0, "bridge_material": "> 0 each",
+                          "holes_area_mm2_min": round(p.value("min_outlet_open_share") * sp.area_mm2, 1)},
                          {"probe_along_mm3": round(along, 6), "probe_opposite_mm3": round(back, 4),
-                          "sieve_slots_mm3": round(sieve_open, 6), "rib_material_mm3": round(rib_mat, 4),
-                          "ribs": len(offs), "sieve_open_mm2": round(sp.sieve_open_mm2, 1),
-                          "spout_area_mm2": round(sp.area_mm2, 1), "flow_share": round(sp.flow_share, 3),
-                          "mouth_z_mm": sp.mouth_z_mm, "mouth_above_chimney_mm": round(sp.mouth_z_mm - b.total_mm, 2),
-                          "funnel_d_mm": round(2 * sp.flare_bore_r_mm, 2), "reach_mm": round(sp.reach_mm, 1)},
+                          "chamber_probe_mm3": round(chamber_free, 6), "holes_probe_mm3": round(holes_free, 6),
+                          "bridge_material_mm3": [round(v, 4) for v in bridge_mat], "holes": len(sp.hole_offsets_mm),
+                          "hole_mm": [sp.hole_width_mm, sp.hole_length_mm], "hole_pitch_mm": round(hp, 2),
+                          "holes_area_mm2": round(sp.holes_area_mm2, 1), "spout_area_mm2": round(sp.area_mm2, 1),
+                          "flow_share": round(sp.flow_share, 3), "bar_mm": [sp.bar_length_mm, sp.bar_width_mm],
+                          "bar_direction_deg": sp.bar_dir_deg, "tail_base_z_mm": sp.tail_base_z_mm,
+                          "top_z_mm": sp.mouth_z_mm, "top_above_chimney_mm": round(sp.mouth_z_mm - b.total_mm, 2),
+                          "transition_wall_from_vertical_deg": round(sp.tail_flare_deg, 1),
+                          "reach_mm": round(sp.reach_mm, 1)},
                          msg="outlet wrong"))
 
     # water path (REQ-004): into the cavity only through slots/lid; into the riser only at the floor

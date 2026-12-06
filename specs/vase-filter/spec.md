@@ -8,7 +8,7 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku |
 | Identyfikator modelu  | `vase-shrimp-filter-001` |
-| Wersja specyfikacji   | `1.5.0`                           |
+| Wersja specyfikacji   | `1.7.0`                           |
 | Jednostki             | milimetry (mm)                    |
 
 ## Opis funkcjonalny
@@ -18,8 +18,8 @@ krewetkami (REQ-004), **gotowy po wydruku** (REQ-007): podłącza się wężyk
 z pompki do króćca, wkłada gąbkę i filtr działa. Bez klejenia, bez
 składania toru powietrza. Filtr ma ok. **6 × 3 cm i 7 cm wysokości**,
 stoi na wierzchu podłoża przy szkle (REQ-008) i jest przypięty do szyby
-dwiema kupnymi przyssawkami (REQ-016); dysza wylotu sięga 12 mm ponad
-komin (REQ-014). Profil to soczewka:
+dwiema kupnymi przyssawkami (REQ-016); belka wylotu z dziurkami sięga
+15 mm ponad komin (REQ-019). Profil to soczewka:
 plecy są łukiem współśrodkowym ze szkłem Ø153, czoło jest wypukłe
 (REQ-002). Zajmuje ok. 7 % przekroju wazonu (REQ-006).
 
@@ -41,9 +41,9 @@ Działanie (airlift):
    wchodzi do rury tuż nad dnem.
 2. Bąbelki unoszą wodę rurą do **dziobka wylotu** nad pokrywką. Dziobek
    wychodzi z komina stromo w górę (70°) **wzdłuż szkła** (REQ-008,
-   REQ-011, REQ-014) i kończy się **lejkiem z sitkiem** z żeberek,
-   ściętym poziomo 12 mm nad kominem. Sitko dzieli bąble na drobniejsze, a
-   bąble wychodzą równym strumieniem w górę przy szybie.
+   REQ-011) i przechodzi w **podłużną belkę wylotu** wzdłuż szkła, 15 mm
+   nad kominem. W kalenicy belki jest **rząd małych dziurek** (REQ-019),
+   które dzielą strumień na wiele drobnych bąbelków wzdłuż szyby.
 3. Woda wpływa szczelinami czoła i pokrywki, przechodzi przez **gąbkę** w
    dół i dopiero przy dnie wpada do rury przez wloty (REQ-004). Gąbka jest
    barierą dla młodych krewetek i podłożem bakterii.
@@ -63,7 +63,7 @@ Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py vase-f
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.5.0"
+  spec_version: "1.7.0"
   units: "mm"
 
 parameters:
@@ -188,16 +188,26 @@ parameters:
      description: "Kanał dziobka wylotu (REQ-011): 38,5 mm² = 77 % przekroju rury."}
   - {id: spout_wall, name: "Ścianka dziobka", value: 1.2, unit: mm, tolerance: 0.05,
      description: "Ścianka dziobka."}
-  - {id: spout_mouth_rise, name: "Wylot ponad kominem", value: 12.0, unit: mm, tolerance: 0.1,
-     description: "Wylot dziobka (ścięty poziomo) tyle ponad szczytem komina (REQ-014)."}
-  - {id: spout_flare, name: "Poszerzenie lejka", value: 2.0, unit: mm, tolerance: 0.1,
-     description: "Lejek na końcu dziobka: promień kanału rośnie o tyle (REQ-014)."}
-  - {id: spout_flare_length, name: "Długość lejka", value: 5.0, unit: mm, tolerance: 0.1,
-     description: "Długość lejka wzdłuż osi dziobka; spód lejka nawis ≤ max_overhang_angle_deg."}
-  - {id: sieve_rib_width, name: "Żeberko sitka", value: 1.6, unit: mm, tolerance: 0.05,
-     description: "Żeberka w wylocie lejka (przekrój V 45°, góra równo z wylotem)."}
-  - {id: sieve_rib_pitch, name: "Podziałka żeberek", value: 3.0, unit: mm, tolerance: 0.05,
-     description: "Rozstaw żeberek sitka (szczeliny = podziałka − żeberko)."}
+  - {id: spout_mouth_rise, name: "Wylot ponad kominem", value: 15.0, unit: mm, tolerance: 0.1,
+     description: "Wierzch belki wylotu z dziurkami tyle ponad szczytem komina (REQ-019)."}
+  - {id: outlet_tail_height, name: "Wysokość przejścia", value: 14.0, unit: mm, tolerance: 0.1,
+     description: "Pionowe przejście z dziobka Ø spout_bore w podłużną belkę wylotu; ścianki ≤ max_overhang_angle_deg od pionu."}
+  - {id: outlet_bar_length, name: "Długość belki wylotu", value: 20.0, unit: mm, tolerance: 0.1,
+     description: "Podłużny wylot (REQ-019): długość komory pod dachem, w kierunku outlet_bar_direction_deg."}
+  - {id: outlet_bar_width, name: "Szerokość komory belki", value: 3.0, unit: mm, tolerance: 0.05,
+     description: "Szerokość komory u podstawy dachu 45°; grzbiet dachu w połowie szerokości wyżej."}
+  - {id: outlet_bar_direction_deg, name: "Kierunek belki", value: 80.0, unit: deg, tolerance: 0.0,
+     description: "Kierunek długości belki w rzucie (od +X wokół osi wazonu; 90° = stycznie do szyby)."}
+  - {id: outlet_bar_offset, name: "Przesunięcie belki", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Środek belki przesunięty od osi dziobka (u podstawy przejścia) wzdłuż belki — z dala od wężyka."}
+  - {id: outlet_hole_width, name: "Szerokość dziurki", value: 1.2, unit: mm, tolerance: 0.05,
+     description: "Dziurki wycięte pionowo w grzbiecie dachu belki: szerokość wzdłuż belki."}
+  - {id: outlet_hole_length, name: "Długość dziurki", value: 3.0, unit: mm, tolerance: 0.05,
+     description: "Długość dziurki w poprzek grzbietu (= szerokość komory: otwiera ją na całą szerokość)."}
+  - {id: outlet_hole_pitch, name: "Podziałka dziurek", value: 2.2, unit: mm, tolerance: 0.05,
+     description: "Rozstaw dziurek wzdłuż belki (mostek = podziałka − szerokość)."}
+  - {id: min_outlet_open_share, name: "Min. przekrój dziurek", value: 0.7, unit: "-", tolerance: 0.0,
+     description: "Suma przekrojów dziurek / przekrój dziobka — więcej oporu dławi airlift."}
   - {id: airline_outer_diameter, name: "Średnica zewn. wężyka", value: 6.0, unit: mm, tolerance: 0.0,
      description: "Wężyk 4/6 na króćcu — dysza/lejek nie może go dotykać."}
   - {id: spout_angle_deg, name: "Kąt dziobka", value: 70.0, unit: deg, tolerance: 0.0,
@@ -282,24 +292,30 @@ filtr na +X.
     na trzonie Ø`barb_shaft_diameter`;
   * długość `barb_length` nad kominem, zbieżny koniec;
   * pod grzbietami skos 45°, więc drukuje się bez podpór.
-* **Dziobek wylotu** (REQ-011, REQ-014):
+* **Dziobek wylotu** (REQ-011, REQ-019):
   * kanał Ø`spout_bore` (38,5 mm², 77 % przekroju rury), ścianka
     `spout_wall`;
   * oś pochylona `spout_angle_deg` = 70° od poziomu, w kierunku
     `outlet_direction_deg` = 70° (wzdłuż szkła, 20° ku szybie);
   * oś przecina oś rury na Z 59,1, a najniższy punkt dziobka jest
     `spout_lid_gap` nad pokrywką;
-  * **lejek**: na długości `spout_flare_length` kanał i ścianka
-    rozszerzają się o `spout_flare` (kanał Ø11, zewn. Ø13,4), dalej
-    walec. Spód lejka ma 48° od poziomu, więc drukuje się bez podpór;
-  * wylot ścięty poziomo `spout_mouth_rise` nad szczytem komina (Z 82),
-    sięga 15,5 mm od osi rury;
-  * **sitko**: żeberka `sieve_rib_width` co `sieve_rib_pitch` (3 szt.,
-    wzdłuż kierunku wylotu), przekrój V 45°, wierzch równo z wylotem.
-    Ostrze V drukuje się jako krótki most (≤ 11,7 mm). Wolne pole
-    51 mm² ≥ przekrój dziobka;
+  * dziobek kończy się na Z 71 (`spout_mouth_rise` − `outlet_tail_height`
+    nad kominem). Od tej wysokości pionowe **przejście** (otoczka wypukła)
+    prowadzi do **belki wylotu** (REQ-019);
+  * **belka**: wewnątrz `outlet_bar_length` × `outlet_bar_width` (20 × 3),
+    ścianka `spout_wall`, oś pod kątem `outlet_bar_direction_deg` = 80°
+    (wzdłuż szkła), środek przesunięty o `outlet_bar_offset` od osi
+    dziobka. Ściany przejścia mają ≤ 37° od pionu. Dach jest dwuspadowy
+    45° (wewnętrzna kalenica Z ≈ 83,8), a wierzch belki leży
+    `spout_mouth_rise` nad szczytem komina (Z 85);
+  * **dziurki**: rząd prostokątnych otworów `outlet_hole_width` ×
+    `outlet_hole_length` (1,2 × 3) co `outlet_hole_pitch` (2,2), wycięty
+    pionowo przez kalenicę. Przy 20 mm mieści się 8 dziurek o łącznym
+    przekroju 28,8 mm² (75 % dziobka), z mostkami 1,0 mm. Ścianki dziurek
+    są pionowe, a mostki opierają się na dachu 45°, więc nic nie wisi w
+    powietrzu;
   * wężyk 4/6 na króćcu (Ø zewn. `airline_outer_diameter` + wcisk) nie
-    dotyka dziobka ani lejka.
+    dotyka dziobka ani belki wylotu.
 * **Pokrywka**:
   * profil gniazda minus `lid_clearance`, grubość `lid_thickness`;
   * wycięcie na komin i pod dziobkiem z lejkiem (cień rzutu dziobka;
@@ -361,13 +377,18 @@ filtr na +X.
      too flat”);
    * Ø dziobka < Ø rury, zewnętrzna Ø ≤ komin;
    * kanał nie przebija się nad szczyt komina;
-   * spód lejka (kąt dziobka − atan(`spout_flare`/`spout_flare_length`))
-     ≥ 90° − `max_overhang_angle_deg` („Funnel flares too fast”); lejek
-     zaczyna się ≥ 1 mm nad kominem („Spout too short for the funnel”);
+   * przejście do belki zaczyna się nad kominem (`spout_mouth_rise` >
+     `outlet_tail_height`, „Outlet transition starts inside the
+     chimney”) i ma ≥ 2 mm pod dachem („too short under the roof”);
+   * `outlet_bar_width` < Ø dziobka („Outlet bar not flat”);
+   * ściany przejścia ≤ `max_overhang_angle_deg` od pionu („Outlet
+     transition flares too fast”);
    * zasięg ≤ `body_width`/2 − `corner_radius`;
-   * sitko: `sieve_rib_pitch` − `sieve_rib_width` ≥ 1,0 mm, co najmniej
-     jedno żeberko ≥ 1 mm od ścianki lejka, wolne pole ≥ przekrój
-     dziobka („Sieve chokes the spout”).
+   * dziurki: mostek `outlet_hole_pitch` − `outlet_hole_width` ≥ 1,0 mm
+     („Outlet holes too dense”), `outlet_hole_length` ≤ belka + 2
+     ścianki − 1 („cut through the bar sides”), co najmniej jedna dziurka
+     („too short for one hole”), łączny przekrój ≥
+     `min_outlet_open_share` × dziobek („Outlet holes choke the spout”).
 6. Port powietrza mieści się w kanale i w wysokości wlotów.
 7. Króciec uszczelnia: r kanału < r trzonu < r wężyka < r grzbietu, wcisk
    ≤ 0,6 mm/stronę, długość mieści grzbiety, nie szerszy niż komin.

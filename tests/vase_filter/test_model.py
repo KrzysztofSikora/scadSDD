@@ -53,7 +53,7 @@ def test_barb_grips_the_hose(built):
 
 
 def test_spout_rises_along_the_glass(built):
-    """REQ-011 / REQ-014: steep spout above the lid, mouth spout_mouth_rise above the chimney, funnel + sieve."""
+    """REQ-011 / REQ-019: steep spout above the lid, outlet bar top spout_mouth_rise above the chimney, row of holes."""
     b, sp = built.dimensions.body, built.dimensions.spout
     assert sp.angle_deg >= 90.0 - p.value("max_overhang_angle_deg")
     assert sp.mouth_z_mm == pytest.approx(b.total_mm + p.value("spout_mouth_rise"))
@@ -63,8 +63,14 @@ def test_spout_rises_along_the_glass(built):
     t_out = (ro - sp.bore_r_mm * sa) / ca
     assert sp.z0_mm + t_out * sa - sp.bore_r_mm * ca > b.body_mm
     assert sp.flow_share > 0.7
-    assert sp.flare_bore_r_mm == pytest.approx(sp.bore_r_mm + p.value("spout_flare"))
-    assert len(sp.rib_offsets_mm) >= 1 and sp.sieve_open_mm2 >= sp.area_mm2
+    # outlet bar: transition starts above the chimney, walls within the overhang limit, holes with ≥ 1 mm bridges
+    assert b.total_mm <= sp.tail_base_z_mm < sp.roof_z_mm < sp.mouth_z_mm
+    assert sp.tail_flare_deg <= p.value("max_overhang_angle_deg")
+    assert sp.bar_length_mm == p.value("outlet_bar_length") and sp.bar_dir_deg == p.value("outlet_bar_direction_deg")
+    offs = sp.hole_offsets_mm
+    assert len(offs) >= 2 and all(b1 - a1 - sp.hole_width_mm >= 1.0 - 1e-9 for a1, b1 in zip(offs, offs[1:], strict=False))
+    assert max(abs(u) for u in offs) + sp.hole_width_mm / 2 <= sp.bar_length_mm / 2
+    assert sp.holes_area_mm2 >= p.value("min_outlet_open_share") * sp.area_mm2
 
 
 def test_front_grid_has_connectors(built):
@@ -133,10 +139,14 @@ def test_suction_ears(built):
         ({"latch_lip_length": 12}, "Latch lip too long"),
         ({"latch_tab_slot": 0.5}, "smaller than the tab width"),
         ({"latch_angle_deg": 22}, "does not fit the back arc"),
-        ({"spout_flare": 4.0}, "Funnel flares too fast"),
-        ({"sieve_rib_pitch": 2.2}, "Sieve slots too narrow"),
-        ({"sieve_rib_width": 3.0, "sieve_rib_pitch": 4.5}, "Sieve chokes"),
-        ({"spout_mouth_rise": 0}, "Spout too short for the funnel"),
+        ({"outlet_tail_height": 16}, "starts inside the chimney"),
+        ({"outlet_tail_height": 4}, "too short under the roof"),
+        ({"outlet_bar_width": 8}, "Outlet bar not flat"),
+        ({"outlet_bar_length": 30}, "flares too fast"),
+        ({"outlet_hole_pitch": 2.0}, "Outlet holes too dense"),
+        ({"outlet_hole_length": 4.5}, "cut through the bar sides"),
+        ({"outlet_bar_length": 2}, "too short for one hole"),
+        ({"outlet_hole_width": 0.6}, "choke the spout"),
         ({"suction_neck_length": 1.2}, "Suction ear too thin"),
         ({"suction_neck_z": 12}, "reaches the substrate"),
         ({"suction_neck_z": 56}, "reaches the lid seat"),

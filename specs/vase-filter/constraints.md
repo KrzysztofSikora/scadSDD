@@ -40,6 +40,14 @@
   zginane przez przyssawkę w poprzek płytki, ale drukuje się pionowo, więc
   zgina się wzdłuż warstw. Udział w przekroju wazonu (REQ-006) liczy
   profil bez uszu.
-* **Sitko w lejku**: ostrza żeberek V drukują się jako krótkie mosty
-  (≤ 11,7 mm), co check drukowalności dopuszcza (krawędź, nie sufit).
-  Jeśli mosty opadają, pomaga wolniejszy wentylator / most w slicerze.
+* **Belka wylotu z dziurkami** (od v1.7.0, REQ-019) zastąpiła sitko z
+  żeber (v1.6.0). Dach belki ma 45°, ścianki dziurek są pionowe, a mostki
+  1,0 mm między dziurkami stoją na dachu, więc nie ma mostów w powietrzu.
+  Check drukowalności widzi tylko nawisy i poziome sufity, a nie krawędzie
+  wiszące w powietrzu (lekcja z kratki V w v1.4.0). Dlatego brak mostów
+  sprawdza się konstrukcyjnie: dziurka zaczyna się na wysokości podstawy
+  dachu (`roof_z`), nad pustą komorą. Długość belki (20 mm) ogranicza
+  wężyk 4/6 na króćcu z jednej strony i pasek pokrywki ≥ `lid_slot_margin`
+  z drugiej; dłuższa belka wymaga przesunięcia króćca (nowa wersja).
+  Dziurki 1,2 mm to 3 ścieżki dyszy 0,4. Ich rozmiar bąbli zależy też od
+  przepływu pompki; wartości są do potwierdzenia wydrukiem.

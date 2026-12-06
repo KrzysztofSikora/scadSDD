@@ -398,3 +398,99 @@ rzędy co 4 mm, łącznik 2 mm, skos 45°.
 * Wymiary przyssawki: Ø20, łebek Ø8, szyjka Ø4 × 2, 5 mm do szyjki —
   zmierzyć kupione przyssawki.
 * Wysokość zawieszenia Z 26, szczelina 6 mm, brzeg ucha 2,5 mm.
+
+## 2026-12-06 — v1.6.0 — Sitko jako żebra wzdłuż osi wewnątrz lejka zamiast kratki
+
+**Wymagania**: REQ-017 (`requirements.yaml`)
+
+**Problem**:
+* Użytkownik: „to sitko na wylocie chyba się popsuje w drukowaniu, bo tam
+  będą podpory potrzebne; zaprojektuj to nie jak kratkę, tylko jak żebra
+  wewnątrz tej rurki”.
+* Słusznie: każde żeberko V z v1.4.0 zaczynało się ostrzem rozpiętym w
+  powietrzu przez wylot, czyli mostem do 11,7 mm. Check
+  `printable_without_supports` tego nie wykrył, bo szuka poziomych
+  sufitów, a ostrze to krawędź.
+
+**Rozważone opcje**: konstrukcję wskazał użytkownik (żebra wewnątrz
+rurki), więc bez osobnego wyboru opcji. Do potwierdzenia zostały liczba
+i grubość żeber.
+
+**Decyzja**:
+* 8 żeber 1,2 mm wzdłuż osi dyszy, od ścianki lejka do Ø7 (`spout_bore`),
+  rozłożonych co 45°, bez żebra dokładnie u góry ani u dołu.
+* Żebro zaczyna się tam, gdzie stożek lejka odchodzi od Ø7. Jego dolna
+  krawędź leży na ściance stożka (rośnie razem z lejkiem 0 → 2 mm), a
+  wolna krawędź jest równoległa do osi (70°).
+* Boki żeber to płaszczyzny zawierające oś, więc mają ≥ 70° od poziomu.
+  Wierzch żeber jest równo z poziomym wylotem.
+* Środek Ø7 jest wolny na całej długości. Szczeliny między żebrami mają
+  1,55 mm przy Ø7 i 3,1 mm przy ściance. Wolny przekrój 95 − 8·1,2·2
+  = 75,8 mm² (było 51 z kratką).
+* `outlet_open` mierzy teraz drożność Ø7 przez cały wylot, materiał na
+  każdym żebrze i wolną przestrzeń między żebrami.
+
+**Zmienione parametry / konsekwencje**:
+* Usunięte: `sieve_rib_width`, `sieve_rib_pitch`.
+* Nowe: `sieve_fin_count` 8, `sieve_fin_thickness` 1,2.
+* Lokalny układ dziobka ma teraz stały kierunek x (poziomo, w poprzek
+  wylotu), żeby kąty żeber były jednoznaczne.
+
+**Wartości do potwierdzenia przez użytkownika**: 8 żeber × 1,2 mm.
+
+## 2026-12-06 — v1.7.0 — Podłużny wylot: belka z rzędem dziurek zamiast lejka z żebrami
+
+**Wymagania**: REQ-019 (zastępuje REQ-018, który zastąpił REQ-014 i REQ-017)
+
+**Problem**:
+* Użytkownik chciał płaskiego, szerokiego wylotu („szyna długa i wąska”),
+  żeby bąbelki były drobne. Wybrał opcję „A: rybi ogon”, czyli pionowe
+  przejście ze szczeliną 26 × 1,5 mm na górze (REQ-018).
+* Przy wdrożeniu szczelina 26 mm się nie zmieściła. W kierunku króćca
+  przejście wchodzi na wężyk 4/6 (oś 6,45 mm od rury), a w drugą stronę
+  zostawia mniej niż `lid_slot_margin` 2,5 mm paska pokrywki. Z 45
+  sprawdzonych układów zmieścił się tylko 20 × 2,0 pod 80°.
+* Zanim zapadła decyzja o szczelinie, użytkownik zmienił wymaganie: „zrób
+  podłużny wylot z dziurkami, tak żeby było dużo małych bąbelków”
+  (REQ-019).
+
+**Rozważone opcje**:
+* Rybi ogon ze szczeliną 26 × 1,5 (wybór użytkownika do REQ-018):
+  niewykonalny przez kolizję z wężykiem i pokrywką.
+* Szczelina 20 × 2,0: mieści się, ale jest krótsza i szersza od żądanej.
+* Belka z rzędem dziurek (REQ-019, wskazana przez użytkownika): ta sama
+  obwiednia co szczelina 20 mm, ale strumień dzieli się na 8 małych.
+
+**Decyzja**:
+* Dziobek 70° kończy się na Z 71 (`spout_mouth_rise` 15 −
+  `outlet_tail_height` 14 nad kominem).
+* Dalej pionowe przejście (otoczka wypukła przekroju dziobka i belki), ze
+  ścianami ≤ 37° od pionu.
+* Belka wewnątrz 20 × 3 mm, oś pod 80° (wzdłuż szkła), środek 2 mm od osi
+  dziobka. Dach dwuspadowy 45°, a wierzch belki na Z 85.
+* W kalenicy rząd 8 dziurek 1,2 × 3 mm co 2,2 mm (mostki 1,0 mm), łącznie
+  28,8 mm² = 75 % przekroju dziobka (`min_outlet_open_share` 0,7).
+* Ścianki dziurek są pionowe, a mostki stoją na dachu 45°, więc nie ma
+  mostów w powietrzu ani poziomych sufitów.
+* Pasek pokrywki przy wycięciu ma 2,51 mm (≥ 2,5), a wężyk na króćcu nie
+  dotyka belki.
+* `outlet_open` sprawdza: drożność dziobka do podstawy przejścia, komorę
+  belki, każdą dziurkę, materiał w każdym mostku i przekrój dziurek.
+
+**Zmienione parametry / konsekwencje**:
+* Usunięte: `spout_flare`, `spout_flare_length`, `sieve_fin_count`,
+  `sieve_fin_thickness`.
+* Nowe: `outlet_tail_height` 14, `outlet_bar_length` 20,
+  `outlet_bar_width` 3,0, `outlet_bar_direction_deg` 80,
+  `outlet_bar_offset` 2,0, `outlet_hole_width` 1,2,
+  `outlet_hole_length` 3,0, `outlet_hole_pitch` 2,2,
+  `min_outlet_open_share` 0,7.
+* `spout_mouth_rise` 12 → 15 (wierzch belki).
+* Dziurki dają 75 % przekroju dziobka, więc mogą lekko dławić przepływ.
+  Dłuższa belka (więcej dziurek) wymaga przesunięcia króćca, czyli nowej
+  wersji.
+
+**Wartości do potwierdzenia przez użytkownika**:
+* Belka 20 × 3 mm pod 80° (długość ograniczona wężykiem i pokrywką).
+* 8 dziurek 1,2 × 3 mm co 2,2 mm, wierzch 15 mm nad kominem.
+* `min_outlet_open_share` 0,7.

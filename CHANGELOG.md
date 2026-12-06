@@ -7,6 +7,16 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-shrimp-filter-001` v1.7.0 — podłużny wylot z dziurkami**: dziobek
+  przechodzi pionowym przejściem w belkę 20 × 3 mm wzdłuż szkła, z dachem
+  45° i rzędem 8 dziurek 1,2 × 3 mm (co 2,2 mm) w kalenicy, 15 mm nad
+  kominem. Wiele małych strumieni daje drobniejsze bąbelki; druk bez
+  podpór. Sitko z żeber z v1.6.0 usunięte (REQ-019).
+- **`vase-shrimp-filter-001` v1.6.0 — sitko z żeber wewnątrz lejka**:
+  zamiast kratki żeberek V w poprzek wylotu (ostrza zaczynały się mostem
+  w powietrzu) jest 8 żeber 1,2 mm wzdłuż osi dyszy, wyrastających ze
+  stożka lejka. Druk bez podpór, środek Ø7 wolny, wolny przekrój 75,8 mm²
+  (REQ-017).
 - **`vase-shrimp-filter-001` v1.5.0 — mocniejsze listwy i mocowanie do
   szyby**: listwy zatrzasku wyrastają z grzbietu tylnej ścianki
   podniesionego o 2,6 mm na całym łuku pleców, więc na linii warstw jest

@@ -10,9 +10,9 @@ In the vase the parts stand on the substrate (Z + ``substrate_depth``).
   air channel in that bridge — from the hose barb on the chimney top down to
   a port into the riser at the floor (REQ-007: no hose to thread, no joint
   in the air path). Above the lid the riser forms a chimney with a steep outlet
-  spout pointing up along the glass (REQ-008, REQ-011, REQ-014): it ends in a
-  funnel cut horizontally above the chimney top, with a sieve of V ribs in the
-  mouth; the bore ends in a 45° cone.
+  spout pointing up along the glass (REQ-008, REQ-011, REQ-019): it ends in a
+  vertical transition above the chimney into an outlet bar along the glass with
+  a 45° roof and a row of small holes through its ridge (REQ-019); the bore ends in a 45° cone.
 * **lid** (printed flat): slotted plate lying flush in a seat of the rim,
   notched around the chimney and under the spout, with a grip bar. Latch (REQ-010,
   REQ-013): the −Y end (45° chamfer) goes under a fixed nose of the body, then
@@ -52,7 +52,12 @@ from build123d import (
     revolve,
 )
 
-from cad_project.geom_utils import as_part, check_single_valid_solid, revolve_profile
+from cad_project.geom_utils import (
+    as_part,
+    check_single_valid_solid,
+    convex_hull_solid,
+    revolve_profile,
+)
 from cad_project.vase_filter import parameters as p
 from cad_project.vase_filter.parameters import Dimensions
 
@@ -147,36 +152,59 @@ def _hull(pts: list[tuple[float, float]]) -> list[tuple[float, float]]:
     return lower[:-1] + upper[:-1]
 
 
-def _spout_footprint(d: Dimensions, extra: float) -> Sketch:
-    """Plan footprint (shadow) of the outlet spout with its funnel, grown by ``extra`` (the lid must drop past it).
+def _ellipse_pts(cx: float, cy: float, a_along: float, b_across: float, ph: float, z: float,
+                 n: int = 48) -> list[tuple[float, float, float]]:
+    """Ellipse in a horizontal plane: semi-axis ``a_along`` in plan direction ``ph`` (rad), ``b_across`` across."""
+    c, s = math.cos(ph), math.sin(ph)
+    return [(cx + a_along * math.cos(q) * c - b_across * math.sin(q) * s,
+             cy + a_along * math.cos(q) * s + b_across * math.sin(q) * c, z)
+            for q in (2 * math.pi * k / n for k in range(n))]
 
-    Hull of the shadows of the spout cross-sections: a circle of radius r(t) at axial position t projects to an
-    ellipse (r·sin α along the outlet direction, r across); each is grown to (r·sin α + extra, r + extra), which
-    contains its offset by ``extra``. Sections run up to the one whose lowest point is on the mouth plane.
+
+def _rect_pts(cx: float, cy: float, length: float, width: float, ph: float, z: float) -> list[tuple[float, float, float]]:
+    c, s = math.cos(ph), math.sin(ph)
+    return [(cx + u * length / 2 * c - v * width / 2 * s, cy + u * length / 2 * s + v * width / 2 * c, z)
+            for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def _spout_section(d: Dimensions, r: float, z: float) -> tuple[float, float, float, float]:
+    """Horizontal section of the tilted spout cylinder (radius ``r``) at height z: (cx, cy, along, across)."""
+    a, sp = d.airlift, d.spout
+    sa, ca = math.sin(math.radians(sp.angle_deg)), math.cos(math.radians(sp.angle_deg))
+    h = (z - sp.z0_mm) / sa * ca
+    ph = math.radians(d.body.outlet_dir_deg)
+    return a.riser_x_mm + h * math.cos(ph), h * math.sin(ph), r / sa, r
+
+
+def _spout_footprint(d: Dimensions, extra: float) -> Sketch:
+    """Plan footprint (shadow) of the outlet — tilted spout up to the tail base + outlet bar — grown by ``extra``.
+
+    Spout: hull of the shadows of its cross-sections (a circle of radius r at axial t projects to an ellipse
+    r·sin α along × r across, grown to (r·sin α + extra, r + extra), which contains its offset by ``extra``)
+    up to the section whose lowest point is at the tail base. Bar: convex hull of the base ellipse and the
+    bar outline (grown by the wall and ``extra``). The lid must drop past all of it.
     """
     a, sp = d.airlift, d.spout
     sa, ca = math.sin(math.radians(sp.angle_deg)), math.cos(math.radians(sp.angle_deg))
-    t_f, t_c = sp.flare_t_mm
-    t_end = (sp.mouth_z_mm - sp.z0_mm + sp.flare_outer_r_mm * ca) / sa
-
-    def radius(t: float) -> float:
-        if t <= t_f:
-            return sp.outer_r_mm
-        if t >= t_c:
-            return sp.flare_outer_r_mm
-        return sp.outer_r_mm + (sp.flare_outer_r_mm - sp.outer_r_mm) * (t - t_f) / (t_c - t_f)
-
-    ts = sorted({0.0, t_f, t_c, t_end} | {t_end * k / 40 for k in range(41)})
-    pts: list[tuple[float, float]] = []
-    for tt in ts:
-        r = radius(tt)
-        for k in range(72):
-            q = 2 * math.pi * k / 72
-            pts.append((tt * ca + (r * sa + extra) * math.cos(q), (r + extra) * math.sin(q)))
+    r = sp.outer_r_mm
+    t_end = (sp.tail_base_z_mm - sp.z0_mm + r * ca) / sa
     ph = math.radians(d.body.outlet_dir_deg)
     cp, sn = math.cos(ph), math.sin(ph)
+    pts: list[tuple[float, float]] = []
+    for k in range(41):
+        tt = t_end * k / 40
+        for j in range(72):
+            q = 2 * math.pi * j / 72
+            h, u = tt * ca + (r * sa + extra) * math.cos(q), (r + extra) * math.sin(q)
+            pts.append((a.riser_x_mm + h * cp - u * sn, h * sn + u * cp))
+    cx, cy, al, ac = _spout_section(d, r, sp.tail_base_z_mm)
+    pts += [(x, y) for x, y, _ in _ellipse_pts(cx, cy, al + extra, ac + extra, ph, 0.0)]
+    wt = sp.outer_r_mm - sp.bore_r_mm
+    bx, by = sp.bar_centre_xy_mm
+    pts += [(x, y) for x, y, _ in _rect_pts(bx, by, sp.bar_length_mm + 2 * (wt + extra),
+                                              sp.bar_width_mm + 2 * (wt + extra), math.radians(sp.bar_dir_deg), 0.0)]
     with BuildSketch() as s:
-        Polygon(*[(a.riser_x_mm + h * cp - u * sn, h * sn + u * cp) for h, u in _hull(pts)], align=None)
+        Polygon(*_hull(pts), align=None)
     return s.sketch
 
 
@@ -329,11 +357,10 @@ def build_body(pf: Profiles, d: Dimensions) -> tuple[Part, tuple[float, ...]]:
                                          top_only=True), 0.0, a.outer_r_mm + _OVERRUN_MM)
     for ang in angles:
         body = as_part(body - Pos(a.riser_x_mm, 0, 0) * Rot(0, 0, ang) * window)
-    # outlet spout (REQ-011, REQ-014): steep along the glass, funnel above the chimney, V-rib sieve in the mouth
-    outer, bore_sp, ribs = _spout(d)
+    # outlet (REQ-011, REQ-019): steep spout along the glass, then an outlet bar with a row of holes in its ridge
+    outer, bore_sp = _spout(d)
     body = as_part(body + (outer - Pos(a.riser_x_mm, 0, 0) * bore))   # the spout must not plug the riser
-    body = as_part(body - bore_sp)
-    body = as_part(body + ribs)
+    body = as_part(body - bore_sp - _outlet_holes(d))
     # front slots
     # front slots (REQ-012): horizontal, rising 45° outwards through the wall; columns leave vertical connectors
     r_in, r_out, k = pr.front_r_mm - pr.wall_mm, pr.front_r_mm, s.rise_mm / pr.wall_mm
@@ -356,37 +383,50 @@ def _spout_plane(d: Dimensions) -> Plane:
     a, sp, b = d.airlift, d.spout, d.body
     al, ph = math.radians(sp.angle_deg), math.radians(b.outlet_dir_deg)
     zdir = (math.cos(al) * math.cos(ph), math.cos(al) * math.sin(ph), math.sin(al))
-    return Plane(origin=(a.riser_x_mm, 0.0, sp.z0_mm), z_dir=zdir)
+    # local x = horizontal, across the outlet direction → local y points up
+    return Plane(origin=(a.riser_x_mm, 0.0, sp.z0_mm), x_dir=(-math.sin(ph), math.cos(ph), 0.0), z_dir=zdir)
 
 
-def _spout(d: Dimensions) -> tuple[Part, Part, Part]:
-    """(outer, bore, sieve ribs) of the outlet spout; outer and bore start on the riser axis.
-
-    The spout ends in a funnel (cone from flare_t[0] to flare_t[1], then a cylinder), cut horizontally at
-    the mouth; V ribs (45° sides) lie in the mouth with their tops flush with it (REQ-014).
+def _spout(d: Dimensions) -> tuple[Part, Part]:
+    """(outer, bore) of the outlet (REQ-019): tilted spout from the riser axis up to the tail base, then a vertical
+    transition (convex hull) into an outlet bar with a 45° gable roof. The holes are cut separately
+    (:func:`_outlet_holes`). Transition walls stay within the overhang limit (derive_dimensions); roof 45°.
     """
     sp = d.spout
     pl = _spout_plane(d)
-    t_f, t_c = sp.flare_t_mm
-    end = t_c + 3 * sp.flare_outer_r_mm + 20.0
-    below = Pos(0, 0, sp.mouth_z_mm) * Box(400, 400, 200, align=(Align.CENTER, Align.CENTER, Align.MAX))
-    outer_full = pl * revolve_profile([(0.0, 0.0), (sp.outer_r_mm, 0.0), (sp.outer_r_mm, t_f),
-                                       (sp.flare_outer_r_mm, t_c), (sp.flare_outer_r_mm, end), (0.0, end)])
-    outer = as_part(outer_full & below)
-    bore = as_part((pl * revolve_profile([(0.0, 0.0), (sp.bore_r_mm, 0.0), (sp.bore_r_mm, t_f),
-                                          (sp.flare_bore_r_mm, t_c), (sp.flare_bore_r_mm, end), (0.0, end)]))
-                   & (Pos(0, 0, _OVERRUN_MM) * below))
-    ph = math.radians(d.body.outlet_dir_deg)
-    e_h = (math.cos(ph), math.sin(ph), 0.0)
-    e_u = (-math.sin(ph), math.cos(ph), 0.0)
-    h_m = (sp.mouth_z_mm - sp.z0_mm) / math.tan(math.radians(sp.angle_deg))
-    origin = (d.airlift.riser_x_mm + h_m * e_h[0], h_m * e_h[1], sp.mouth_z_mm)
-    w = sp.rib_width_mm / 2
-    with BuildSketch(Plane(origin=origin, x_dir=e_u, z_dir=e_h)) as rs:
-        for u in sp.rib_offsets_mm:
-            Polygon((u - w, 0.0), (u + w, 0.0), (u, -w), align=None)
-    ribs = as_part(extrude(rs.sketch, 4 * sp.flare_outer_r_mm, both=True) & outer)
-    return outer, bore, ribs
+    z_a, z_m, z_r = sp.tail_base_z_mm, sp.mouth_z_mm, sp.roof_z_mm
+    ph, pb = math.radians(d.body.outlet_dir_deg), math.radians(sp.bar_dir_deg)
+    wt = sp.outer_r_mm - sp.bore_r_mm
+    length = 3 * (z_m - sp.z0_mm) + 20.0
+    below_a = Pos(0, 0, z_a) * Box(400, 400, 200, align=(Align.CENTER, Align.CENTER, Align.MAX))
+    spout_o = as_part((pl * Cylinder(sp.outer_r_mm, length, align=_BOTTOM)) & below_a)
+    spout_i = as_part((pl * Cylinder(sp.bore_r_mm, length, align=_BOTTOM)) & below_a)
+    zb = z_a - 0.3                                       # hulls start a little lower: they overlap the spout
+    tuck = 0.02                       # outer hull base strictly inside the cylinder: no tangent faces
+    spill = 0.15                      # bore hull base wider than the bore: covers its cut at z_a (no ceiling ring)
+    bx, by = sp.bar_centre_xy_mm
+    L, w = sp.bar_length_mm, sp.bar_width_mm
+    top_half = wt * (math.sqrt(2) - 1)
+    cx, cy, al, ac = _spout_section(d, sp.outer_r_mm - tuck, zb)
+    bar_o = convex_hull_solid(_ellipse_pts(cx, cy, al, ac, ph, zb)
+                              + _rect_pts(bx, by, L + 2 * wt, w + 2 * wt, pb, z_r)
+                              + _rect_pts(bx, by, L + 2 * wt, 2 * top_half, pb, z_m))
+    cx, cy, al, ac = _spout_section(d, sp.bore_r_mm + spill, zb)
+    ridge = [(bx + u * L / 2 * math.cos(pb), by + u * L / 2 * math.sin(pb), z_r + w / 2) for u in (-1, 1)]
+    bar_i = convex_hull_solid(_ellipse_pts(cx, cy, al, ac, ph, zb) + _rect_pts(bx, by, L, w, pb, z_r) + ridge)
+    return as_part(spout_o + bar_o), as_part(spout_i + bar_i)
+
+
+def _outlet_holes(d: Dimensions) -> Part:
+    """Row of holes cut vertically through the ridge of the outlet bar (REQ-019): vertical walls, open top."""
+    sp = d.spout
+    pb = math.radians(sp.bar_dir_deg)
+    bx, by = sp.bar_centre_xy_mm
+    with BuildSketch() as sk:
+        for u in sp.hole_offsets_mm:
+            Polygon(*[(x, y) for x, y, _ in _rect_pts(bx + u * math.cos(pb), by + u * math.sin(pb),
+                                                         sp.hole_width_mm, sp.hole_length_mm, pb, 0.0)], align=None)
+    return _prism(sk.sketch, sp.roof_z_mm + 0.01, sp.mouth_z_mm - sp.roof_z_mm + 1.0)
 
 
 def _wedge(k: float, z0: float, z1: float) -> Part:
