@@ -494,3 +494,35 @@ i grubość żeber.
 * Belka 20 × 3 mm pod 80° (długość ograniczona wężykiem i pokrywką).
 * 8 dziurek 1,2 × 3 mm co 2,2 mm, wierzch 15 mm nad kominem.
 * `min_outlet_open_share` 0,7.
+
+## 2026-12-06 — v1.8.0 — Belka wylotu wyprostowana (90°) i wycentrowana na osi filtra
+
+**Wymagania**: REQ-020 (`requirements.yaml`)
+
+**Problem**: użytkownik: „wyprostuj ten element, żeby był wycentrowany,
+bo jest lekko pod kątem”. Belka z v1.7.0 stała pod 80° (10° skosu względem
+pleców), a jej środek był przesunięty o 2 mm od osi dziobka, czyli ok.
+6 mm od osi filtra.
+
+**Rozważone opcje**: zmiana parametrów na polecenie użytkownika, bez
+zmiany konstrukcji, więc bez osobnego wyboru opcji. Sprawdzone warianty:
+* 90°, środek na osi filtra (y = 0): wszystkie checki przechodzą, pasek
+  pokrywki 3,43 mm, ściany przejścia 43,1° od pionu (limit 45°);
+* 90°, środek nad osią dziobka (y = 4,06): pasek pokrywki 2,05 mm <
+  `lid_slot_margin` 2,5, więc odrzucony.
+
+**Decyzja**:
+* `outlet_bar_direction_deg` 80 → 90: belka równoległa do pleców.
+* `outlet_bar_offset` zmienia znaczenie: to odległość środka belki od osi
+  symetrii filtra (y = 0) w rzucie, a nie przesunięcie od osi dziobka.
+  Wartość 2,0 → 0,0. Środek belki leży w X nad podstawą przejścia.
+* Wymiary belki i dziurek bez zmian.
+
+**Zmienione parametry / konsekwencje**:
+* Ściany przejścia są bardziej pochylone (43,1° od pionu zamiast 37°), ale
+  nadal w limicie 45°, a druk jest bez podpór.
+* Pasek pokrywki przy wycięciu ma 3,43 mm zamiast 2,51.
+* Test sprawdza symetrię zbudowanej belki względem y = 0.
+
+**Wartości do potwierdzenia przez użytkownika**: brak nowych (nadal
+aktualne te z v1.7.0).

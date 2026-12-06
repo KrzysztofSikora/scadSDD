@@ -7,6 +7,10 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-shrimp-filter-001` v1.8.0 — belka wylotu prosto i na środku**:
+  belka z dziurkami jest równoległa do pleców (90° zamiast 80°) i
+  symetryczna względem osi filtra (przesunięcie 0 zamiast 2 mm). Pasek
+  pokrywki przy wycięciu ma 3,43 mm (było 2,51) (REQ-020).
 - **`vase-shrimp-filter-001` v1.7.0 — podłużny wylot z dziurkami**: dziobek
   przechodzi pionowym przejściem w belkę 20 × 3 mm wzdłuż szkła, z dachem
   45° i rzędem 8 dziurek 1,2 × 3 mm (co 2,2 mm) w kalenicy, 15 mm nad

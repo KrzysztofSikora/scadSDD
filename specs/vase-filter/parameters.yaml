@@ -8,7 +8,7 @@
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.7.0"
+  spec_version: "1.8.0"
   units: "mm"
 
 parameters:
@@ -141,10 +141,10 @@ parameters:
      description: "Podłużny wylot (REQ-019): długość komory pod dachem, w kierunku outlet_bar_direction_deg."}
   - {id: outlet_bar_width, name: "Szerokość komory belki", value: 3.0, unit: mm, tolerance: 0.05,
      description: "Szerokość komory u podstawy dachu 45°; grzbiet dachu w połowie szerokości wyżej."}
-  - {id: outlet_bar_direction_deg, name: "Kierunek belki", value: 80.0, unit: deg, tolerance: 0.0,
+  - {id: outlet_bar_direction_deg, name: "Kierunek belki", value: 90.0, unit: deg, tolerance: 0.0,
      description: "Kierunek długości belki w rzucie (od +X wokół osi wazonu; 90° = stycznie do szyby)."}
-  - {id: outlet_bar_offset, name: "Przesunięcie belki", value: 2.0, unit: mm, tolerance: 0.1,
-     description: "Środek belki przesunięty od osi dziobka (u podstawy przejścia) wzdłuż belki — z dala od wężyka."}
+  - {id: outlet_bar_offset, name: "Przesunięcie belki", value: 0.0, unit: mm, tolerance: 0.1,
+     description: "Środek belki od osi symetrii filtra (y = 0) w rzucie; 0 = belka wycentrowana (REQ-020). Środek leży nad podstawą przejścia w X."}
   - {id: outlet_hole_width, name: "Szerokość dziurki", value: 1.2, unit: mm, tolerance: 0.05,
      description: "Dziurki wycięte pionowo w grzbiecie dachu belki: szerokość wzdłuż belki."}
   - {id: outlet_hole_length, name: "Długość dziurki", value: 3.0, unit: mm, tolerance: 0.05,

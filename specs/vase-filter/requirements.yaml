@@ -133,3 +133,11 @@ requirements:
       - "check:barb_fits_airline"
       - "check:lid_fits"
       - "check:printable_without_supports"
+  - id: REQ-020
+    text: "Belka wylotu prosta i wycentrowana: równoległa do pleców (stycznie do szyby) i symetryczna względem osi filtra, bez skosu."
+    source: "użytkownik, 2026-12-06 („wyprostuj ten element, żeby był wycentrowany, bo jest lekko pod kątem”)"
+    status: active
+    verified_by:
+      - "check:outlet_open"
+      - "check:lid_fits"
+      - "check:printable_without_supports"

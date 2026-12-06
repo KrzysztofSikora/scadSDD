@@ -344,9 +344,9 @@ def derive_dimensions(**overrides: float) -> Dimensions:
     h_a = t_a * ca
     ph_o = math.radians(value("outlet_direction_deg"))
     xa, ya = x_r + h_a * math.cos(ph_o), h_a * math.sin(ph_o)
-    ph_b = math.radians(b_dir)
-    xb, yb = xa + b_off * math.cos(ph_b), ya + b_off * math.sin(ph_b)
-    grow_far = bl / 2 + wt + abs(b_off) - sp_ro       # conservative: smallest base semi-axis against the far end
+    xb, yb = xa, b_off                                # centre over the tail base in X, b_off from the symmetry plane
+    shift = math.hypot(xb - xa, yb - ya)              # bar centre vs spout axis at the tail base
+    grow_far = bl / 2 + wt + shift - sp_ro       # conservative: smallest base semi-axis against the far end
     flare = math.degrees(math.atan2(grow_far, z_r - z_a))
     if flare > value("max_overhang_angle_deg"):
         raise SpecificationError(
@@ -367,7 +367,7 @@ def derive_dimensions(**overrides: float) -> Dimensions:
         raise SpecificationError(
             f"Outlet holes choke the spout: {holes_area:.1f} mm² < min_outlet_open_share × spout bore "
             f"{value('min_outlet_open_share') * sp_area:.1f} mm².")
-    reach = max(bl / 2 + wt + abs(b_off) + h_a, h_a + sp_ro / sa)
+    reach = max(bl / 2 + wt + shift + h_a, h_a + sp_ro / sa)
     spout = SpoutDims(sp_ri, sp_ro, alpha, z0, mouth, reach, sp_area, sp_area / (math.pi * bore_r ** 2),
                       z_a, (xa, ya), (xb, yb), b_dir, bl, bw, z_r, offs_h, hw, hl, holes_area, flare)
     o_lo, o_hi = z0 - sp_ri / ca, mouth

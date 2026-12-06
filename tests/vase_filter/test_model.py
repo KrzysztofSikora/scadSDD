@@ -73,6 +73,19 @@ def test_spout_rises_along_the_glass(built):
     assert sp.holes_area_mm2 >= p.value("min_outlet_open_share") * sp.area_mm2
 
 
+def test_outlet_bar_straight_and_centred(built):
+    """REQ-020: outlet bar parallel to the back (90°) and symmetric about the filter axis (y = 0), measured on the body."""
+    from build123d import Box, Pos
+
+    sp = built.dimensions.spout
+    assert sp.bar_dir_deg == pytest.approx(90.0)
+    assert sp.bar_centre_xy_mm[1] == pytest.approx(p.value("outlet_bar_offset")) == pytest.approx(0.0)
+    top = built.body & (Pos(sp.bar_centre_xy_mm[0], 0, sp.roof_z_mm + 1.0) * Box(40, 60, 2.0))
+    bb = top.bounding_box()
+    assert abs(bb.min.Y + bb.max.Y) < 0.01
+    assert abs(bb.size.Y - (sp.bar_length_mm + 2 * (sp.outer_r_mm - sp.bore_r_mm))) < 0.01
+
+
 def test_front_grid_has_connectors(built):
     """REQ-012: horizontal slots in rows with vertical connectors; slot ceiling within the overhang limit."""
     s = built.dimensions.slots
