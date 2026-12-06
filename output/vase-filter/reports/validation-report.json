@@ -1,15 +1,15 @@
 {
   "status": "passed",
   "model_id": "vase-shrimp-filter-001",
-  "spec_version": "1.0.0",
-  "generated_at": "2026-12-06T13:57:10.957349+00:00",
+  "spec_version": "1.2.0",
+  "generated_at": "2026-12-06T16:31:11.480004+00:00",
   "derived": {
     "placement_z_mm": 50.0,
-    "outlet_window_z_mm": [
-      61.0,
-      68.0
+    "outlet_spout_z_mm": [
+      56.69705627484772,
+      70.0
     ],
-    "outlet_direction_deg": 90.0,
+    "outlet_direction_deg": 70.0,
     "air_injection_z_mm": 3.0,
     "riser_flow_area_mm2": 50.3,
     "sponge": {
@@ -23,8 +23,8 @@
   },
   "parts": {
     "body": {
-      "volume_mm3": 21530.879,
-      "surface_area_mm2": 24030.608,
+      "volume_mm3": 21662.737,
+      "surface_area_mm2": 24463.048,
       "bounding_box_mm": {
         "x": 30.0,
         "y": 58.2429,
@@ -33,8 +33,8 @@
       "print_count": 1
     },
     "lid": {
-      "volume_mm3": 1969.541,
-      "surface_area_mm2": 2899.475,
+      "volume_mm3": 1831.832,
+      "surface_area_mm2": 2651.07,
       "bounding_box_mm": {
         "x": 26.8245,
         "y": 55.6429,
@@ -148,7 +148,7 @@
       },
       "actual": {
         "inside_probe_mm3": 0.0,
-        "wall_probe_mm3": 321.346,
+        "wall_probe_mm3": 293.127,
         "flow_area_mm2": 50.3
       },
       "tolerance": null,
@@ -191,17 +191,19 @@
     },
     {
       "id": "outlet_open",
-      "description": "Wylot w kominku otwarty z rury w kierunku outlet_direction_deg (wzdłuż szkła), w przeciwną stronę ścianka pełna (REQ-001, REQ-008).",
+      "description": "Dziobek wylotu otwarty z rury aż za wylot, skośnie w górę (spout_angle_deg) w kierunku outlet_direction_deg (wzdłuż szkła); w przeciwną stronę ścianka pełna (REQ-001, REQ-008, REQ-011).",
       "expected": {
-        "direction_deg": 90.0,
-        "outlet_z_mm": [
-          61.0,
-          68.0
-        ]
+        "direction_deg": 70.0,
+        "angle_deg": 45.0,
+        "probe_along_mm3": 0
       },
       "actual": {
         "probe_along_mm3": 0.0,
-        "probe_opposite_mm3": 0.1886
+        "probe_opposite_mm3": 0.233,
+        "spout_area_mm2": 38.5,
+        "flow_share": 0.766,
+        "mouth_z_mm": 70.0,
+        "reach_mm": 15.0
       },
       "tolerance": null,
       "status": "passed",
@@ -214,7 +216,7 @@
         "riser_wall_missing_mm3": 0
       },
       "actual": {
-        "slot_open_mm3": 1944.1,
+        "slot_open_mm3": 1959.6,
         "wall_missing_below_slots_mm3": 0.0,
         "intake_open_mm3": 76.8,
         "riser_wall_missing_mm3": 0.0,
@@ -228,18 +230,41 @@
     },
     {
       "id": "lid_fits",
-      "description": "Pokrywka leży na półce (styk), bez kolizji, równo z krawędzią; luz boczny = lid_clearance (REQ-007).",
+      "description": "Pokrywka leży na półce (styk), bez kolizji, równo z krawędzią; luz boczny = lid_clearance; pas przy wycięciu pod dziobkiem ≥ pełny brzeg (REQ-007, REQ-011).",
       "expected": {
         "overlap_mm3": 0,
-        "side_gap_mm": 0.3
+        "side_gap_mm": 0.3,
+        "strip_at_spout_mm": ">= 2.5"
       },
       "actual": {
         "overlap_mm3": 0.0,
         "distance_mm": 0.0,
         "flush_mm": 0.0,
-        "side_gap_mm": 0.3
+        "side_gap_mm": 0.3,
+        "strip_at_spout_mm": 3.39
       },
       "tolerance": 0.05,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "lid_latched",
+      "description": "Pokrywka zamknięta: uniesiona o 0,6 mm (luz klina 0,3·√2 = 0,42) zahacza o nosek (koniec −Y) i o haczyk języczka; szczeliny języczka otwarte, odkształcenie ≤ max_snap_strain (REQ-010).",
+      "expected": {
+        "nose_hit_mm3": "> 0",
+        "tongue_hit_mm3": "> 0",
+        "slit_material_mm3": 0,
+        "strain_max": 0.02
+      },
+      "actual": {
+        "nose_hit_mm3": 1.698,
+        "tongue_hit_mm3": 0.6915,
+        "slit_material_mm3": 0.0,
+        "strain": 0.0107,
+        "hook_overlap_mm": 0.7,
+        "nose_overlap_mm": 1.5
+      },
+      "tolerance": null,
       "status": "passed",
       "message": ""
     },
@@ -277,7 +302,7 @@
         "lid": {
           "max_overhang_deg": 0.0,
           "horizontal_ceilings": [],
-          "bed_contact_mm2": 795.6,
+          "bed_contact_mm2": 741.1,
           "size_mm": [
             26.8,
             55.6,

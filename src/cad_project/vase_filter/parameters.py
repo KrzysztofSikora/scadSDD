@@ -34,8 +34,11 @@ _REQUIRED_PARAMETER_IDS: set[str] = {
     "airline_inner_diameter", "barb_ridge_diameter", "barb_shaft_diameter", "barb_length", "barb_ridges",
     "lid_thickness", "lid_seat", "lid_clearance", "lid_slot_width", "lid_slot_pitch", "lid_slot_margin",
     "grip_length", "grip_height",
+    "latch_nose_overlap", "latch_nose_height", "latch_angle_deg", "latch_tongue_width", "latch_tongue_length",
+    "latch_slit_width", "latch_hook_overlap", "max_snap_strain",
     "slot_width", "slot_pitch", "slot_margin", "slot_field_half_angle_deg",
-    "intake_count", "intake_width", "intake_height", "outlet_width", "outlet_height", "outlet_direction_deg",
+    "intake_count", "intake_width", "intake_height", "outlet_direction_deg",
+    "spout_bore", "spout_wall", "spout_angle_deg", "spout_lid_gap",
     "template_thickness", "sponge_oversize",
     "max_footprint_share", "max_overhang_angle_deg", "max_part_size", "min_bed_contact",
 }
@@ -116,7 +119,7 @@ class BodyDims:
     lid_seat_mm: float
     lid_clearance_mm: float
     cavity_height_mm: float       # floor top → lid underside (sponge height)
-    outlet_z_mm: tuple[float, float]
+    outlet_z_mm: tuple[float, float]          # spout bore at the riser axis (lowest) … mouth
     outlet_dir_deg: float
 
 
@@ -134,6 +137,34 @@ class SlotDims:
 
 
 @dataclass(frozen=True)
+class SpoutDims:
+    bore_r_mm: float
+    outer_r_mm: float
+    angle_deg: float              # axis above horizontal
+    z0_mm: float                  # axis crosses the riser axis here
+    mouth_z_mm: float             # mouth cut horizontally (= chimney top)
+    reach_mm: float               # lowest outer line at the mouth, horizontal distance from the riser axis
+    area_mm2: float
+    flow_share: float             # spout bore / riser bore
+
+
+@dataclass(frozen=True)
+class LatchDims:
+    nose_overlap_mm: float        # nose over the chamfered lid end (−Y), in plan at the rim
+    nose_height_mm: float         # nose above the rim
+    nose_k_mm: float              # nose underside plane: y − z = k (part coordinates)
+    lid_end_y_mm: float           # −Y extreme of the lid
+    angle_deg: float              # tongue centre on the back arc (+Y side)
+    tongue_width_mm: float
+    tongue_length_mm: float
+    tongue_thickness_mm: float    # back wall below the seat
+    slit_width_mm: float
+    hook_overlap_mm: float
+    hook_tip_z_mm: float          # arrowhead tip height (part Z)
+    strain: float                 # 1.5·t·y/L²
+
+
+@dataclass(frozen=True)
 class Dimensions:
     vase_inner_r_mm: float
     vase_radial_tol_mm: float
@@ -147,16 +178,25 @@ class Dimensions:
     intake_count: int
     intake_width_mm: float
     intake_height_mm: float
-    outlet_width_mm: float
-    outlet_height_mm: float
+    spout: SpoutDims
     grip_length_mm: float
     grip_height_mm: float
+    latch: LatchDims
     template_mm: float
     sponge_oversize_mm: float
     footprint_share: float
     max_overhang_deg: float
     max_part_size_mm: float
     min_bed_contact_mm2: float
+
+
+def _lens_half_width(rb: float, cf: float, rf: float, rc: float) -> float:
+    """Half width (|y| max) of a lens = circle(rb) ∩ circle(rf at cf) with corners filleted by ``rc``."""
+    # fillet centre: distance rb − rc from the origin and rf − rc from (cf, 0)
+    a, b = rb - rc, rf - rc
+    xc = (a ** 2 - b ** 2 + cf ** 2) / (2 * cf)
+    yc = math.sqrt(max(a ** 2 - xc ** 2, 0.0))
+    return yc + rc
 
 
 def derive_dimensions(**overrides: float) -> Dimensions:
@@ -216,16 +256,29 @@ def derive_dimensions(**overrides: float) -> Dimensions:
     if cav_h < ih + 10.0:
         raise SpecificationError(f"Body too low: sponge height {cav_h:.1f} mm < intake_height + 10 mm.")
     cone_z = H_tot - top - bore_r
-    ow, oh = value("outlet_width"), value("outlet_height")
-    o_lo = H + 1.0                                   # 1 mm above the lid
-    o_hi = o_lo + oh
-    if o_hi > H_tot - top:
+    # spout (REQ-011): Ø spout_bore at spout_angle_deg towards outlet_direction_deg, mouth cut at the chimney top
+    sp_ri = value("spout_bore") / 2
+    sp_ro = sp_ri + value("spout_wall")
+    alpha = value("spout_angle_deg")
+    if not 90.0 - value("max_overhang_angle_deg") <= alpha < 90.0:
         raise SpecificationError(
-            f"Outlet does not fit the chimney: top {o_hi:.1f} mm > chimney top − top_thickness {H_tot - top:.1f} mm.")
-    if cone_z <= o_lo + ow / 2:
-        raise SpecificationError("Chimney too low: the bore cone closes before the outlet opens.")
-    if ow >= 2 * bore_r:
-        raise SpecificationError(f"Outlet wider than the bore: outlet_width {ow} ≥ riser_bore.")
+            f"Spout ceiling too flat: spout_angle_deg {alpha} < 90° − max_overhang_angle_deg (or ≥ 90°).")
+    if sp_ri >= bore_r:
+        raise SpecificationError(f"Spout wider than the riser: spout_bore {2 * sp_ri} ≥ riser_bore {2 * bore_r}.")
+    if sp_ro > ro:
+        raise SpecificationError(f"Spout wider than the chimney: outer Ø {2 * sp_ro:.1f} > {2 * ro:.1f}.")
+    sa, ca = math.sin(math.radians(alpha)), math.cos(math.radians(alpha))
+    t_exit = (ro - sp_ro * sa) / ca                  # lower outer line leaves the chimney
+    z0 = H + value("spout_lid_gap") + sp_ro * ca - t_exit * sa
+    if z0 + sp_ri / ca > H_tot:
+        raise SpecificationError("Chimney too low for the spout: its bore would break through above the chimney top.")
+    t_mouth = (H_tot - z0 + sp_ro * ca) / sa
+    reach = t_mouth * ca + sp_ro * sa
+    if reach > W / 2 - rc:
+        raise SpecificationError(f"Spout reaches past the body: {reach:.1f} mm > body_width/2 − corner_radius.")
+    sp_area = math.pi * sp_ri ** 2
+    spout = SpoutDims(sp_ri, sp_ro, alpha, z0, H_tot, reach, sp_area, sp_area / (math.pi * bore_r ** 2))
+    o_lo, o_hi = z0 - sp_ri / ca, H_tot
     pw, ph = value("air_port_width"), value("air_port_height")
     if pw > 2 * ch_r or floor + 1.0 + ph > floor + ih:
         raise SpecificationError("Air port must fit the channel and lie within the intake height.")
@@ -285,6 +338,42 @@ def derive_dimensions(**overrides: float) -> Dimensions:
     if not 1 <= nin <= 3 or iw >= 2 * bore_r:
         raise SpecificationError("Intakes: 1 ≤ intake_count ≤ 3 (back and sides of the riser), intake_width < bore.")
 
+    # --- lid latch (REQ-010): nose at the −Y end, snap tongue in the back wall --------------
+    lid_r = rc - (t - seat) - lid_c                   # lid end corner radius
+    if lid_r <= 0:
+        raise SpecificationError("Lid corner vanishes: corner_radius must exceed wall − lid_seat + lid_clearance.")
+    ab = math.asin(W / 2 / Rb)
+    # lid end: the lid outline is the lens offset inwards by (t − seat + lid_c); its −Y extreme
+    off = t - seat + lid_c
+    y_end = -_lens_half_width(Rb - off, xf + rho, rho - off, rc - off)
+    n_ov, n_h = value("latch_nose_overlap"), value("latch_nose_height")
+    if n_ov + lid_c * math.sqrt(2) >= lid_t:
+        raise SpecificationError(
+            f"Nose overlap too deep: latch_nose_overlap + chamfer clearance ≥ lid_thickness {lid_t} (lid end vanishes).")
+    if n_h > ch_h - 1.0:
+        raise SpecificationError("Nose taller than the chimney.")
+    nose_k = y_end + n_ov - H                            # underside plane y − z = k passes (y_end + overlap, H)
+    la, tw, tl = value("latch_angle_deg"), value("latch_tongue_width"), value("latch_tongue_length")
+    sw_l, hov = value("latch_slit_width"), value("latch_hook_overlap")
+    half_t = math.degrees((tw / 2 + sw_l + rc) / Rb)
+    if la - half_t < 0 or la + half_t > math.degrees(ab) - math.degrees(rc / Rb):
+        raise SpecificationError(
+            f"Latch tongue does not fit the back arc: {la}° ± {half_t:.1f}° outside 0 … "
+            f"{math.degrees(ab) - math.degrees(rc / Rb):.1f}°.")
+    if tl > cav_h - 5.0:
+        raise SpecificationError("Latch tongue longer than the sponge space.")
+    strain = 1.5 * t * hov / tl ** 2
+    if strain > value("max_snap_strain"):
+        raise SpecificationError(
+            f"Latch tongue overstrained: ε = {100 * strain:.2f} % > max_snap_strain "
+            f"{100 * value('max_snap_strain'):.1f} % (longer tongue or smaller hook).")
+    if not 0 < hov < value("lid_slot_margin"):
+        raise SpecificationError("Latch hook overlap must be positive and stay on the solid lid margin.")
+    hook_tip_z = H + hov + 0.1                         # arrowhead underside clears the lid top by 0.1
+    if hook_tip_z + hov + lid_c - H > ch_h - 1.0:
+        raise SpecificationError("Latch hook taller than the chimney.")
+    latch = LatchDims(n_ov, n_h, nose_k, y_end, la, tw, tl, t, sw_l, hov, hook_tip_z, strain)
+
     a_back = Rb ** 2 * math.asin(W / 2 / Rb) - (W / 2) * xc
     dc = (xf + rho) - xc
     a_front = (rho ** 2 * math.acos(dc / rho) - dc * (W / 2) if dc >= 0
@@ -297,13 +386,13 @@ def derive_dimensions(**overrides: float) -> Dimensions:
     return Dimensions(
         vase_inner_r_mm=r_in, vase_radial_tol_mm=tol, substrate_mm=sub, water_level_mm=wl, min_cover_mm=cover,
         profile=profile, airlift=airlift, body=body, slots=slots,
-        intake_count=nin, intake_width_mm=iw, intake_height_mm=ih, outlet_width_mm=ow, outlet_height_mm=oh,
-        grip_length_mm=value("grip_length"), grip_height_mm=value("grip_height"),
+        intake_count=nin, intake_width_mm=iw, intake_height_mm=ih, spout=spout,
+        grip_length_mm=value("grip_length"), grip_height_mm=value("grip_height"), latch=latch,
         template_mm=value("template_thickness"), sponge_oversize_mm=value("sponge_oversize"),
         footprint_share=share, max_overhang_deg=value("max_overhang_angle_deg"),
         max_part_size_mm=value("max_part_size"), min_bed_contact_mm2=value("min_bed_contact"),
     )
 
 
-__all__ = ["MODEL_ID", "PARAMETERS", "SPEC_VERSION", "AirliftDims", "BodyDims", "Dimensions", "ProfileDims",
+__all__ = ["MODEL_ID", "PARAMETERS", "SPEC_VERSION", "AirliftDims", "BodyDims", "Dimensions", "LatchDims", "SpoutDims", "ProfileDims",
            "SlotDims", "check_engineering_preconditions", "derive_dimensions", "tolerance", "value"]

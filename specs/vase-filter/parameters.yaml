@@ -8,7 +8,7 @@
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.0.0"
+  spec_version: "1.2.0"
   units: "mm"
 
 parameters:
@@ -89,6 +89,23 @@ parameters:
      description: "Listwa na pokrywce do zdejmowania."}
   - {id: grip_height, name: "Wysokość uchwytu", value: 3.0, unit: mm, tolerance: 0.1,
      description: "Wysokość listwy uchwytu nad pokrywką."}
+  # --- lid latch (REQ-010; proposed) -----------------------------------------------------
+  - {id: latch_nose_overlap, name: "Zachodzenie noska", value: 1.5, unit: mm, tolerance: 0.1,
+     description: "Nosek na końcu −Y korpusu zachodzi nad sfazowany koniec pokrywki (klin 45°)."}
+  - {id: latch_nose_height, name: "Wysokość noska", value: 1.2, unit: mm, tolerance: 0.1,
+     description: "Nosek wystaje ponad krawędź korpusu o tyle."}
+  - {id: latch_angle_deg, name: "Położenie zaczepu", value: 12.0, unit: deg, tolerance: 0.0,
+     description: "Środek języczka zaczepu w tylnej ściance, kąt od +X wokół osi wazonu (strona +Y)."}
+  - {id: latch_tongue_width, name: "Szerokość języczka", value: 6.0, unit: mm, tolerance: 0.1,
+     description: "Sprężysty języczek w tylnej ściance, wycięty dwiema pionowymi szczelinami."}
+  - {id: latch_tongue_length, name: "Długość języczka", value: 14.0, unit: mm, tolerance: 0.1,
+     description: "Długość sprężysta: od dna szczelin do krawędzi korpusu."}
+  - {id: latch_slit_width, name: "Szczelina języczka", value: 0.6, unit: mm, tolerance: 0.05,
+     description: "Szerokość szczelin po bokach języczka (ostre dno 45°)."}
+  - {id: latch_hook_overlap, name: "Zachodzenie haczyka", value: 0.7, unit: mm, tolerance: 0.05,
+     description: "Haczyk języczka zachodzi nad krawędź pokrywki (= ugięcie przy zakładaniu)."}
+  - {id: max_snap_strain, name: "Maks. odkształcenie zaczepu", value: 0.02, unit: "-", tolerance: 0.0,
+     description: "PETG, wielokrotne zatrzaskiwanie: ε = 1,5·t·y/L² języczka."}
   # --- openings (proposed) ------------------------------------------------------------
   - {id: slot_width, name: "Szerokość szczeliny", value: 1.2, unit: mm, tolerance: 0.05,
      description: "Pionowe szczeliny czoła (ostre końce 45°); barierą dla krewetek jest gąbka."}
@@ -104,12 +121,16 @@ parameters:
      description: "Okno wlotu (ostry daszek 45°)."}
   - {id: intake_height, name: "Wysokość wlotu", value: 8.0, unit: mm, tolerance: 0.1,
      description: "Wysokość okna nad dnem."}
-  - {id: outlet_width, name: "Szerokość wylotu", value: 5.0, unit: mm, tolerance: 0.05,
-     description: "Wylot w kominku (ostre końce 45°)."}
-  - {id: outlet_height, name: "Wysokość wylotu", value: 7.0, unit: mm, tolerance: 0.1,
-     description: "Wysokość okna wylotu (nad pokrywką)."}
-  - {id: outlet_direction_deg, name: "Kierunek wylotu", value: 90.0, unit: deg, tolerance: 0.0,
-     description: "Kąt od +X (od osi wazonu na zewnątrz) — 90° = wzdłuż szkła (REQ-008)."}
+  - {id: spout_bore, name: "Średnica dziobka", value: 7.0, unit: mm, tolerance: 0.1,
+     description: "Kanał dziobka wylotu (REQ-011): 38,5 mm² = 77 % przekroju rury."}
+  - {id: spout_wall, name: "Ścianka dziobka", value: 1.2, unit: mm, tolerance: 0.05,
+     description: "Ścianka dziobka."}
+  - {id: spout_angle_deg, name: "Kąt dziobka", value: 45.0, unit: deg, tolerance: 0.0,
+     description: "Pochylenie osi dziobka od poziomu (≥ 90° − max_overhang_angle_deg — sufit kanału bez podpór)."}
+  - {id: spout_lid_gap, name: "Odstęp dziobka od pokrywki", value: 0.5, unit: mm, tolerance: 0.05,
+     description: "Najniższy punkt dziobka nad pokrywką; wylot dziobka ścięty poziomo na wysokości komina."}
+  - {id: outlet_direction_deg, name: "Kierunek wylotu", value: 70.0, unit: deg, tolerance: 0.0,
+     description: "Kąt dziobka od +X (od osi wazonu na zewnątrz): 90° = stycznie do szkła; 70° = wzdłuż szkła, 20° ku szybie — przy 90° wycięcie pod dziobkiem przecina pokrywkę (REQ-008, REQ-011)."}
   # --- sponge template (REQ-009; proposed) ---------------------------------------------
   - {id: template_thickness, name: "Grubość szablonu", value: 1.6, unit: mm, tolerance: 0.05,
      description: "Płaski szablon do docięcia gąbki."}

@@ -23,3 +23,9 @@
   wcisk króćca (`tools/check_print_scale.py vase-filter`).
 * **Filtr stoi wolno** na podłożu, przy szkle, bez mocowania. Wężyk
   prowadzony wzdłuż szkła stabilizuje go.
+* **Zatrzask pokrywki** jest samozwalniający (grot 45°): trzyma pewnie
+  przy nacisku gąbki, a zdejmuje się pociągnięciem za listwę. Siła nie
+  jest mierzona, tylko szacowana, a zależy od druku. Jeśli trzyma za
+  słabo albo za mocno, zmienia się `latch_hook_overlap` lub
+  `latch_tongue_length` (nowa wersja). Szczeliny języczka 0,6 mm muszą
+  wyjść otwarte (w slicerze bez „close small gaps”).

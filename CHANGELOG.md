@@ -7,6 +7,16 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-shrimp-filter-001` v1.2.0 — dziobek wylotu**: zamiast okienka
+  w kominie (22,5 mm², 45 % rury) dziobek Ø7 (38,5 mm², 77 %) skośnie w
+  górę pod 45°, wzdłuż szkła (70°), z wylotem ściętym poziomo na wysokości
+  komina. Bąble wychodzą od razu w górę. Pokrywka ma wycięcie pod
+  dziobkiem. Druk bez podpór (REQ-011).
+- **`vase-shrimp-filter-001` v1.1.0 — zatrzask pokrywki**: pokrywka
+  zamyka gąbkę. Koniec −Y wchodzi pod stały nosek (klin 45°), a strona +Y
+  zatrzaskuje się na sprężystym języczku w tylnej ściance korpusu (grot
+  0,7 mm, ε 1,1 %). Nowy check `lid_latched`. Druk bez podpór bez zmian
+  (REQ-010).
 - **`vase-shrimp-filter-001` v1.0.0 — mały filtr na podłoże, gotowy po
   wydruku**: jeden korpus 60×30×70 mm z rurą airliftu Ø8, kanałem
   powietrza Ø2,5 wtopionym w mostek rury i króćcem na wężyk 4/6 (zero

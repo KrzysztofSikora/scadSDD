@@ -50,12 +50,13 @@ def test_barb_grips_the_hose(built):
     assert 0 < a.barb_interference_mm <= 0.6
 
 
-def test_outlet_above_the_lid(built):
-    """REQ-004 / REQ-008: outlet in the chimney above the lid, below the bore cone."""
-    b, a = built.dimensions.body, built.dimensions.airlift
-    lo, hi = b.outlet_z_mm
-    assert b.body_mm < lo < hi < b.total_mm - b.top_mm
-    assert a.cone_z_mm > lo
+def test_spout_rises_along_the_glass(built):
+    """REQ-008 / REQ-011: 45° spout above the lid, mouth at the chimney top, wider than the old window."""
+    b, sp = built.dimensions.body, built.dimensions.spout
+    assert sp.angle_deg >= 90.0 - p.value("max_overhang_angle_deg")
+    assert sp.mouth_z_mm == pytest.approx(b.total_mm)
+    assert sp.z0_mm > b.body_mm
+    assert sp.flow_share > 0.7
 
 
 def test_parts_fit_the_bed(built):
@@ -64,6 +65,14 @@ def test_parts_fit_the_bed(built):
         bb = part.bounding_box()
         assert pytest.approx(0.0, abs=1e-6) == bb.min.Z, name
         assert max(bb.size.X, bb.size.Y, bb.size.Z) <= p.value("max_part_size"), name
+
+
+def test_lid_latch(built):
+    """REQ-010: nose over the −Y lid end, spring tongue in the back wall; strain within the PETG limit."""
+    la = built.dimensions.latch
+    assert la.lid_end_y_mm == pytest.approx(built.lid.bounding_box().min.Y, abs=1e-6)
+    assert la.strain <= p.value("max_snap_strain")
+    assert built.dimensions.body.body_mm < built.body.bounding_box().max.Z      # nose / tongue above the rim
 
 
 @pytest.mark.parametrize(
@@ -75,7 +84,10 @@ def test_parts_fit_the_bed(built):
         ({"riser_bore": 6}, "Riser too narrow"),
         ({"lid_seat": 2.5}, "Lid seat"),
         ({"total_height": 30}, "Body too low"),
-        ({"outlet_height": 12}, "Outlet does not fit"),
+        ({"spout_angle_deg": 30}, "Spout ceiling too flat"),
+        ({"spout_bore": 8.5}, "Spout wider than the riser"),
+        ({"spout_wall": 2.5}, "Spout wider than the chimney"),
+        ({"chimney_height": 4}, "Chimney too low for the spout"),
         ({"barb_ridge_diameter": 3.9}, "Barb does not seal"),
         ({"barb_ridge_diameter": 5.4}, "Barb too tight"),
         ({"barb_length": 3}, "Barb too short"),
@@ -84,6 +96,10 @@ def test_parts_fit_the_bed(built):
         ({"slot_field_half_angle_deg": 89}, "reaches the corners"),
         ({"lid_slot_pitch": 2.0}, "Lid slots too dense"),
         ({"intake_count": 4}, "Intakes"),
+        ({"latch_nose_overlap": 2.2}, "Nose overlap too deep"),
+        ({"latch_hook_overlap": 2.0}, "overstrained"),
+        ({"latch_tongue_length": 6}, "overstrained"),
+        ({"latch_angle_deg": 22}, "does not fit the back arc"),
         ({"max_footprint_share": 0.05}, "too bulky"),
     ],
 )

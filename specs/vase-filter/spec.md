@@ -8,7 +8,7 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku |
 | Identyfikator modelu  | `vase-shrimp-filter-001` |
-| Wersja specyfikacji   | `1.0.0`                           |
+| Wersja specyfikacji   | `1.2.0`                           |
 | Jednostki             | milimetry (mm)                    |
 
 ## Opis funkcjonalny
@@ -27,16 +27,19 @@ Trzy drukowane części (P1S, PETG, bez podpór, REQ-003 / REQ-009):
    powietrza wtopionym w ściankę rury** i **króćcem na wężyk 4/6** na
    szczycie komina. Tor powietrza nie ma żadnego styku, który mógłby
    przeciekać.
-2. **Pokrywka z kratką szczelin**, która wsuwa się w gniazdo korpusu, z
-   uchwytem do zdejmowania.
+2. **Pokrywka z kratką szczelin**, która zamyka gąbkę **zatrzaskiem**
+   (REQ-010). Jeden koniec wsuwasz pod stały nosek korpusu, drugą stronę
+   dociskasz, aż kliknie sprężysty języczek w tylnej ściance. Do
+   zdejmowania służy listwa uchwytu.
 3. **Szablon gąbki** do odrysowania i docięcia wkładu na profil wnętrza.
 
 Działanie (airlift):
 1. Powietrze z wężyka płynie kanałem w ściance rury w dół i przez port
    wchodzi do rury tuż nad dnem.
-2. Bąbelki unoszą wodę rurą do **wylotu w kominie nad pokrywką**,
-   skierowanego **wzdłuż szkła** (REQ-008). Bąble uchodzą wylotem i
-   wypływają ku powierzchni.
+2. Bąbelki unoszą wodę rurą do **dziobka wylotu** nad pokrywką. Dziobek
+   wychodzi z komina skośnie w górę (45°) **wzdłuż szkła** (REQ-008,
+   REQ-011), a jego wylot jest ścięty poziomo. Bąble wychodzą od razu w
+   górę, równym strumieniem przy szybie.
 3. Woda wpływa szczelinami czoła i pokrywki, przechodzi przez **gąbkę** w
    dół i dopiero przy dnie wpada do rury przez wloty (REQ-004). Gąbka jest
    barierą dla młodych krewetek i podłożem bakterii.
@@ -51,7 +54,7 @@ Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py vase-f
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.0.0"
+  spec_version: "1.2.0"
   units: "mm"
 
 parameters:
@@ -132,6 +135,23 @@ parameters:
      description: "Listwa na pokrywce do zdejmowania."}
   - {id: grip_height, name: "Wysokość uchwytu", value: 3.0, unit: mm, tolerance: 0.1,
      description: "Wysokość listwy uchwytu nad pokrywką."}
+  # --- lid latch (REQ-010; proposed) -----------------------------------------------------
+  - {id: latch_nose_overlap, name: "Zachodzenie noska", value: 1.5, unit: mm, tolerance: 0.1,
+     description: "Nosek na końcu −Y korpusu zachodzi nad sfazowany koniec pokrywki (klin 45°)."}
+  - {id: latch_nose_height, name: "Wysokość noska", value: 1.2, unit: mm, tolerance: 0.1,
+     description: "Nosek wystaje ponad krawędź korpusu o tyle."}
+  - {id: latch_angle_deg, name: "Położenie zaczepu", value: 12.0, unit: deg, tolerance: 0.0,
+     description: "Środek języczka zaczepu w tylnej ściance, kąt od +X wokół osi wazonu (strona +Y)."}
+  - {id: latch_tongue_width, name: "Szerokość języczka", value: 6.0, unit: mm, tolerance: 0.1,
+     description: "Sprężysty języczek w tylnej ściance, wycięty dwiema pionowymi szczelinami."}
+  - {id: latch_tongue_length, name: "Długość języczka", value: 14.0, unit: mm, tolerance: 0.1,
+     description: "Długość sprężysta: od dna szczelin do krawędzi korpusu."}
+  - {id: latch_slit_width, name: "Szczelina języczka", value: 0.6, unit: mm, tolerance: 0.05,
+     description: "Szerokość szczelin po bokach języczka (ostre dno 45°)."}
+  - {id: latch_hook_overlap, name: "Zachodzenie haczyka", value: 0.7, unit: mm, tolerance: 0.05,
+     description: "Haczyk języczka zachodzi nad krawędź pokrywki (= ugięcie przy zakładaniu)."}
+  - {id: max_snap_strain, name: "Maks. odkształcenie zaczepu", value: 0.02, unit: "-", tolerance: 0.0,
+     description: "PETG, wielokrotne zatrzaskiwanie: ε = 1,5·t·y/L² języczka."}
   # --- openings (proposed) ------------------------------------------------------------
   - {id: slot_width, name: "Szerokość szczeliny", value: 1.2, unit: mm, tolerance: 0.05,
      description: "Pionowe szczeliny czoła (ostre końce 45°); barierą dla krewetek jest gąbka."}
@@ -147,12 +167,16 @@ parameters:
      description: "Okno wlotu (ostry daszek 45°)."}
   - {id: intake_height, name: "Wysokość wlotu", value: 8.0, unit: mm, tolerance: 0.1,
      description: "Wysokość okna nad dnem."}
-  - {id: outlet_width, name: "Szerokość wylotu", value: 5.0, unit: mm, tolerance: 0.05,
-     description: "Wylot w kominku (ostre końce 45°)."}
-  - {id: outlet_height, name: "Wysokość wylotu", value: 7.0, unit: mm, tolerance: 0.1,
-     description: "Wysokość okna wylotu (nad pokrywką)."}
-  - {id: outlet_direction_deg, name: "Kierunek wylotu", value: 90.0, unit: deg, tolerance: 0.0,
-     description: "Kąt od +X (od osi wazonu na zewnątrz) — 90° = wzdłuż szkła (REQ-008)."}
+  - {id: spout_bore, name: "Średnica dziobka", value: 7.0, unit: mm, tolerance: 0.1,
+     description: "Kanał dziobka wylotu (REQ-011): 38,5 mm² = 77 % przekroju rury."}
+  - {id: spout_wall, name: "Ścianka dziobka", value: 1.2, unit: mm, tolerance: 0.05,
+     description: "Ścianka dziobka."}
+  - {id: spout_angle_deg, name: "Kąt dziobka", value: 45.0, unit: deg, tolerance: 0.0,
+     description: "Pochylenie osi dziobka od poziomu (≥ 90° − max_overhang_angle_deg — sufit kanału bez podpór)."}
+  - {id: spout_lid_gap, name: "Odstęp dziobka od pokrywki", value: 0.5, unit: mm, tolerance: 0.05,
+     description: "Najniższy punkt dziobka nad pokrywką; wylot dziobka ścięty poziomo na wysokości komina."}
+  - {id: outlet_direction_deg, name: "Kierunek wylotu", value: 70.0, unit: deg, tolerance: 0.0,
+     description: "Kąt dziobka od +X (od osi wazonu na zewnątrz): 90° = stycznie do szkła; 70° = wzdłuż szkła, 20° ku szybie — przy 90° wycięcie pod dziobkiem przecina pokrywkę (REQ-008, REQ-011)."}
   # --- sponge template (REQ-009; proposed) ---------------------------------------------
   - {id: template_thickness, name: "Grubość szablonu", value: 1.6, unit: mm, tolerance: 0.05,
      description: "Płaski szablon do docięcia gąbki."}
@@ -204,14 +228,34 @@ filtr na +X.
     na trzonie Ø`barb_shaft_diameter`;
   * długość `barb_length` nad kominem, zbieżny koniec;
   * pod grzbietami skos 45°, więc drukuje się bez podpór.
-* **Wylot**: okno `outlet_width` × `outlet_height` w kominie, Z 61 … 68
-  (nad pokrywką), kierunek `outlet_direction_deg` = 90° (+Y, wzdłuż szkła).
+* **Dziobek wylotu** (REQ-011):
+  * kanał Ø`spout_bore` (38,5 mm², 77 % przekroju rury), ścianka
+    `spout_wall`;
+  * oś pochylona `spout_angle_deg` = 45° od poziomu, w kierunku
+    `outlet_direction_deg` = 70° (wzdłuż szkła, 20° ku szybie);
+  * oś przecina oś rury na Z 61,6, a najniższy punkt dziobka jest
+    `spout_lid_gap` nad pokrywką;
+  * wylot ścięty poziomo na wysokości szczytu komina (Z 70), sięga 15 mm
+    od osi rury;
+  * sufit kanału ma 45°, więc drukuje się bez podpór.
 * **Pokrywka**:
   * profil gniazda minus `lid_clearance`, grubość `lid_thickness`;
-  * otwór na komin;
+  * wycięcie na komin i pod dziobkiem (pokrywka przechodzi pod nim przy
+    zakładaniu), pas przy wycięciu ≥ `lid_slot_margin`;
   * szczeliny `lid_slot_width` co `lid_slot_pitch`, margines
     `lid_slot_margin`;
   * uchwyt `grip_length` × `grip_height`.
+* **Zatrzask pokrywki** (REQ-010):
+  * nosek na końcu −Y: klin 45° (płaszczyzna y − z = k) zachodzący
+    `latch_nose_overlap` nad koniec pokrywki, `latch_nose_height` nad
+    krawędzią;
+  * koniec pokrywki sfazowany 45° pod noskiem, luz `lid_clearance`
+    prostopadle;
+  * języczek sprężysty w tylnej ściance pod kątem `latch_angle_deg`:
+    szerokość `latch_tongue_width`, długość `latch_tongue_length`, dwie
+    szczeliny `latch_slit_width` z ostrym dnem;
+  * górny koniec języczka wystaje nad krawędź z grotem 45°/45°, który
+    zachodzi `latch_hook_overlap` nad krawędź pokrywki.
 * **Szablon**: profil wnętrza (minus rura) + `sponge_oversize` na wcisk,
   grubość `template_thickness`.
 * **Druk**: korpus pionowo na dnie, pokrywka i szablon na płasko.
@@ -225,7 +269,12 @@ filtr na +X.
 3. Rura i kanał mieszczą się w głębokości, zostawiając ≥ 3 mm gąbki
    („Riser does not fit”); przekrój ≥ `min_riser_flow_area`.
 4. `lid_seat` < ścianka; wysokość gąbki ≥ `intake_height` + 10 („Body too low”).
-5. Wylot mieści się w kominie nad pokrywką i pod stożkiem; `outlet_width` < Ø rury.
+5. Dziobek:
+   * `spout_angle_deg` ≥ 90° − `max_overhang_angle_deg` („Spout ceiling
+     too flat”);
+   * Ø dziobka < Ø rury, zewnętrzna Ø ≤ komin;
+   * kanał nie przebija się nad szczyt komina;
+   * zasięg ≤ `body_width`/2 − `corner_radius`.
 6. Port powietrza mieści się w kanale i w wysokości wlotów.
 7. Króciec uszczelnia: r kanału < r trzonu < r wężyka < r grzbietu, wcisk
    ≤ 0,6 mm/stronę, długość mieści grzbiety, nie szerszy niż komin.
@@ -234,6 +283,12 @@ filtr na +X.
    od narożników i niepuste.
 10. 1 ≤ `intake_count` ≤ 3, `intake_width` < Ø rury.
 11. Udział w przekroju ≤ `max_footprint_share` („Filter too bulky”).
+12. Zatrzask:
+    * faza noska mieści się w grubości pokrywki;
+    * nosek i haczyk są niższe od komina;
+    * języczek mieści się w łuku pleców i jest krótszy od wnętrza;
+    * ε = 1,5·t·y/L² ≤ `max_snap_strain` („Latch tongue overstrained”);
+    * haczyk zachodzi tylko na pełny brzeg pokrywki.
 
 ## Oczekiwane wyniki
 
@@ -243,7 +298,7 @@ filtr na +X.
 * Podglądy: `in-vase`, `front`, `section`, `exploded`, `print`.
 * Raport `output/vase-filter/reports/validation-report.json`,
   `status: passed`. Wśród checków: `air_channel_open`, `barb_fits_airline`,
-  `outlet_open`, `lid_fits`, `template_matches_cavity`,
+  `outlet_open`, `lid_fits`, `lid_latched`, `template_matches_cavity`,
   `printable_without_supports`.
 
 ## Definition of Done

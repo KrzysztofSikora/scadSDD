@@ -65,3 +65,18 @@ requirements:
     verified_by:
       - "check:template_matches_cavity"
       - "check:printable_without_supports"
+  - id: REQ-010
+    text: "Pokrywka zamyka gąbkę zatrzaskiem: jeden koniec wsuwany pod stały nosek, drugi zatrzaskuje sprężysty zaczep (klik); zakładanie jedną ręką, druk bez podpór."
+    source: "użytkownik, 2026-12-06 („brakuje zatrzasku, jak to ma się niby zamknąć, chodzi mi o element zamykający gąbkę”; wybór „C: nosek + 1 zaczep”)"
+    status: active
+    verified_by:
+      - "check:lid_latched"
+      - "check:printable_without_supports"
+  - id: REQ-011
+    text: "Wylot bąbelków designerski: dziobek skierowany skośnie w górę wzdłuż szkła, bąbelki idą ładnie do góry (zamiast dziury w boku komina)."
+    source: "użytkownik, 2026-12-06 („tam gdzie wychodzą bombelki popraw, żeby był to designerskie i żeby ładnie szły do góry, bo na razie to jest dziura tylko”; wybór „B: dziobek 45°”)"
+    status: active
+    verified_by:
+      - "check:outlet_open"
+      - "check:lid_fits"
+      - "check:printable_without_supports"

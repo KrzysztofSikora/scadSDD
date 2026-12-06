@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from build123d import Align, Cylinder, Part, Pos, Rot, extrude
+from build123d import Align, Box, Cylinder, Part, Pos, Rot, extrude
 
 from cad_project.geom_utils import as_part
 from cad_project.measurements import measure
@@ -25,6 +25,8 @@ REPORT_PATH = p.REPO_ROOT / "output" / "vase-filter" / "reports" / "validation-r
 _BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
 _OVERLAP_LIMIT_MM3 = 1e-3
 _PROBE_MM = 0.05
+#: lid lift for the latch test: above the nose wedge play (lid_clearance·√2 = 0.42 mm)
+_LATCH_LIFT_MM = 0.6
 
 
 @dataclass(frozen=True)
@@ -154,15 +156,19 @@ def run_checks(r: FilterResult) -> list[Check]:
                           "length_mm": a.barb_length_mm, "ridges": a.barb_ridges}, msg="barb wrong"))
 
     # outlet (REQ-001/008): open from the bore along the glass, closed in the opposite direction
-    zo = sum(b.outlet_z_mm) / 2
-    reach = a.outer_r_mm + 1.0
-    along = _vol(body & _hline(a.riser_x_mm, zo, b.outlet_dir_deg, reach))
-    back = _vol(body & _hline(a.riser_x_mm, zo, b.outlet_dir_deg + 180.0, reach))
-    checks.append(_check("outlet_open", "Wylot w kominku otwarty z rury w kierunku outlet_direction_deg (wzdłuż "
-                         "szkła), w przeciwną stronę ścianka pełna (REQ-001, REQ-008).",
+    sp = d.spout
+    from cad_project.vase_filter.model import _spout_plane
+    t_axis = (sp.mouth_z_mm - sp.z0_mm) / math.sin(math.radians(sp.angle_deg))
+    along = _vol(body & (_spout_plane(d) * Cylinder(sp.bore_r_mm - 0.3, t_axis + 3.0, align=_BOTTOM)))
+    back = _vol(body & _hline(a.riser_x_mm, sp.z0_mm, b.outlet_dir_deg + 180.0, a.outer_r_mm + 1.0))
+    checks.append(_check("outlet_open", "Dziobek wylotu otwarty z rury aż za wylot, skośnie w górę "
+                         "(spout_angle_deg) w kierunku outlet_direction_deg (wzdłuż szkła); w przeciwną stronę "
+                         "ścianka pełna (REQ-001, REQ-008, REQ-011).",
                          along < _OVERLAP_LIMIT_MM3 and back > _OVERLAP_LIMIT_MM3,
-                         {"direction_deg": b.outlet_dir_deg, "outlet_z_mm": list(b.outlet_z_mm)},
-                         {"probe_along_mm3": round(along, 6), "probe_opposite_mm3": round(back, 4)}, msg="outlet wrong"))
+                         {"direction_deg": b.outlet_dir_deg, "angle_deg": sp.angle_deg, "probe_along_mm3": 0},
+                         {"probe_along_mm3": round(along, 6), "probe_opposite_mm3": round(back, 4),
+                          "spout_area_mm2": round(sp.area_mm2, 1), "flow_share": round(sp.flow_share, 3),
+                          "mouth_z_mm": sp.mouth_z_mm, "reach_mm": round(sp.reach_mm, 1)}, msg="outlet wrong"))
 
     # water path (REQ-004): into the cavity only through slots/lid; into the riser only at the floor
     t = pr.wall_mm
@@ -188,12 +194,43 @@ def run_checks(r: FilterResult) -> list[Check]:
     ldist = lid.distance_to(body)
     flush = abs((lid.bounding_box().max.Z - d.grip_height_mm) - b.body_mm)
     gap_l = _lid_side_gap(r)
+    strip = _lid_strip_at_spout(r)
     checks.append(_check("lid_fits", "Pokrywka leży na półce (styk), bez kolizji, równo z krawędzią; luz boczny "
-                         "= lid_clearance (REQ-007).", lov < _OVERLAP_LIMIT_MM3 and ldist < 1e-6 and flush < 1e-6
-                         and abs(gap_l - b.lid_clearance_mm) <= p.tolerance("lid_clearance"),
-                         {"overlap_mm3": 0, "side_gap_mm": b.lid_clearance_mm},
+                         "= lid_clearance; pas przy wycięciu pod dziobkiem ≥ pełny brzeg (REQ-007, REQ-011).", lov < _OVERLAP_LIMIT_MM3 and ldist < 1e-6 and flush < 1e-6
+                         and abs(gap_l - b.lid_clearance_mm) <= p.tolerance("lid_clearance")
+                         and strip >= d.slots.lid_margin_mm,
+                         {"overlap_mm3": 0, "side_gap_mm": b.lid_clearance_mm,
+                          "strip_at_spout_mm": f">= {d.slots.lid_margin_mm}"},
                          {"overlap_mm3": round(lov, 6), "distance_mm": round(ldist, 6), "flush_mm": round(flush, 6),
-                          "side_gap_mm": round(gap_l, 3)}, p.tolerance("lid_clearance"), "lid does not fit"))
+                          "side_gap_mm": round(gap_l, 3), "strip_at_spout_mm": round(strip, 2)},
+                         p.tolerance("lid_clearance"), "lid does not fit"))
+
+    # latch (REQ-010): lifting the lid hits the nose (−Y end) and the tongue hook; the tongue slits are open
+    la = d.latch
+    lifted = Pos(0, 0, _LATCH_LIFT_MM) * r.lid
+    nose_zone = Pos(0, la.lid_end_y_mm + 6.0, 0) * Box(400, 200, 400, align=(Align.CENTER, Align.MAX, Align.MIN))
+    rot = Rot(0, 0, la.angle_deg)
+    tongue_zone = rot * (Pos(d.profile.back_r_mm, 0, 0) * Cylinder(la.tongue_width_mm, 200, align=_BOTTOM))
+    hit_nose = _vol(r.body & lifted & nose_zone)
+    hit_tongue = _vol(r.body & lifted & tongue_zone)
+    slit_body = 0.0
+    r_in = d.profile.back_r_mm - d.profile.wall_mm
+    for side in (-1, 1):
+        v = side * (la.tongue_width_mm + la.slit_width_mm) / 2
+        probe = rot * (Pos(r_in - 0.5, v, b.body_mm - la.tongue_length_mm + la.slit_width_mm)
+                       * extrude(_hline_face(la.slit_width_mm - 2 * _PROBE_MM, d.profile.wall_mm + 1.0),
+                                 la.tongue_length_mm - la.slit_width_mm))
+        slit_body += _vol(r.body & probe)
+    ok_latch = (hit_nose > _OVERLAP_LIMIT_MM3 and hit_tongue > _OVERLAP_LIMIT_MM3 and slit_body < _OVERLAP_LIMIT_MM3
+                and la.strain <= p.value("max_snap_strain") and lov < _OVERLAP_LIMIT_MM3)
+    checks.append(_check("lid_latched", "Pokrywka zamknięta: uniesiona o 0,6 mm (luz klina 0,3·√2 = 0,42) zahacza o nosek (koniec −Y) i o "
+                         "haczyk języczka; szczeliny języczka otwarte, odkształcenie ≤ max_snap_strain (REQ-010).",
+                         ok_latch, {"nose_hit_mm3": "> 0", "tongue_hit_mm3": "> 0", "slit_material_mm3": 0,
+                                    "strain_max": p.value("max_snap_strain")},
+                         {"nose_hit_mm3": round(hit_nose, 4), "tongue_hit_mm3": round(hit_tongue, 4),
+                          "slit_material_mm3": round(slit_body, 6), "strain": round(la.strain, 4),
+                          "hook_overlap_mm": la.hook_overlap_mm, "nose_overlap_mm": la.nose_overlap_mm},
+                         msg="lid is not latched"))
 
     # template (REQ-009): outline = cavity + oversize
     exp_area = _offset_area(r)
@@ -230,6 +267,21 @@ def _top_without_barb(r: FilterResult) -> float:
     return float(rest.bounding_box().max.Z)
 
 
+def _hline_face(width: float, depth: float) -> Any:
+    """Rectangle (x = radial depth from 0, y = ±width/2) for a slit probe."""
+    from build123d import BuildSketch, Rectangle
+    with BuildSketch() as s:
+        Rectangle(depth, width, align=(Align.MIN, Align.CENTER))
+    return s.sketch
+
+
+def _lid_strip_at_spout(r: FilterResult) -> float:
+    """Narrowest lid strip between the notch under the spout and the lid edge (REQ-011)."""
+    from cad_project.vase_filter.model import _offset, _spout_footprint
+    c = r.dimensions.body.lid_clearance_mm
+    return float(_spout_footprint(r.dimensions, c).distance_to(_offset(r.profiles.seat, -c).outer_wire()))
+
+
 def _lid_side_gap(r: FilterResult) -> float:
     """Horizontal gap lid ↔ body walls/chimney, measured in a slice through the lid (below the rim top)."""
     b = r.dimensions.body
@@ -260,7 +312,7 @@ def build_report(r: FilterResult, exports: dict[str, Any] | None = None,
         "spec_version": p.SPEC_VERSION,
         "generated_at": datetime.now(UTC).isoformat(),
         "derived": {
-            "placement_z_mm": d.substrate_mm, "outlet_window_z_mm": list(d.body.outlet_z_mm),
+            "placement_z_mm": d.substrate_mm, "outlet_spout_z_mm": list(d.body.outlet_z_mm),
             "outlet_direction_deg": d.body.outlet_dir_deg, "air_injection_z_mm": d.body.floor_mm + 1.0,
             "riser_flow_area_mm2": round(d.airlift.flow_area_mm2, 1),
             "sponge": {"height_mm": round(d.body.cavity_height_mm, 1),

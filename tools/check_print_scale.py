@@ -60,7 +60,7 @@ SCALE_LOCKED: dict[str, dict[str, str]] = {
                      "bulb_diameter": "purchased", "bulb_length": "purchased", "holder_diameter": "purchased",
                      "holder_height": "purchased", "holder_hole_spacing": "purchased",
                      "holder_screw_hole": "fastener", "cable_gland_hole": "purchased", "tube_diameter": "purchased"},
-    "vase-filter": {"back_gap": "clearance", "lid_clearance": "clearance",
+    "vase-filter": {"back_gap": "clearance", "lid_clearance": "clearance", "latch_hook_overlap": "clearance",
                     "vase_outer_diameter": "purchased", "airline_inner_diameter": "purchased"},
 }
 

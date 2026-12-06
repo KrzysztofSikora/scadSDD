@@ -113,3 +113,96 @@ Odpowiedzi użytkownika:
   * wloty 3 × (3 × 8);
   * wylot 5 × 7;
 * szablon: `template_thickness` 1,6, `sponge_oversize` 1,0.
+
+## 2026-12-06 — v1.1.0 — Zatrzask pokrywki: nosek na końcu + sprężysty zaczep w tylnej ściance
+
+**Wymagania**: REQ-010 (`requirements.yaml`)
+
+**Problem**: pokrywka v1.0.0 leżała w gnieździe bez blokady, więc gąbka
+(wciśnięta z naddatkiem) mogła ją podnieść. Użytkownik: „brakuje zatrzasku,
+jak to ma się niby zamknąć, chodzi mi o element zamykający gąbkę”.
+
+**Rozważone opcje** (design-options, szkic `latch-options.png`):
+* A — 2 sprężyste zaczepy (klik);
+* B — wcisk na żeberkach (bez kliku, zależny od dokładności druku);
+* **C — nosek + 1 zaczep** (wybór użytkownika).
+
+**Decyzja**:
+* **Nosek przeniesiony z komina na koniec −Y korpusu.** Pokrywka obejmuje
+  komin z obu stron (wycięcie), więc nie da się jej wsunąć pod nosek na
+  kominie, a przy przechylaniu przednie fragmenty wchodziłyby w półkę.
+  Nosek na samym końcu soczewki jest jedynym miejscem, gdzie cała pokrywka
+  leży po jednej stronie osi obrotu.
+* Nosek to klin 45° wystający 1,2 mm nad krawędź korpusu. Koniec pokrywki
+  ma pod nim fazę 45° z luzem 0,3 mm prostopadle, czyli 0,42 mm w pionie.
+* **Zaczep sprężysty jest w tylnej ściance korpusu, a nie w pokrywce.**
+  Pokrywka ma 2,4 mm grubości, więc języczek w jej płaszczyźnie byłby za
+  słaby. Języczek wiszący pod pokrywką wymagałby druku do góry nogami bez
+  listwy uchwytu. Języczek w ściance (2 mm, 6 × 14 mm, wycięty dwiema
+  pionowymi szczelinami 0,6 mm) drukuje się pionowo z korpusem bez podpór.
+* Haczyk to grot 45°/45° zachodzący 0,7 mm nad krawędź pokrywki.
+  * Przy zakładaniu ugięcie wynosi 0,7 mm, odkształcenie ε = 1,5·t·y/L² =
+    1,07 % (limit PETG 2 %).
+  * Zdejmowanie: pociągnąć za listwę. Grot 45° sam odgina języczek przy
+    sile szacunkowo ok. 10 N na haczyku, czyli ok. 15 N na listwie.
+  * Nacisk gąbki to ok. 1–2 N, więc pokrywka nie odskoczy.
+* Zakładanie: koniec −Y wsunąć pod nosek, a stronę +Y docisnąć do kliku.
+
+**Zmienione parametry / konsekwencje**:
+* Nowe: `latch_nose_overlap`, `latch_nose_height`, `latch_angle_deg`,
+  `latch_tongue_width`, `latch_tongue_length`, `latch_slit_width`,
+  `latch_hook_overlap`, `max_snap_strain`.
+* Nowy check `lid_latched`.
+* Gąbka i szablon bez zmian. Języczek leży w ściance, a nie we wnętrzu.
+
+**Wartości do potwierdzenia przez użytkownika** (propozycje Claude):
+* nosek: 1,5 mm zachodzenia, 1,2 mm nad krawędzią;
+* zaczep: 12° od +X, języczek 6 × 14 mm, szczeliny 0,6 mm, haczyk 0,7 mm;
+* `max_snap_strain` 2 %.
+
+## 2026-12-06 — v1.2.0 — Wylot: dziobek 45° w górę wzdłuż szkła zamiast okna w kominie
+
+**Wymagania**: REQ-011 (`requirements.yaml`)
+
+**Problem**: wylot był okienkiem 5 × 7 w boku komina. Użytkownik: „na
+razie to jest dziura tylko”, ma być designerski, a bąbelki mają ładnie iść
+do góry. Pomiar: okienko miało 22,5 mm², czyli 45 % przekroju rury
+(50,3 mm²), więc dławiło airlift.
+
+**Rozważone opcje** (design-options, szkic `outlet-options.png`):
+* **B — dziobek 45° w górę wzdłuż szkła**, Ø7, 77 % (wybór użytkownika);
+* C — otwarty komin z kielichem pionowo, 100 %, kolizja z króćcem i
+  zmiana REQ-008;
+* D — grzebień 5 szczelin, 104 %.
+
+**Decyzja**:
+* Dziobek Ø7 / ścianka 1,2, oś 45° od poziomu. Wylot ścięty poziomo na
+  wysokości komina (Z 70), więc nic nie wystaje ponad komin obok króćca.
+* Najniższy punkt dziobka jest 0,5 mm nad pokrywką.
+* **Kierunek 90° → 70°** (decyzja Claude, do potwierdzenia). Pokrywka
+  musi mieć wycięcie pod dziobkiem, bo inaczej nie da się jej założyć.
+  Przy 90° to wycięcie przecina przednią krawędź pokrywki, która rozpada
+  się na dwie części. Szerokość pasa przy wycięciu:
+
+  | Kierunek | Pas |
+  |---|---|
+  | 90° | 0 mm (dwie części) |
+  | 85° | 0,2 mm |
+  | 80° | 1,2 mm |
+  | 75° | 2,3 mm |
+  | **70°** | **3,4 mm** (≥ pełny brzeg 2,5) |
+
+  70° to nadal kierunek wzdłuż szkła, z 20° pochyleniem ku szybie.
+  Koniec dziobka jest 16 mm od szkła.
+* Wycięcie w pokrywce jest przykryte od góry dziobkiem (odstęp 0,5 mm),
+  pod nim leży gąbka.
+
+**Zmienione parametry / konsekwencje**:
+* Usunięte: `outlet_width`, `outlet_height`.
+* Nowe: `spout_bore`, `spout_wall`, `spout_angle_deg`, `spout_lid_gap`.
+* `outlet_direction_deg` 90 → 70.
+* Check `outlet_open` sonduje teraz oś dziobka. `lid_fits` sprawdza pas
+  przy wycięciu.
+
+**Wartości do potwierdzenia przez użytkownika**: Ø7, ścianka 1,2, 45°,
+odstęp 0,5 mm, kierunek 70°.
