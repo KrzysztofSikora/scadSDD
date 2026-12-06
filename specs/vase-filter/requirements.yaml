@@ -10,15 +10,13 @@ requirements:
     verified_by:
       - "check:parts_valid"
       - "check:riser_bore_free"
-      - "check:airline_fits_riser"
-      - "check:outlet_at_water_level"
+      - "check:outlet_open"
   - id: REQ-002
     text: "Kształt dopasowany do wazonu (ten sam wazon: Ø161 zewn., ścianka 4 mm → wnętrze Ø153)."
     source: "użytkownik, 2026-12-06 („dostosuj kształt do wazy”); wymiary wazonu jak vase-lid-001"
     status: active
     verified_by:
       - "check:fits_vase"
-      - "check:below_lid"
   - id: REQ-003
     text: "Druk z PETG (bez podpór)."
     source: "użytkownik, 2026-12-06 („będę z PETG drukował”)"
@@ -26,23 +24,44 @@ requirements:
     verified_by:
       - "check:printable_without_supports"
   - id: REQ-004
-    text: "Akwarium z roślinami i krewetkami: woda przechodzi przez gąbkę (bezpieczne dla młodych krewetek), szczeliny tylko nad podłożem, wylot przy lustrze wody."
+    text: "Akwarium z roślinami i krewetkami: woda przechodzi przez gąbkę (bezpieczne dla młodych krewetek), do rury wpada tylko przez gąbkę, wylot pod lustrem wody."
     source: "użytkownik, 2026-12-06 („planuję tutaj trzymać rośliny i krewetki więc dopracuj ten filtr”); research (gąbka/HMF najbezpieczniejsze, wylot airliftu przy powierzchni)"
     status: active
     verified_by:
-      - "check:slots_above_substrate"
-      - "check:intakes_below_sponge"
-      - "check:outlet_at_water_level"
+      - "check:water_through_sponge"
+      - "check:submerged"
   - id: REQ-005
     text: "Koncepcja B: smukła kolumna przyścienna o profilu dopasowanym do szkła, ażurowa osłona ze szczelinami, wymienny wkład gąbkowy, airlift z wylotem przy lustrze wody, stopa w podłożu."
     source: "użytkownik, 2026-12-06 (design-options: „B: kolumna przyścienna (Recommended)”)"
-    status: active
-    verified_by:
-      - "check:modules_seat"
-      - "check:riser_flow_area"
+    status: superseded
+    superseded_by: REQ-008
+    verified_by: []
   - id: REQ-006
     text: "Estetyka całości: zwarta, mało widoczna kolumna (mały udział w przekroju wazonu), jednolita ażurowa osłona."
     source: "użytkownik, 2026-12-06 („zależy mi na estetyce całości”)"
     status: active
     verified_by:
       - "check:footprint_share"
+  - id: REQ-007
+    text: "Filtr gotowy po wydruku: podłączam wężyk powietrza do króćca i wkładam gąbkę — bez przewlekania wężyka przez kolumnę i bez dodatkowych części."
+    source: "użytkownik, 2026-12-06 („chcę taki żeby był gotowy po wydruku, podłączam wężyk z tlenem i wkładam gąbkę”)"
+    status: active
+    verified_by:
+      - "check:air_channel_open"
+      - "check:barb_fits_airline"
+      - "check:lid_fits"
+  - id: REQ-008
+    text: "Mały filtr położony na podłożu przy szkle: ok. 6 × 3 cm, wysokość ok. 7 cm; wylot kieruje wodę wzdłuż szkła."
+    source: "użytkownik, 2026-12-06 („ten filtr ma być mały w tym wazonie”, „ma być położony na podłożu”; wybór „6×3 cm, wys. 7 cm”, wylot „Wzdłuż szkła”)"
+    status: active
+    verified_by:
+      - "check:fits_vase"
+      - "check:size"
+      - "check:outlet_open"
+  - id: REQ-009
+    text: "Drukowany szablon do docięcia gąbki na kształt wnętrza; druk na Bambu Lab P1S."
+    source: "użytkownik, 2026-12-06 (gąbka: „Tak, z szablonem”; drukarka „bambu lab p1s”)"
+    status: active
+    verified_by:
+      - "check:template_matches_cavity"
+      - "check:printable_without_supports"

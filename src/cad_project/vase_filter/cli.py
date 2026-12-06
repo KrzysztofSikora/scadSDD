@@ -2,9 +2,9 @@
 
     python -m cad_project.vase_filter.cli build|export|render|validate|all|release|releases|clean
 
-Outputs live in ``output/vase-filter/``: ``stl/<part>.stl`` and
-``step/<part>.step`` for foot, module (print ``module_count`` times) and head
-in print orientation, plus ``step/assembly.step`` (in use, in the vase).
+Outputs live in ``output/vase-filter/``: ``stl/vase-filter-<part>.stl`` and
+``step/vase-filter-<part>.step`` for body, lid and the sponge template in
+print orientation, plus ``step/vase-filter-assembly.step`` (in the vase).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from build123d import Align, Box, Compound, Pos
+from build123d import Align, Box, Compound, Cylinder, Pos
 
 from cad_project.exports import ExportOutcome, export_step_file, export_stl_file
 from cad_project.releases import ReleaseError, create_release, list_releases
@@ -33,17 +33,17 @@ from cad_project.vase_filter.model import (
 from cad_project.vase_filter.validation import REPORT_PATH, build_report, error_report
 
 OUTPUT_ROOT = p.REPO_ROOT / "output" / "vase-filter"
-PARTS = ("foot", "module", "head")
+PARTS = ("body", "lid", "template")
 STL = {name: OUTPUT_ROOT / "stl" / f"vase-filter-{name}.stl" for name in PARTS}
 STEP = {name: OUTPUT_ROOT / "step" / f"vase-filter-{name}.step" for name in PARTS}
 ASSEMBLY_STEP = OUTPUT_ROOT / "step" / "vase-filter-assembly.step"
 PREVIEWS = {name: OUTPUT_ROOT / "previews" / f"{name}.png"
-            for name in ("in-vase", "front", "section-head", "section-foot", "exploded", "print")}
+            for name in ("in-vase", "front", "section", "exploded", "print")}
 LOG_PATH = OUTPUT_ROOT / "logs" / "build.log"
 STL_TOLERANCE_MM = 0.02
 STL_ANGULAR_RAD = 0.1
 _PETG = [(0.17, 0.17, 0.19), (0.24, 0.24, 0.26)]
-_GLASS, _SPONGE, _WATER = (0.62, 0.78, 0.74), (0.20, 0.32, 0.40), (0.80, 0.90, 0.97)
+_GLASS, _SPONGE, _SOIL = (0.62, 0.78, 0.74), (0.20, 0.32, 0.40), (0.48, 0.38, 0.27)
 
 logger = logging.getLogger("cad_project.vase_filter")
 
@@ -72,33 +72,30 @@ def _export(r: FilterResult) -> dict[str, ExportOutcome]:
 
 def _render(r: FilterResult) -> dict[str, RenderOutcome]:
     d = r.dimensions
-    parts = [(pt, _PETG[i % 2]) for i, (_, pt) in enumerate(r.assembly())]
-    h = d.vase_height_mm
-    glass = vase_glass(d)
-    back = Pos(200, 0, h / 2) * Box(400, 400, h + 20)                 # glass behind the column (x > 0)
-    plane = Pos(0, 200, h / 2) * Box(400, 400, h + 20)               # keep y > 0 (section on the riser axis)
-    st = d.stack
-    top_zone = Pos(0, 0, st.seat_z_mm[-1] - 30.0) * Box(400, 400, 100.0, align=(Align.CENTER,) * 2 + (Align.MIN,))
-    foot_zone = Pos(0, 0, -5.0) * Box(400, 400, st.seat_z_mm[0] + 30.0, align=(Align.CENTER,) * 2 + (Align.MIN,))
-    sponge = sponge_envelope(r)
-    expl = []
-    for i, (_, pt) in enumerate(r.assembly()):
-        expl.append((Pos(0, 0, 25.0 * i) * pt, _PETG[i % 2]))
-    print_parts = print_orientation(r)
-    spaced = [(Pos(0, 45.0 * (i - 1), 0) * pt, _PETG[0]) for i, pt in enumerate(print_parts.values())]
+    body, lid = r.in_vase(r.body), r.in_vase(r.lid)
+    sponge = r.in_vase(sponge_envelope(r))
+    glass = vase_glass(d, height=d.water_level_mm + 20)
+    h = d.water_level_mm + 20
+    back = Pos(200, 0, h / 2) * Box(400, 400, h + 20)                 # glass behind the filter (x > 0)
+    plane = Pos(0, 200, h / 2) * Box(400, 400, h + 20)               # keep y > 0: section on the riser axis
+    near = Pos(0, 0, d.substrate_mm - 10) * Box(400, 400, 110, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    soil = Pos(0, 0, 0) * Box(400, 400, d.substrate_mm, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    soil = soil & Cylinder(d.vase_inner_r_mm, d.substrate_mm, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    pp = print_orientation(r)
+    spaced = [(Pos(0, 0, 0) * pp["body"], _PETG[0]), (Pos(0, 62, 0) * pp["lid"], _PETG[1]),
+              (Pos(0, -62, 0) * pp["template"], _PETG[1])]
     out = {
-        "in-vase": render_scene_png(parts + [(glass & back, _GLASS)], PREVIEWS["in-vase"],
-                                    elevation_deg=25.0, azimuth_deg=205.0),
-        "front": render_scene_png(parts + [(glass & back, _GLASS)], PREVIEWS["front"],
-                                  elevation_deg=10.0, azimuth_deg=180.0),
-        "section-head": render_scene_png([(pt & plane & top_zone, c) for pt, c in parts]
-                                         + [(sponge & plane & top_zone, _SPONGE)],
-                                         PREVIEWS["section-head"], elevation_deg=5.0, azimuth_deg=270.0),
-        "section-foot": render_scene_png([(pt & plane & foot_zone, c) for pt, c in parts]
-                                         + [(sponge & plane & foot_zone, _SPONGE)],
-                                         PREVIEWS["section-foot"], elevation_deg=5.0, azimuth_deg=270.0),
-        "exploded": render_scene_png(expl, PREVIEWS["exploded"], elevation_deg=20.0, azimuth_deg=210.0),
-        "print": render_scene_png(spaced, PREVIEWS["print"], elevation_deg=35.0, azimuth_deg=200.0),
+        "in-vase": render_scene_png([(body, _PETG[0]), (lid, _PETG[1]), (glass & back, _GLASS),
+                                     (soil & back, _SOIL)], PREVIEWS["in-vase"], elevation_deg=25.0, azimuth_deg=205.0),
+        "front": render_scene_png([(body, _PETG[0]), (lid, _PETG[1])], PREVIEWS["front"],
+                                  elevation_deg=15.0, azimuth_deg=180.0),
+        "section": render_scene_png([(body & plane & near, _PETG[0]), (lid & plane & near, _PETG[1]),
+                                     (sponge & plane & near, _SPONGE)], PREVIEWS["section"],
+                                    elevation_deg=5.0, azimuth_deg=270.0),
+        "exploded": render_scene_png([(body, _PETG[0]), (Pos(0, 0, 25) * lid, _PETG[1]),
+                                      (Pos(0, 0, 50) * sponge, _SPONGE)], PREVIEWS["exploded"],
+                                     elevation_deg=25.0, azimuth_deg=210.0),
+        "print": render_scene_png(spaced, PREVIEWS["print"], elevation_deg=40.0, azimuth_deg=200.0),
     }
     for label, o in out.items():
         logger.info("Preview %s: %s %s", label, o.status, o.error or o.path)
@@ -114,7 +111,7 @@ def _write_report(report: dict) -> None:
 
 def cmd_build(_args: argparse.Namespace) -> int:
     r = build_model()
-    for name, pt in (("foot", r.foot), ("module", r.module), ("head", r.head)):
+    for name, pt in (("body", r.body), ("lid", r.lid), ("template", r.template)):
         logger.info("%s OK: volume=%.1f mm^3 bbox=%s", name, pt.volume, pt.bounding_box().size)
     return 0
 
@@ -205,7 +202,7 @@ def cmd_clean(_args: argparse.Namespace) -> int:
 
 
 _COMMANDS = {
-    "build": (cmd_build, "Build foot, module and head and report basic facts."),
+    "build": (cmd_build, "Build body, lid and sponge template and report basic facts."),
     "export": (cmd_export, "Export STL/STEP of every part (print orientation) and the assembly STEP."),
     "render": (cmd_render, "Render the filter in the vase, front, section, exploded and print views."),
     "validate": (cmd_validate, "Validate against the spec and write the JSON report."),

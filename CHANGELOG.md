@@ -7,6 +7,13 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-shrimp-filter-001` v1.0.0 — mały filtr na podłoże, gotowy po
+  wydruku**: jeden korpus 60×30×70 mm z rurą airliftu Ø8, kanałem
+  powietrza Ø2,5 wtopionym w mostek rury i króćcem na wężyk 4/6 (zero
+  styków w torze powietrza); wylot w kominie nad pokrywką, wzdłuż szkła;
+  18 szczelin czoła; pokrywka z kratką; szablon do docięcia gąbki. Druk na
+  P1S z PETG bez podpór. Zastępuje kolumnę modułową v0.1.0 (REQ-005 →
+  REQ-008).
 - **`vase-shrimp-filter-001` v0.1.0 — mini filtr powietrzny do wazonu**:
   nowy model. Kolumna przyścienna o profilu soczewki 60×30 (plecy
   współśrodkowe ze szkłem Ø153, 7,1 % przekroju), airlift Ø12 z wężykiem

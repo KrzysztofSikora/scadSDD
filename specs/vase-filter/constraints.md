@@ -1,21 +1,25 @@
-# Ograniczenia — Mini filtr powietrzny do wazonu — kolumna przyścienna
+# Ograniczenia — Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku
 
-* **Wysokości są propozycją.** `vase_height` 300, `water_level` 260 i
-  `substrate_depth` 50 to szacunek ze zdjęcia, do zmierzenia. Po pomiarze
-  zmienia się `module_count`, `foot_height` albo `head_height`, profil
-  zostaje. Reguły odrzucają zestaw, w którym lustro wody nie trafia w okno
-  wylotu albo szczyt wchodzi pod pokrywę.
+* **Położenie i woda to propozycja.** `substrate_depth` 50 i `water_level`
+  260 to szacunek ze zdjęcia. Wpływają tylko na złożenie i regułę
+  zanurzenia, geometria części od nich nie zależy. Filtr ma być cały pod
+  wodą (≥ 20 mm nad króćcem).
+* **Wężyk 4/6 mm** (standard pompek akwariowych). Inny wężyk wymaga
+  zmiany `airline_inner_diameter` i parametrów króćca, nie skalowania.
+* **Króciec drukowany pionowo** ma grzbiety z warstw. Szczelność daje
+  wcisk 0,4 mm/stronę w miękki wężyk silikonowy. Twardy wężyk PVC zakładać
+  po ogrzaniu końcówki w ciepłej wodzie. Nie ciągnąć filtra za wężyk.
+* **Kanał powietrza Ø2,5** drukuje się jako pionowy otwór. Po wydruku
+  przedmuchać go i sprawdzić, czy powietrze wychodzi portem przy dnie.
+  Nitki PETG można usunąć drutem Ø1,5–2.
 * **Barierą dla krewetek jest gąbka**, nie szczeliny (1,2 mm przepuszcza
-  młode). Gąbka ma wypełniać całe wnętrze, bez szpar przy ściankach:
-  docinać na wcisk, drobna (np. 30 PPI). Szczeliny styku rury (0,3 mm) są
-  wewnątrz gąbki.
-* **Wydajność airliftu nie jest symulowana.** Przekrój rury ≈ Ø10,4 mm i
-  zanurzenie ~257 mm dają z zapasem 10–25 l/h przy małej pompce;
-  regulować zaworkiem na wężyku.
-* **Hałas** zależy od pompki. Bąble pękają w górnej części okna wylotu
-  przy lustrze wody, bez spadku. Na wężyku zalecany zawór zwrotny.
-* **Druk**: moduły stoją na półce 1,2 mm i rurze (~240 mm²), więc zalecany
-  brim. PETG, przed użyciem wypłukać. Nie skalować w slicerze
-  (`tools/check_print_scale.py vase-filter`).
-* **Kolumna stoi wolno** w podłożu (stopa 60 mm, z czego 50 mm w podłożu),
-  bez mocowania do szkła.
+  młode). Gąbkę docina się wg szablonu (z naddatkiem 1 mm na wcisk),
+  drobna (np. 30 PPI), na całą wysokość wnętrza 55,6 mm.
+* **Wydajność airliftu nie jest symulowana.** Rura Ø8 przy zanurzeniu
+  ~140 mm daje kilka–kilkanaście l/h z małą pompką. Regulować zaworkiem,
+  na wężyku zalecany zawór zwrotny.
+* **Druk** (Bambu Lab P1S): PETG, bez podpór, korpus pionowo. Przed
+  użyciem wypłukać. Nie skalować w slicerze, bo zmienia to luz pokrywki i
+  wcisk króćca (`tools/check_print_scale.py vase-filter`).
+* **Filtr stoi wolno** na podłożu, przy szkle, bez mocowania. Wężyk
+  prowadzony wzdłuż szkła stabilizuje go.

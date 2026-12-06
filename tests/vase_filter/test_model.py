@@ -1,8 +1,6 @@
-"""vase-shrimp-filter-001: stack, fit to the vase, airlift path, openings and refusal rules (REQ-001..REQ-006)."""
+"""vase-shrimp-filter-001 v1.0.0: one-piece body ready after print, lid, sponge template (REQ-001..REQ-009)."""
 
 from __future__ import annotations
-
-import math
 
 import pytest
 
@@ -16,70 +14,84 @@ def test_all_checks_pass(checks):
     assert not failed
 
 
+def test_three_parts(built):
+    """REQ-007: body (air channel + barb inside), lid, template — nothing to glue or assemble in the air path."""
+    assert [n for n, _ in built.assembly()] == ["body", "lid"]
+    for part in (built.body, built.lid, built.template):
+        assert part.is_valid
+        assert len(part.solids()) == 1
+
+
 def test_profile_hugs_the_glass(built):
-    """REQ-002 / REQ-005: back arc concentric with the Ø153 glass at back_gap, 60 × 30 lens."""
+    """REQ-002 / REQ-008: back arc concentric with the glass at back_gap, 60 × 30 lens."""
     d = built.dimensions
-    assert d.vase_inner_r_mm == pytest.approx(76.5)
-    assert d.profile.back_r_mm == pytest.approx(76.5 - p.value("back_gap"))
+    assert d.profile.back_r_mm == pytest.approx(d.vase_inner_r_mm - p.value("back_gap"))
     bb = built.profiles.outer.bounding_box()
     assert pytest.approx(d.profile.back_r_mm, abs=1e-6) == bb.max.X
     assert pytest.approx(p.value("body_depth"), abs=1e-6) == bb.size.X
-    assert p.value("body_width") > bb.size.Y          # rounded corners lie inside the sharp lens
+    assert p.value("body_width") >= bb.size.Y
 
 
-def test_stack_heights(built):
-    """REQ-005: foot + module_count modules + head; the water level sits in the outlet window."""
-    st = built.dimensions.stack
-    n = int(p.value("module_count"))
-    assert len(built.assembly()) == n + 2
-    assert st.top_z_mm == pytest.approx(p.value("foot_height") + n * p.value("module_height") + p.value("head_height"))
-    lo, hi = st.water_range_mm
-    assert lo < p.value("water_level") < hi
+def test_small_and_on_the_substrate(built):
+    """REQ-008: 70 mm tall body (barb above), standing on the substrate."""
+    d = built.dimensions
+    assert d.body.total_mm == pytest.approx(p.value("total_height"))
+    bb = built.in_vase(built.body).bounding_box()
+    assert pytest.approx(p.value("substrate_depth"), abs=1e-6) == bb.min.Z
+    assert pytest.approx(p.value("substrate_depth") + p.value("total_height") + p.value("barb_length"),
+                                     abs=1e-3) == bb.max.Z
+
+
+def test_barb_grips_the_hose(built):
+    """REQ-007: ridges bigger than the hose bore, shaft smaller; channel smaller than the shaft."""
+    a = built.dimensions.airlift
+    hose_r = p.value("airline_inner_diameter") / 2
+    assert a.channel_r_mm < a.barb_shaft_r_mm < hose_r < a.barb_ridge_r_mm
+    assert 0 < a.barb_interference_mm <= 0.6
+
+
+def test_outlet_above_the_lid(built):
+    """REQ-004 / REQ-008: outlet in the chimney above the lid, below the bore cone."""
+    b, a = built.dimensions.body, built.dimensions.airlift
+    lo, hi = b.outlet_z_mm
+    assert b.body_mm < lo < hi < b.total_mm - b.top_mm
+    assert a.cone_z_mm > lo
 
 
 def test_parts_fit_the_bed(built):
-    """REQ-003: every part fits max_part_size; the module is printed module_count times."""
-    for part in print_orientation(built).values():
+    """REQ-009: every part fits the P1S bed in print orientation."""
+    for name, part in print_orientation(built).items():
         bb = part.bounding_box()
-        assert max(bb.size.X, bb.size.Y, bb.size.Z) <= p.value("max_part_size")
-        assert pytest.approx(0.0, abs=1e-6) == bb.min.Z
+        assert pytest.approx(0.0, abs=1e-6) == bb.min.Z, name
+        assert max(bb.size.X, bb.size.Y, bb.size.Z) <= p.value("max_part_size"), name
 
 
-def test_slots_symmetric_and_clear_of_riser(built):
-    """REQ-004 / REQ-006: slot field symmetric around the front axis, none on the riser bridge."""
-    a = built.slot_angles_deg
-    assert len(a) == built.dimensions.slots.per_module >= 8
-    assert sorted(180.0 - x for x in a) == pytest.approx(sorted(x - 180.0 for x in a))
-    rho = built.dimensions.profile.front_r_mm
-    min_off = min(abs(math.radians(x - 180.0)) for x in a) * rho
-    assert min_off > built.dimensions.riser.outer_r_mm
-
-
-def test_riser_flow_area():
-    r = p.derive_dimensions().riser
-    assert r.flow_area_mm2 == pytest.approx(math.pi * (r.bore_r_mm ** 2 - (r.airline_d_mm / 2) ** 2))
-    assert r.flow_area_mm2 >= p.value("min_riser_flow_area")
-
-
-@pytest.mark.parametrize("overrides, fragment", [
-    ({"back_gap": 0.3}, "touches the glass"),
-    ({"seat_flat": 2.4}, "Seat does not fit"),
-    ({"corner_radius": 2.0}, "Corner radius"),
-    ({"body_depth": 18.0}, "Riser does not fit"),
-    ({"riser_bore": 10.0}, "Riser too narrow"),
-    ({"module_count": 3}, "Column too tall"),
-    ({"foot_height": 40.0}, "Slots would be buried"),
-    ({"water_level": 280.0}, "does not fit the head"),
-    ({"slot_pitch": 2.0}, "Slots too dense"),
-    ({"slot_field_half_angle_deg": 75.0}, "reaches the corners"),
-    ({"intake_count": 4}, "Intakes"),
-    ({"max_footprint_share": 0.06}, "too bulky"),
-])
-def test_infeasible_settings_are_refused(overrides, fragment):
-    with pytest.raises(SpecificationError, match=fragment):
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"back_gap": 0.3}, "touches the glass"),
+        ({"corner_radius": 1.5}, "Corner radius"),
+        ({"body_depth": 12}, "Riser does not fit"),
+        ({"riser_bore": 6}, "Riser too narrow"),
+        ({"lid_seat": 2.5}, "Lid seat"),
+        ({"total_height": 30}, "Body too low"),
+        ({"outlet_height": 12}, "Outlet does not fit"),
+        ({"barb_ridge_diameter": 3.9}, "Barb does not seal"),
+        ({"barb_ridge_diameter": 5.4}, "Barb too tight"),
+        ({"barb_length": 3}, "Barb too short"),
+        ({"water_level": 120}, "not submerged"),
+        ({"slot_pitch": 2.0}, "Slots too dense"),
+        ({"slot_field_half_angle_deg": 89}, "reaches the corners"),
+        ({"lid_slot_pitch": 2.0}, "Lid slots too dense"),
+        ({"intake_count": 4}, "Intakes"),
+        ({"max_footprint_share": 0.05}, "too bulky"),
+    ],
+)
+def test_refusals(overrides, message):
+    with pytest.raises(SpecificationError, match=message):
         p.derive_dimensions(**overrides)
 
 
 def test_unknown_parameter_is_refused():
-    with pytest.raises(SpecificationError, match="Unknown parameter"):
-        p.derive_dimensions(filter_colour=1.0)
+    with pytest.raises(SpecificationError, match="Unknown"):
+        p.derive_dimensions(no_such_parameter=1)
