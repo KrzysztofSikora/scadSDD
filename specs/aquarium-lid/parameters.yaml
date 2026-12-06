@@ -1,0 +1,127 @@
+# Machine-readable parameter source for "Pokrywa akwariowa do wazonu — modułowa, oprawa GU10".
+# THIS FILE IS THE AUTHORITATIVE SOURCE OF TRUTH FOR ALL NUMERIC VALUES.
+# Every entry: id, name, value, unit, tolerance, description.
+# Values proposed by Claude are listed in decisions.md ("do potwierdzenia").
+# Coordinates (use position): Z = 0 at the top of the glass rim, +Z up.
+
+project:
+  name: "Pokrywa akwariowa do wazonu — modułowa, oprawa GU10"
+  model_id: "vase-aquarium-lid-001"
+  spec_version: "0.1.0"
+  units: "mm"
+
+parameters:
+  # --- vase and plexi (user; the same vase as vase-lid-001) --------------------
+  - {id: vase_outer_diameter, name: "Średnica zewnętrzna szkła", value: 161.0, unit: mm, tolerance: 0.2,
+     description: "Zewnętrzna średnica krawędzi wazonu (REQ-002) = średnica bazy."}
+  - {id: vase_wall_thickness, name: "Grubość ścianki szkła", value: 4.0, unit: mm, tolerance: 0.0,
+     description: "Grubość szkła przy krawędzi (REQ-002)."}
+  - {id: plexi_thickness, name: "Grubość plexi", value: 4.0, unit: mm, tolerance: 0.0,
+     description: "Krążek plexi wklejany od spodu w bazę — bariera wilgoci pod oprawą (REQ-004)."}
+  # --- base (ring on the rim, collar with spring ribs; proposed) ----------------
+  - {id: flange_width, name: "Szerokość pierścienia bazy", value: 15.0, unit: mm, tolerance: 0.1,
+     description: "Od krawędzi zewnętrznej do otworu świetlnego (jak vase-lid-001)."}
+  - {id: base_thickness, name: "Grubość bazy", value: 6.0, unit: mm, tolerance: 0.05,
+     description: "Grubość pierścienia bazy nad krawędzią szkła (mieści występy bagnetu)."}
+  - {id: collar_depth, name: "Głębokość kołnierza", value: 10.0, unit: mm, tolerance: 0.1,
+     description: "Na ile kołnierz bazy wchodzi w szkło (jak vase-lid-001)."}
+  - {id: collar_clearance, name: "Luz kołnierza do szkła (na stronę)", value: 1.0, unit: mm, tolerance: 0.05,
+     description: "Luz promieniowy gładkiego kołnierza; kontakt tylko przez żeberka."}
+  - {id: collar_wall, name: "Grubość kołnierza", value: 2.0, unit: mm, tolerance: 0.05,
+     description: "Ścianka kołnierza poza żeberkami."}
+  - {id: rib_count, name: "Liczba żeberek", value: 8, unit: "-", tolerance: 0,
+     description: "Sprężyste języczki w kołnierzu."}
+  - {id: rib_width, name: "Szerokość żeberka", value: 10.0, unit: mm, tolerance: 0.1,
+     description: "Szerokość języczka po obwodzie."}
+  - {id: rib_thickness, name: "Grubość żeberka", value: 0.8, unit: mm, tolerance: 0.05,
+     description: "Grubość języczka w kierunku ugięcia."}
+  - {id: rib_slot_width, name: "Szczelina żeberka", value: 0.8, unit: mm, tolerance: 0.05,
+     description: "Szczeliny po obu stronach języczka, otwarte na końcu kołnierza."}
+  - {id: rib_interference, name: "Docisk żeberka", value: 0.5, unit: mm, tolerance: 0.05,
+     description: "Na ile garb wchodzi w nominalną ściankę szkła."}
+  - {id: vase_radial_tolerance, name: "Odchyłka promienia szkła", value: 0.4, unit: mm, tolerance: 0.0,
+     description: "± promieniowo; żeberka trzymają w całym zakresie."}
+  - {id: rib_contact_flat, name: "Płaski odcinek garbu", value: 0.6, unit: mm, tolerance: 0.05,
+     description: "Pionowa powierzchnia styku garbu ze szkłem."}
+  - {id: plexi_glue_overlap, name: "Zakładka plexi na klej", value: 3.0, unit: mm, tolerance: 0.0,
+     description: "Minimalna zakładka plexi na pierścieniu pod klej/silikon."}
+  - {id: plexi_edge_clearance, name: "Luz plexi w gnieździe (na stronę)", value: 0.5, unit: mm, tolerance: 0.05,
+     description: "Luz między największym krążkiem plexi a kołnierzem."}
+  - {id: top_edge_chamfer, name: "Faza krawędzi", value: 0.8, unit: mm, tolerance: 0.05,
+     description: "Faza 45° krawędzi bazy przy stole (wierzch bazy) i krawędzi otworu."}
+  - {id: collar_tip_chamfer, name: "Faza końca kołnierza", value: 0.6, unit: mm, tolerance: 0.05,
+     description: "Naprowadzenie kołnierza do szkła."}
+  # --- bayonet (base lugs ↔ hood L-slots; proposed) -----------------------------
+  - {id: lug_count, name: "Liczba występów bagnetu", value: 3, unit: "-", tolerance: 0,
+     description: "Występy na zewnętrznej ściance bazy, co 120°."}
+  - {id: lug_arc_deg, name: "Długość występu", value: 20.0, unit: deg, tolerance: 0.0,
+     description: "Kąt obwodowy występu."}
+  - {id: lug_radial, name: "Wysokość występu", value: 1.5, unit: mm, tolerance: 0.05,
+     description: "Na ile występ wystaje z bazy (zaczep w rowku osłony)."}
+  - {id: lug_flat, name: "Płaski odcinek występu", value: 0.5, unit: mm, tolerance: 0.05,
+     description: "Pionowa część profilu występu między skosami 45° (druk bez podpór)."}
+  - {id: lug_bottom_z, name: "Wysokość występu nad szkłem", value: 0.8, unit: mm, tolerance: 0.05,
+     description: "Dolna krawędź występu nad krawędzią szkła."}
+  - {id: bayonet_turn_deg, name: "Obrót bagnetu", value: 30.0, unit: deg, tolerance: 0.0,
+     description: "Kąt obrotu osłony od wejścia do zablokowania."}
+  - {id: bayonet_clearance, name: "Luz bagnetu", value: 0.3, unit: mm, tolerance: 0.05,
+     description: "Luz występu w rowku (promieniowo, osiowo) i obwodowo w wejściu."}
+  # --- hood with the GU10 holder (proposed) --------------------------------------
+  - {id: hood_wall, name: "Ścianka osłony", value: 3.0, unit: mm, tolerance: 0.05,
+     description: "Grubość ścianki bocznej klosza."}
+  - {id: hood_top, name: "Grubość dachu osłony", value: 2.4, unit: mm, tolerance: 0.05,
+     description: "Grubość górnej ścianki klosza."}
+  - {id: skirt_clearance, name: "Luz fartucha do bazy (na stronę)", value: 0.3, unit: mm, tolerance: 0.05,
+     description: "Luz promieniowy między fartuchem osłony a bazą."}
+  - {id: skirt_drop, name: "Fartuch poniżej krawędzi szkła", value: 6.0, unit: mm, tolerance: 0.1,
+     description: "Na ile fartuch osłony zachodzi na szkło z zewnątrz."}
+  - {id: seat_width, name: "Półka oparcia osłony", value: 2.8, unit: mm, tolerance: 0.05,
+     description: "Pierścień wewnątrz osłony leżący na wierzchu bazy (skos 45° od góry)."}
+  - {id: hood_top_chamfer, name: "Faza krawędzi dachu", value: 1.5, unit: mm, tolerance: 0.05,
+     description: "Faza 45° zewnętrznej krawędzi dachu (na stole przy druku)."}
+  - {id: bulb_diameter, name: "Średnica żarówki GU10", value: 50.2, unit: mm, tolerance: 0.0,
+     description: "Obrys żarówki LED GU10 (IEC-size, maks.) — część kupna."}
+  - {id: bulb_length, name: "Długość żarówki GU10", value: 57.0, unit: mm, tolerance: 0.0,
+     description: "Długość całkowita żarówki z trzonkiem (maks.) — część kupna."}
+  - {id: holder_diameter, name: "Średnica oprawki GU10", value: 28.0, unit: mm, tolerance: 0.0,
+     description: "Korpus ceramicznej oprawki (do potwierdzenia po zakupie)."}
+  - {id: holder_height, name: "Wysokość oprawki GU10", value: 20.0, unit: mm, tolerance: 0.0,
+     description: "Wysokość korpusu oprawki (do potwierdzenia po zakupie)."}
+  - {id: holder_hole_spacing, name: "Rozstaw otworów oprawki", value: 18.0, unit: mm, tolerance: 0.1,
+     description: "Rozstaw osi otworów montażowych oprawki (do potwierdzenia po zakupie)."}
+  - {id: holder_screw_hole, name: "Otwór pod wkręt oprawki", value: 2.5, unit: mm, tolerance: 0.05,
+     description: "Otwór w słupku pod wkręt samogwintujący M3 (do potwierdzenia)."}
+  - {id: holder_boss_diameter, name: "Średnica słupka", value: 7.0, unit: mm, tolerance: 0.05,
+     description: "Słupki mocujące oprawkę pod dachem."}
+  - {id: holder_boss_height, name: "Wysokość słupka", value: 6.0, unit: mm, tolerance: 0.05,
+     description: "Odstęp oprawki od dachu (miejsce na przewody)."}
+  - {id: bulb_gap, name: "Odstęp żarówki od bazy", value: 6.0, unit: mm, tolerance: 0.1,
+     description: "Czoło żarówki nad wierzchem bazy (nad plexi)."}
+  - {id: bulb_min_clearance, name: "Min. odstęp żarówki od tworzywa", value: 10.0, unit: mm, tolerance: 0.0,
+     description: "Najmniejszy odstęp korpusu żarówki od ścian osłony i bazy (ciepło)."}
+  - {id: cable_gland_hole, name: "Otwór dławika kabla", value: 12.5, unit: mm, tolerance: 0.1,
+     description: "Otwór w dachu pod dławik M12 kabla lampy (do potwierdzenia)."}
+  - {id: cable_gland_radius, name: "Położenie dławika", value: 40.0, unit: mm, tolerance: 0.1,
+     description: "Odległość osi dławika od osi klosza."}
+  - {id: vent_count, name: "Liczba szczelin wentylacyjnych", value: 24, unit: "-", tolerance: 0,
+     description: "Szczeliny w każdym z dwóch rzędów (dolny i górny — ciąg kominowy)."}
+  - {id: vent_width, name: "Szerokość szczeliny", value: 2.5, unit: mm, tolerance: 0.05,
+     description: "Szerokość szczeliny wentylacyjnej (końce ostre 45°)."}
+  - {id: vent_length, name: "Długość szczeliny", value: 10.0, unit: mm, tolerance: 0.1,
+     description: "Długość szczeliny wentylacyjnej (pionowo)."}
+  # --- air tube (user: przepust rurki; proposed values) --------------------------
+  - {id: tube_diameter, name: "Średnica rurki powietrza", value: 6.0, unit: mm, tolerance: 0.0,
+     description: "Zewnętrzna średnica wężyka powietrza/filtra (do potwierdzenia)."}
+  - {id: tube_clearance, name: "Luz rurki (na stronę)", value: 0.5, unit: mm, tolerance: 0.05,
+     description: "Luz rurki w otworach bazy i osłony."}
+  - {id: tube_radius, name: "Położenie otworu rurki w bazie", value: 68.5, unit: mm, tolerance: 0.1,
+     description: "Odległość osi otworu rurki od osi — otwór łączy się z otworem świetlnym (wycięcie); w plexi wyciąć półkole."}
+  - {id: tube_angle_deg, name: "Kąt przepustu rurki", value: 67.5, unit: deg, tolerance: 0.0,
+     description: "Położenie przepustu (między żeberkami i występami bagnetu)."}
+  # --- limits ---------------------------------------------------------------------
+  - {id: max_rib_strain, name: "Dopuszczalne odkształcenie żeberka", value: 0.02, unit: "-", tolerance: 0.0,
+     description: "ε = 1,5·t·δ/a² przy najmniejszym szkle."}
+  - {id: max_overhang_angle_deg, name: "Maks. nawis", value: 45.0, unit: deg, tolerance: 0.0,
+     description: "Największy nawis od pionu w orientacji druku (obie części do góry nogami)."}
+  - {id: max_part_size, name: "Maks. rozmiar części", value: 220.0, unit: mm, tolerance: 0.0,
+     description: "Największy wymiar części na stole."}

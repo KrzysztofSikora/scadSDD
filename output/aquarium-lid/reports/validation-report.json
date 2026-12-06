@@ -1,0 +1,356 @@
+{
+  "status": "passed",
+  "model_id": "vase-aquarium-lid-001",
+  "spec_version": "0.1.0",
+  "generated_at": "2026-12-06T10:51:53.418670+00:00",
+  "derived": {
+    "plexi_diameter_range": [
+      137.0,
+      146.0
+    ],
+    "plexi_recommended_diameter": 145.0,
+    "hood_outer_diameter": 167.6,
+    "hood_height_above_rim": 97.4,
+    "bayonet": {
+      "count": 3,
+      "angles_deg": [
+        0.0,
+        120.0,
+        240.0
+      ],
+      "arc_deg": 20.0,
+      "radial_mm": 1.5,
+      "flat_mm": 0.5,
+      "bottom_z_mm": 0.8,
+      "top_z_mm": 4.3,
+      "turn_deg": 30.0,
+      "clearance_mm": 0.3,
+      "groove_r_mm": 82.3,
+      "axial_play_mm": 0.4243
+    }
+  },
+  "parts": {
+    "base": {
+      "volume_mm3": 49347.521,
+      "surface_area_mm2": 28542.607,
+      "bounding_box_mm": {
+        "x": 162.5,
+        "y": 161.0,
+        "z": 16.0
+      },
+      "print_count": 1
+    },
+    "hood": {
+      "volume_mm3": 205874.674,
+      "surface_area_mm2": 152681.88,
+      "bounding_box_mm": {
+        "x": 167.6,
+        "y": 167.6,
+        "z": 103.4
+      },
+      "print_count": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "parts_valid",
+      "description": "Dwie części drukowane, każda jedną poprawną bryłą (REQ-001).",
+      "expected": {
+        "base": 1,
+        "hood": 1
+      },
+      "actual": {
+        "base": [
+          1,
+          true
+        ],
+        "hood": [
+          1,
+          true
+        ]
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "base_outer_diameter",
+      "description": "Średnica bazy (nad występami bagnetu) = Ø zewnętrzna szkła.",
+      "expected": 161.0,
+      "actual": {
+        "x": 161.0,
+        "y": 161.0
+      },
+      "tolerance": 0.2,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "base_rests_on_rim",
+      "description": "Baza leży na krawędzi szkła (odległość 0), bez kolizji poza żeberkami.",
+      "expected": {
+        "overlap_mm3": 0,
+        "distance_mm": 0
+      },
+      "actual": {
+        "overlap_mm3": 0.0,
+        "distance_mm": 0.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "ribs_grip_vase",
+      "description": "Każde żeberko dociska szkło w całym zakresie wnętrza ± vase_radial_tolerance.",
+      "expected": {
+        "contacts": 8
+      },
+      "actual": {
+        "smallest": {
+          "vase_inner_diameter": 152.2,
+          "contacts": 8,
+          "overlap_mm3": 108.0771
+        },
+        "nominal": {
+          "vase_inner_diameter": 153.0,
+          "contacts": 8,
+          "overlap_mm3": 44.0312
+        },
+        "largest": {
+          "vase_inner_diameter": 153.8,
+          "contacts": 8,
+          "overlap_mm3": 5.6039
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "rib_strain",
+      "description": "Odkształcenie języczka ε = 1,5·t·δ/a² (%) ≤ max_rib_strain.",
+      "expected": 2.0,
+      "actual": {
+        "strain_pct": 1.606,
+        "lever_mm": 8.2
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "plexi_pocket",
+      "description": "Plexi od spodu: krążek Ø max mieści się, Ø min opiera się na pierścieniu (pod klej).",
+      "expected": {
+        "plexi_d_range": [
+          137.0,
+          146.0
+        ]
+      },
+      "actual": {
+        "recommended_d": 145.0,
+        "max_disc_overlap_mm3": 0.0,
+        "min_disc_support_mm3": 62.2539
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "hood_seats_on_base",
+      "description": "Osłona (zablokowana) leży półką na wierzchu bazy bez kolizji.",
+      "expected": {
+        "overlap_mm3": 0,
+        "distance_mm": 0
+      },
+      "actual": {
+        "overlap_mm3": 0.0,
+        "distance_mm": 0.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "bayonet_locks",
+      "description": "Zablokowana osłona nie daje się zdjąć: uniesienie o luz osiowy + 0,05 mm = kolizja występów z rowkiem, − 0,05 mm jeszcze nie.",
+      "expected": {
+        "axial_play_mm": 0.424
+      },
+      "actual": {
+        "overlap_at_play-0.05_mm3": 0.0,
+        "overlap_at_play+0.05_mm3": 5.1145
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "bayonet_path_free",
+      "description": "Obrót od wejścia do blokady bez kolizji; w położeniu wejścia osłona unosi się swobodnie.",
+      "expected": 0.0,
+      "actual": {
+        "turn": {
+          "-0.0deg": 0.0,
+          "-5.0deg": 0.0,
+          "-10.0deg": 0.0,
+          "-15.0deg": 0.0,
+          "-20.0deg": 0.0,
+          "-25.0deg": 0.0,
+          "-30.0deg": 0.0
+        },
+        "unlocked": {
+          "lift_2mm": 0.0,
+          "lift_5mm": 0.0,
+          "lift_10mm": 0.0,
+          "lift_15mm": 0.0
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "bulb_envelope_fits",
+      "description": "Obrys żarówki GU10 i oprawki mieści się w kloszu; oprawka dotyka słupków (montaż).",
+      "expected": {
+        "overlap_mm3": 0,
+        "holder_to_bosses_mm": 0
+      },
+      "actual": {
+        "bulb_overlap_mm3": 0.0,
+        "holder_overlap_mm3": 0.0,
+        "holder_to_bosses_mm": 0.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "bulb_clearance",
+      "description": "Odstęp korpusu żarówki od tworzyw (osłona, baza, plexi) ≥ bulb_min_clearance.",
+      "expected": 10.0,
+      "actual": {
+        "hood": 20.0,
+        "base": 40.968,
+        "plexi": 12.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "vents_open",
+      "description": "Dwa rzędy szczelin wentylacyjnych przelotowe (ciąg kominowy).",
+      "expected": 48,
+      "actual": {
+        "open_slots": 48,
+        "open_area_mm2": 1050.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "tube_passage",
+      "description": "Rurka powietrza przechodzi przez bazę (wycięcie przy otworze) i przez osłonę w położeniu zablokowanym.",
+      "expected": 0.0,
+      "actual": {
+        "tube_diameter": 6.0,
+        "base_overlap_mm3": 0.0,
+        "hood_overlap_mm3": 0.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "cable_gland_hole",
+      "description": "Otwór dławika kabla lampy w dachu przelotowy.",
+      "expected": 12.5,
+      "actual": {
+        "probe_overlap_mm3": 0.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "printable_without_supports",
+      "description": "Obie części do góry nogami: nawisy ≤ 45° (skosy bagnetu, garby, końce szczelin, łza rurki), brak poziomych sufitów, mieszczą się na stole.",
+      "expected": [],
+      "actual": {
+        "base": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 6112.6,
+          "problems": []
+        },
+        "hood": {
+          "max_overhang_deg": 45.0,
+          "horizontal_ceilings": [],
+          "bed_contact_mm2": 21156.2,
+          "problems": []
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    }
+  ],
+  "exports": {
+    "base_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/aquarium-lid/stl/base.stl",
+      "error": null
+    },
+    "base_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/aquarium-lid/step/base.step",
+      "error": null
+    },
+    "hood_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/aquarium-lid/stl/hood.stl",
+      "error": null
+    },
+    "hood_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/aquarium-lid/step/hood.step",
+      "error": null
+    },
+    "assembly_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/aquarium-lid/step/assembly.step",
+      "error": null
+    }
+  },
+  "previews": {
+    "on-vase": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/aquarium-lid/previews/on-vase.png",
+      "error": null
+    },
+    "exploded": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/aquarium-lid/previews/exploded.png",
+      "error": null
+    },
+    "section": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/aquarium-lid/previews/section.png",
+      "error": null
+    },
+    "hood-inside": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/aquarium-lid/previews/hood-inside.png",
+      "error": null
+    },
+    "base": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/aquarium-lid/previews/base.png",
+      "error": null
+    }
+  }
+}

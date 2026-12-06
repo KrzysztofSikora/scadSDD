@@ -53,6 +53,13 @@ SCALE_LOCKED: dict[str, dict[str, str]] = {
                      "pipe_diameter": "purchased"},
     "vase-lid": {"collar_clearance": "clearance", "plexi_edge_clearance": "clearance",
                  "plexi_thickness": "purchased", "vase_outer_diameter": "purchased"},
+    "aquarium-lid": {"collar_clearance": "clearance", "plexi_edge_clearance": "clearance",
+                     "bayonet_clearance": "clearance", "skirt_clearance": "clearance", "tube_clearance": "clearance",
+                     "bulb_min_clearance": "clearance",
+                     "plexi_thickness": "purchased", "vase_outer_diameter": "purchased",
+                     "bulb_diameter": "purchased", "bulb_length": "purchased", "holder_diameter": "purchased",
+                     "holder_height": "purchased", "holder_hole_spacing": "purchased",
+                     "holder_screw_hole": "fastener", "cable_gland_hole": "purchased", "tube_diameter": "purchased"},
 }
 
 #: Parameter ids that look like a fit and therefore must be declared.

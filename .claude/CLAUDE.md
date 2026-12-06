@@ -19,6 +19,7 @@ plików drugiego:
 | Doniczka z tyczką mchową — system skręcany (`moss-pole-planter-001`) | `specs/moss-pole-planter/spec.md`, `specs/moss-pole-planter/parameters.yaml` | `src/cad_project/moss_pole_planter/{parameters,model}.py` | `python -m cad_project.moss_pole_planter.cli` |
 | Rozeta dzielona do rur — parametryczna, MakerWorld (`pipe-rosette-001`) | `specs/pipe-rosette/spec.md`, `specs/pipe-rosette/parameters.yaml` | `src/cad_project/pipe_rosette/{parameters,model}.py` | `python -m cad_project.pipe_rosette.cli` (`openscad` — plik MakerWorld na żądanie) |
 | Pokrywka do szklanego wazonu z plexi (`vase-lid-001`) | `specs/vase-lid/spec.md`, `specs/vase-lid/parameters.yaml` | `src/cad_project/vase_lid/{parameters,model}.py` | `python -m cad_project.vase_lid.cli` |
+| Pokrywa akwariowa do wazonu — modułowa, bagnet + klosz GU10 (`vase-aquarium-lid-001`) | `specs/aquarium-lid/spec.md`, `specs/aquarium-lid/parameters.yaml` | `src/cad_project/aquarium_lid/{parameters,model}.py` | `python -m cad_project.aquarium_lid.cli` |
 
 Moduły `measurements.py`, `exports.py`, `rendering.py`, `releases.py`,
 `geom_utils.py`, `printability.py`, `stl_mesh.py`, `openscad_tools.py` w

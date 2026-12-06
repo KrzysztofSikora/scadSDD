@@ -33,6 +33,7 @@ output/pipe-cover/logs/*
 output/moss-pole-planter/logs/*
 output/pipe-rosette/logs/*
 output/vase-lid/logs/*
+output/aquarium-lid/logs/*
 output/**/review/
 
 # Half-written release (renamed to its final name only when complete)

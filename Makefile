@@ -7,7 +7,8 @@
 	pipe-cover-release pipe-cover-releases pipe-cover-clean \
 	moss-build moss-validate moss-render moss-all moss-release moss-releases moss-openscad moss-clean \
 	rosette-build rosette-validate rosette-render rosette-all rosette-release rosette-releases rosette-openscad rosette-clean \
-	lid-build lid-validate lid-render lid-all lid-release lid-releases lid-clean
+	lid-build lid-validate lid-render lid-all lid-release lid-releases lid-clean \
+	aqua-build aqua-validate aqua-render aqua-all aqua-release aqua-releases aqua-clean
 
 VENV_PYTHON := .venv/bin/python
 VENV_PYTEST := .venv/bin/pytest
@@ -54,11 +55,13 @@ process-check:
 	$(VENV_PYTHON) tools/spec_sync.py moss-pole-planter --check
 	$(VENV_PYTHON) tools/spec_sync.py pipe-rosette --check
 	$(VENV_PYTHON) tools/spec_sync.py vase-lid --check
+	$(VENV_PYTHON) tools/spec_sync.py aquarium-lid --check
 	$(VENV_PYTHON) tools/check_requirements.py planter
 	$(VENV_PYTHON) tools/check_requirements.py pipe-cover
 	$(VENV_PYTHON) tools/check_requirements.py moss-pole-planter
 	$(VENV_PYTHON) tools/check_requirements.py pipe-rosette
 	$(VENV_PYTHON) tools/check_requirements.py vase-lid
+	$(VENV_PYTHON) tools/check_requirements.py aquarium-lid
 	$(VENV_PYTHON) tools/check_print_scale.py --lint
 
 # Allowed slicer scale: make scale-check MODEL=planter SCALE=21.95
@@ -145,3 +148,7 @@ rosette-build rosette-validate rosette-render rosette-all rosette-release rosett
 # Vase lid (ring + collar, plexi from below) — output/vase-lid/
 lid-build lid-validate lid-render lid-all lid-release lid-releases lid-clean:
 	$(VENV_PYTHON) -m cad_project.vase_lid.cli $(subst lid-,,$@)
+
+# Modular aquarium lid (base + GU10 hood, bayonet) — output/aquarium-lid/
+aqua-build aqua-validate aqua-render aqua-all aqua-release aqua-releases aqua-clean:
+	$(VENV_PYTHON) -m cad_project.aquarium_lid.cli $(subst aqua-,,$@)

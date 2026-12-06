@@ -1,0 +1,44 @@
+# Requirements ledger for vase-aquarium-lid-001 — see .claude/skills/requirements-ledger.
+# status: active | superseded | open-conflict
+# verified_by: ["test:tests/<pkg>/<file>.py::<function>", "check:<validation check id>"]
+model_id: "vase-aquarium-lid-001"
+requirements:
+  - id: REQ-001
+    text: "Nowy przedmiot: profesjonalne zamknięcie wazonu jak w akwarium, z możliwością zamontowania oświetlenia (żarówka)."
+    source: "użytkownik, 2026-12-06 („przykrywka do tej wazy … profesjonalne zamknięcie jak akwarium z możliwością zamontowania led albo żarówki”)"
+    status: active
+    verified_by:
+      - "check:bulb_envelope_fits"
+      - "check:parts_valid"
+  - id: REQ-002
+    text: "Wymiary wazonu jak w vase-lid-001: zewnętrzna Ø161 mm, ścianka 4 mm."
+    source: "użytkownik, 2026-12-06 („z wymiarami jak w tym projekcie”)"
+    status: active
+    verified_by:
+      - "check:base_outer_diameter"
+      - "check:base_rests_on_rim"
+      - "check:ribs_grip_vase"
+  - id: REQ-003
+    text: "System modułowy na bagnet: baza z plexi zostaje na wazonie, nakładka zakładana ćwierćobrotem (start: klosz z oprawą GU10 LED)."
+    source: "użytkownik, 2026-12-06 (design-options: „C: modułowa na bagnet”; światło „Żarówka GU10 LED”; moduły „Klosz z GU10”)"
+    status: active
+    verified_by:
+      - "check:bayonet_locks"
+      - "check:bayonet_path_free"
+      - "check:hood_seats_on_base"
+  - id: REQ-004
+    text: "Akwarium z rybkami/krewetkami: plexi pod oprawą (wilgoć), wentylacja, przepust kabla lampy w nakładce i przepust rurki powietrza/filtra."
+    source: "użytkownik, 2026-12-06 (zastosowanie „Akwarium z rybkami/krewetkami”; przepusty „Kabel lampy”, „Rurka powietrza/filtra”)"
+    status: active
+    verified_by:
+      - "check:plexi_pocket"
+      - "check:vents_open"
+      - "check:tube_passage"
+      - "check:cable_gland_hole"
+  - id: REQ-005
+    text: "Druk bez podpór; oprawka ceramiczna (kupna), tylko żarówka LED; ciepło: odstęp żarówki od tworzywa."
+    source: "Claude na podstawie researchu (PLA mięknie ok. 55–60 °C), zaakceptowane w wyborze opcji B/C (opis: „tylko LED, PETG/ASA”)"
+    status: active
+    verified_by:
+      - "check:printable_without_supports"
+      - "check:bulb_clearance"
