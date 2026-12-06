@@ -1,8 +1,8 @@
 {
   "status": "passed",
   "model_id": "vase-shrimp-filter-001",
-  "spec_version": "1.4.0",
-  "generated_at": "2026-12-06T19:01:34.681221+00:00",
+  "spec_version": "1.5.0",
+  "generated_at": "2026-12-06T20:38:44.953106+00:00",
   "derived": {
     "placement_z_mm": 50.0,
     "outlet_spout_z_mm": [
@@ -23,11 +23,11 @@
   },
   "parts": {
     "body": {
-      "volume_mm3": 22414.589,
-      "surface_area_mm2": 25612.406,
+      "volume_mm3": 23996.385,
+      "surface_area_mm2": 27854.311,
       "bounding_box_mm": {
         "x": 30.0,
-        "y": 58.2429,
+        "y": 88.4973,
         "z": 82.0
       },
       "print_count": 1
@@ -89,6 +89,7 @@
       },
       "actual": {
         "width_mm": 58.24,
+        "width_with_ears_mm": 88.5,
         "depth_mm": 30.0,
         "height_mm": 82.0,
         "height_with_barb_mm": 82.0,
@@ -261,19 +262,21 @@
     },
     {
       "id": "lid_latched",
-      "description": "Pokrywka zamknięta: uniesiona o 0,6 mm (luz klina 0,3·√2 = 0,42) zahacza o nosek (koniec −Y) i o obie listwy — tylko nad wolnymi końcami sprężynek; nacięcia sprężynek otwarte, odkształcenie sprężynki ≤ max_snap_strain (REQ-010, REQ-013).",
+      "description": "Pokrywka zamknięta: uniesiona o 0,6 mm (luz klina 0,3·√2 = 0,42) zahacza o nosek (koniec −Y) i o obie listwy — tylko nad wolnymi końcami sprężynek; nacięcia sprężynek otwarte, odkształcenie sprężynki ≤ max_snap_strain; listwy wyrastają z grzbietu pleców — przekrój na pierwszej warstwie nad krawędzią > 2 × same listwy (REQ-010, REQ-013, REQ-015).",
       "expected": {
         "nose_hit_mm3": "> 0",
         "lip_hit_mm3": "> 0",
         "other_hit_mm3": 0,
         "tab_cut_material_mm3": 0,
-        "strain_max": 0.02
+        "strain_max": 0.02,
+        "layer_section_mm2": "> 19.2"
       },
       "actual": {
         "nose_hit_mm3": 1.698,
         "lip_hit_mm3": 0.9978,
         "other_hit_mm3": 0.0,
         "tab_cut_material_mm3": 0.0,
+        "layer_section_mm2": 56.4,
         "strain": 0.0149,
         "tabs_deg": [
           6.13,
@@ -285,6 +288,37 @@
         ],
         "hook_overlap_mm": 0.6,
         "nose_overlap_mm": 1.5
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "suction_mount",
+      "description": "Mocowanie do szyby: dwa uszy z dziurką od klucza — łebek przechodzi dolną dziurką, szyjka szczeliną, łebek nie przejdzie przez szczelinę; ucho = szyjka − luz; przyssawka na szybie nie dotyka korpusu ani pokrywki (REQ-016).",
+      "expected": {
+        "neck_slot_mm3": 0,
+        "head_hole_mm3": 0,
+        "head_retained_mm3": "> 0",
+        "cup_hit_mm3": 0
+      },
+      "actual": {
+        "+Y": {
+          "neck_slot_mm3": 0.0,
+          "head_hole_mm3": 0.0,
+          "head_retained_mm3": 26.785,
+          "cup_hit_mm3": 0.0
+        },
+        "-Y": {
+          "neck_slot_mm3": 0.0,
+          "head_hole_mm3": 0.0,
+          "head_retained_mm3": 26.785,
+          "cup_hit_mm3": 0.0
+        },
+        "cup_angle_deg": 32.68,
+        "ear_thickness_mm": 1.7,
+        "neck_rest_z_mm": 26.0,
+        "slot_travel_mm": 6.0
       },
       "tolerance": null,
       "status": "passed",
@@ -313,10 +347,10 @@
         "body": {
           "max_overhang_deg": 45.0,
           "horizontal_ceilings": [],
-          "bed_contact_mm2": 1306.8,
+          "bed_contact_mm2": 1367.5,
           "size_mm": [
             30.0,
-            58.2,
+            88.5,
             82.0
           ],
           "problems": []

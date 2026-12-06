@@ -7,6 +7,12 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-shrimp-filter-001` v1.5.0 — mocniejsze listwy i mocowanie do
+  szyby**: listwy zatrzasku wyrastają z grzbietu tylnej ścianki
+  podniesionego o 2,6 mm na całym łuku pleców, więc na linii warstw jest
+  56 mm² zamiast 9,6 mm² (REQ-015). Dwa uszy z dziurką od klucza przy
+  narożnikach pleców na kupne przyssawki Ø20 z łebkiem; wymiary
+  przyssawki do potwierdzenia. Nowy check `suction_mount` (REQ-016).
 - **`vase-shrimp-filter-001` v1.4.0 — solidny zatrzask i wyższa dysza z
   sitkiem**: języczek w tylnej ściance (złamał się na warstwach) zastąpiły
   dwie sprężynki wycięte w tylnej krawędzi pokrywki. Uginają się w płaszczyźnie

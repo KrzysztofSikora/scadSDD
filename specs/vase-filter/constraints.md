@@ -31,8 +31,15 @@
   ok. 8 N na sprężynkę przy zdejmowaniu) i zależy od druku. Jeśli
   trzyma za słabo albo za mocno, zmienia się `latch_hook_overlap` lub
   `latch_lip_length` (nowa wersja). Szczeliny sprężynek 1,0 mm muszą
-  wyjść otwarte. Najsłabszym miejscem korpusu jest podstawa listwy
-  (1,2 × 4 mm na linii warstw nad krawędzią).
+  wyjść otwarte. Od v1.5.0 listwy stoją na ciągłym grzbiecie pleców
+  (REQ-015): na linii warstw nad krawędzią ok. 56 mm² zamiast 2 × 4,8 mm²,
+  naprężenie szacunkowo ok. 3 MPa zamiast ok. 12.
+* **Przyssawki** (REQ-016) są kupne; ich wymiary w `parameters.yaml` to
+  typowa przyssawka Ø20 do potwierdzenia. Jeśli łebek lub szyjka są
+  inne, zmienia się `suction_*` (nowa wersja). Ucho ma 1,7 mm i jest
+  zginane przez przyssawkę w poprzek płytki, ale drukuje się pionowo, więc
+  zgina się wzdłuż warstw. Udział w przekroju wazonu (REQ-006) liczy
+  profil bez uszu.
 * **Sitko w lejku**: ostrza żeberek V drukują się jako krótkie mosty
   (≤ 11,7 mm), co check drukowalności dopuszcza (krawędź, nie sufit).
   Jeśli mosty opadają, pomaga wolniejszy wentylator / most w slicerze.

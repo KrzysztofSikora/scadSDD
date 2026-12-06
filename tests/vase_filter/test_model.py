@@ -91,6 +91,17 @@ def test_lid_latch(built):
     assert la.strain <= p.value("max_snap_strain")
     assert 0 < la.free_end_deg < la.lip_end_deg < la.fixed_end_deg
     assert la.hook_overlap_mm < min(la.tab_width_mm, la.tab_slot_mm)       # the tab can deflect past the lip
+    assert la.rim_half_angle_deg >= la.fixed_end_deg                       # REQ-015: rim under both lips
+
+
+def test_suction_ears(built):
+    """REQ-016: ears beside the back corners, plate fits the cup neck, cup clear of the body, above the substrate."""
+    su = built.dimensions.suction
+    assert su.ear_thickness_mm == pytest.approx(p.value("suction_neck_length") - p.value("suction_clearance"))
+    assert su.z_slot_mm[1] - su.cup_r_mm >= 0
+    assert su.z_head_mm[0] >= 0 and su.ear_top_mm < built.dimensions.body.body_mm
+    bb = built.body.bounding_box()
+    assert pytest.approx(-bb.min.Y, abs=1e-3) == bb.max.Y                 # symmetric pair
 
 
 @pytest.mark.parametrize(
@@ -126,6 +137,10 @@ def test_lid_latch(built):
         ({"sieve_rib_pitch": 2.2}, "Sieve slots too narrow"),
         ({"sieve_rib_width": 3.0, "sieve_rib_pitch": 4.5}, "Sieve chokes"),
         ({"spout_mouth_rise": 0}, "Spout too short for the funnel"),
+        ({"suction_neck_length": 1.2}, "Suction ear too thin"),
+        ({"suction_neck_z": 12}, "reaches the substrate"),
+        ({"suction_neck_z": 56}, "reaches the lid seat"),
+        ({"suction_head_diameter": 3.5}, "neck < head"),
         ({"max_footprint_share": 0.05}, "too bulky"),
     ],
 )

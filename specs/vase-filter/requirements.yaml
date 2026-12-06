@@ -103,3 +103,17 @@ requirements:
       - "check:outlet_open"
       - "check:barb_fits_airline"
       - "check:lid_fits"
+  - id: REQ-015
+    text: "Listwy zatrzasku na korpusie z większą ilością materiału, żeby nie urwały się po warstwie: wyrastają z ciągłego grzbietu tylnej ścianki."
+    source: "użytkownik, 2026-12-06 („nadlej więcej materiału w tych zapinkach przy filtrze, bo urwie się po warstwie”; wybór „A: grzbiet pleców”)"
+    status: active
+    verified_by:
+      - "check:lid_latched"
+      - "check:printable_without_supports"
+  - id: REQ-016
+    text: "Filtr mocowany do szyby dwiema kupnymi przyssawkami z łebkiem, wpinanymi w uszy korpusu; filtr dalej stoi na podłożu."
+    source: "użytkownik, 2026-12-06 („zaproponuj też sposób montażu w podłożu albo jakoś do ścianki”; wybór „M1: przyssawki”, „przyjmij typową” przyssawkę Ø20)"
+    status: active
+    verified_by:
+      - "check:suction_mount"
+      - "check:printable_without_supports"

@@ -41,6 +41,8 @@ _REQUIRED_PARAMETER_IDS: set[str] = {
     "intake_count", "intake_width", "intake_height", "outlet_direction_deg",
     "spout_bore", "spout_wall", "spout_angle_deg", "spout_lid_gap", "spout_mouth_rise", "spout_flare",
     "spout_flare_length", "sieve_rib_width", "sieve_rib_pitch", "airline_outer_diameter",
+    "suction_cup_diameter", "suction_cup_height", "suction_neck_diameter", "suction_neck_length",
+    "suction_head_diameter", "suction_clearance", "suction_neck_z", "suction_slot_travel", "suction_ear_rim",
     "template_thickness", "sponge_oversize",
     "max_footprint_share", "max_overhang_angle_deg", "max_part_size", "min_bed_contact",
 }
@@ -48,6 +50,8 @@ _REQUIRED_PARAMETER_IDS: set[str] = {
 _SLOT_RISER_MARGIN_MM = 1.5
 #: barb collar (flat ring at the chimney top) and tip — geometry convention
 _BARB_COLLAR_MM = 1.0
+#: suction cup envelope ↔ body corner, in plan — geometry convention
+_CUP_MARGIN_MM = 1.0
 
 
 def load_parameters_yaml(path: Path = PARAMETERS_YAML_PATH) -> dict[str, Any]:
@@ -179,7 +183,26 @@ class LatchDims:
     hook_overlap_mm: float        # lip tip over the tab edge (= tab deflection while snapping)
     hook_tip_z_mm: float          # lip tip height (part Z)
     lip_top_z_mm: float
+    rim_half_angle_deg: float     # REQ-015: back wall raised to lip_top over ± this angle (straight back arc)
     strain: float                 # 1.5·w·y/a², a = tab length − lip length (worst point under the lip)
+
+
+@dataclass(frozen=True)
+class SuctionDims:
+    """REQ-016: two purchased suction cups on the glass, necks in keyhole ears of the body (±angle)."""
+    angle_deg: float              # cup axis (radial) around the vase axis, ± (both corners)
+    glass_r_mm: float             # cup face on the glass
+    cup_r_mm: float
+    cup_height_mm: float          # glass → neck start
+    ear_r_mm: float               # ear plate centre radius
+    ear_thickness_mm: float       # neck length − clearance
+    head_hole_mm: float           # square head hole (width = height)
+    neck_slot_mm: float           # slot width
+    z_head_mm: tuple[float, float]            # head hole bottom … top (part Z)
+    z_slot_mm: tuple[float, float]            # straight neck slot bottom … top (neck rests at the top)
+    ear_top_mm: float
+    ear_s_mm: tuple[float, float]             # plate along the tangent: from the cup axis (−) towards the body (+)
+    rim_mm: float
 
 
 @dataclass(frozen=True)
@@ -200,6 +223,7 @@ class Dimensions:
     grip_length_mm: float
     grip_height_mm: float
     latch: LatchDims
+    suction: SuctionDims
     template_mm: float
     sponge_oversize_mm: float
     footprint_share: float
@@ -437,7 +461,38 @@ def derive_dimensions(**overrides: float) -> Dimensions:
     if lip_top - H > ch_h - 1.0:
         raise SpecificationError("Latch lip taller than the chimney.")
     latch = LatchDims(n_ov, n_h, nose_k, y_end, la, tw, tl, ts, r_lid, a_free, a_fixed, ll,
-                      a_free + math.degrees(ll / r_lid), hov, hook_tip_z, lip_top, strain)
+                      a_free + math.degrees(ll / r_lid), hov, hook_tip_z, lip_top, a_lim, strain)
+
+    # --- glass mount (REQ-016): suction cups beside the back corners, necks in keyhole ears ----------
+    c_s = value("suction_clearance")
+    R_c, h_c = value("suction_cup_diameter") / 2, value("suction_cup_height")
+    D_n, L_n, D_h = value("suction_neck_diameter"), value("suction_neck_length"), value("suction_head_diameter")
+    z_n, travel, e_rim = value("suction_neck_z"), value("suction_slot_travel"), value("suction_ear_rim")
+    if not D_n < D_h < 2 * R_c:
+        raise SpecificationError("Suction cup: neck < head < cup diameter.")
+    t_ear = L_n - c_s
+    if t_ear < 1.2:
+        raise SpecificationError(f"Suction ear too thin: neck length − clearance {t_ear:.2f} < 1.2 mm.")
+    # cup clear of the body corner fillet (centre at distance Rb − rc, half width from the lens)
+    a_f, b_f = Rb - rc, rho - rc
+    xcf = (a_f ** 2 - b_f ** 2 + (xf + rho) ** 2) / (2 * (xf + rho))
+    ycf = math.sqrt(max(a_f ** 2 - xcf ** 2, 0.0))
+    dist_c = math.hypot(xcf, ycf)
+    cup_ang = math.degrees(math.atan2(ycf, xcf) + math.asin(min((R_c + _CUP_MARGIN_MM + rc) / dist_c, 1.0)))
+    w_h, w_n = D_h + 2 * c_s, D_n + 2 * c_s
+    z_s1, z_s0 = z_n, z_n - travel
+    z_h1 = z_s0 - (w_h - w_n) / 2
+    z_h0 = z_h1 - w_h
+    ear_top = z_s1 + w_n / 2 + e_rim
+    if z_h0 < 0 or z_n - R_c < 0:
+        raise SpecificationError("Suction cup reaches the substrate: raise suction_neck_z or shorten the slot.")
+    if ear_top > H - lid_t:
+        raise SpecificationError("Suction ear reaches the lid seat.")
+    r_ear = r_in - h_c - L_n / 2
+    if r_ear - t_ear / 2 - (D_h / 2) < 0 or r_ear + t_ear / 2 > Rb:
+        raise SpecificationError("Suction ear does not fit between the glass and the body.")
+    suction = SuctionDims(cup_ang, r_in, R_c, h_c, r_ear, t_ear, w_h, w_n, (z_h0, z_h1), (z_s0, z_s1), ear_top,
+                          (-(w_h / 2 + e_rim), 16.0), e_rim)
 
     a_back = Rb ** 2 * math.asin(W / 2 / Rb) - (W / 2) * xc
     dc = (xf + rho) - xc
@@ -452,7 +507,7 @@ def derive_dimensions(**overrides: float) -> Dimensions:
         vase_inner_r_mm=r_in, vase_radial_tol_mm=tol, substrate_mm=sub, water_level_mm=wl, min_cover_mm=cover,
         profile=profile, airlift=airlift, body=body, slots=slots,
         intake_count=nin, intake_width_mm=iw, intake_height_mm=ih, spout=spout,
-        grip_length_mm=value("grip_length"), grip_height_mm=value("grip_height"), latch=latch,
+        grip_length_mm=value("grip_length"), grip_height_mm=value("grip_height"), latch=latch, suction=suction,
         template_mm=value("template_thickness"), sponge_oversize_mm=value("sponge_oversize"),
         footprint_share=share, max_overhang_deg=value("max_overhang_angle_deg"),
         max_part_size_mm=value("max_part_size"), min_bed_contact_mm2=value("min_bed_contact"),
@@ -460,4 +515,4 @@ def derive_dimensions(**overrides: float) -> Dimensions:
 
 
 __all__ = ["MODEL_ID", "PARAMETERS", "SPEC_VERSION", "AirliftDims", "BodyDims", "Dimensions", "LatchDims", "SpoutDims", "ProfileDims",
-           "SlotDims", "check_engineering_preconditions", "derive_dimensions", "tolerance", "value"]
+           "SlotDims", "SuctionDims", "check_engineering_preconditions", "derive_dimensions", "tolerance", "value"]

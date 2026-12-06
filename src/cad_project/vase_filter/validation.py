@@ -58,6 +58,13 @@ def _hline(x: float, z: float, angle_deg: float, length: float, r: float = 0.2) 
     return as_part(Pos(x, 0, z) * Rot(0, 0, angle_deg) * Rot(0, 90, 0) * Cylinder(r, length, align=_BOTTOM))
 
 
+def _radial(r0: float, angle_deg: float, z: float, length: float, r: float) -> Part:
+    """Cylinder of radius ``r`` along the radial direction ``angle_deg`` from radius ``r0`` outwards, at height z."""
+    a = math.radians(angle_deg)
+    return as_part(Pos(r0 * math.cos(a), r0 * math.sin(a), z) * Rot(0, 0, angle_deg) * Rot(0, 90, 0)
+                   * Cylinder(r, length, align=_BOTTOM))
+
+
 def _ring(x: float, r_out: float, r_in: float, z0: float, z1: float) -> Part:
     return as_part(_vcyl(x, r_out, z0, z1) - _vcyl(x, r_in, z0 - 1, z1 + 1))
 
@@ -74,11 +81,14 @@ def run_checks(r: FilterResult) -> list[Check]:
                          all(v == {"solids": 1, "valid": True} for v in valid.values()),
                          {"solids": 1, "valid": True}, valid, msg="invalid part"))
 
-    # size (REQ-008, REQ-014): width × depth of the body; height without the barb = spout mouth
-    bb = body.bounding_box()
+    # size (REQ-008, REQ-014): width × depth of the body (lens, without the suction ears); height without the
+    # barb = spout mouth
+    bb_all = body.bounding_box()
+    bb = (body & extrude(r.profiles.outer, 500)).bounding_box()
     top_wo_barb = d.spout.mouth_z_mm
-    size = {"width_mm": round(bb.size.Y, 2), "depth_mm": round(bb.size.X, 2),
-            "height_mm": round(_top_without_barb(r), 3), "height_with_barb_mm": round(bb.size.Z, 3),
+    size = {"width_mm": round(bb.size.Y, 2), "width_with_ears_mm": round(bb_all.size.Y, 2),
+            "depth_mm": round(bb.size.X, 2),
+            "height_mm": round(_top_without_barb(r), 3), "height_with_barb_mm": round(bb_all.size.Z, 3),
             "chimney_top_mm": b.total_mm}
     ok_size = (abs(bb.size.X - p.value("body_depth")) <= p.tolerance("body_depth")
                and p.value("body_width") >= bb.size.Y
@@ -252,21 +262,62 @@ def run_checks(r: FilterResult) -> list[Check]:
     cut_material = _vol(r.lid & cut_probe)
     # the lip must lie over the tab only: lifted tab ∩ lip > 0 and the lip is inside the tab's angular span
     ok_span = la.free_end_deg < la.lip_end_deg < la.fixed_end_deg
+    # REQ-015: material carrying the lips on the first layer above the rim (slice 0.1 mm, back zone)
+    from cad_project.vase_filter.model import _sector
+    a_z = la.rim_half_angle_deg + 0.5
+    back_zone = Pos(0, 0, b.body_mm + 0.05) * extrude(
+        _sector(d.profile.back_r_mm - d.profile.wall_mm, d.profile.back_r_mm + 1.0, -a_z, a_z), 0.1)
+    layer_mm2 = _vol(r.body & back_zone) / 0.1
+    r_seat = d.profile.back_r_mm - d.profile.wall_mm + b.lid_seat_mm
+    lips_only_mm2 = 2 * la.lip_length_mm * (d.profile.back_r_mm - r_seat + 0.2)     # lip alone at the rim (v1.4.0)
     ok_latch = (hit_nose > _OVERLAP_LIMIT_MM3 and hit_lips > _OVERLAP_LIMIT_MM3 and hit_other < _OVERLAP_LIMIT_MM3
                 and cut_material < _OVERLAP_LIMIT_MM3 and ok_span and la.strain <= p.value("max_snap_strain")
-                and lov < _OVERLAP_LIMIT_MM3)
+                and lov < _OVERLAP_LIMIT_MM3 and layer_mm2 > 2 * lips_only_mm2)
     checks.append(_check("lid_latched", "Pokrywka zamknięta: uniesiona o 0,6 mm (luz klina 0,3·√2 = 0,42) zahacza "
                          "o nosek (koniec −Y) i o obie listwy — tylko nad wolnymi końcami sprężynek; nacięcia "
-                         "sprężynek otwarte, odkształcenie sprężynki ≤ max_snap_strain (REQ-010, REQ-013).",
+                         "sprężynek otwarte, odkształcenie sprężynki ≤ max_snap_strain; listwy wyrastają z grzbietu pleców — "
+                         "przekrój na pierwszej warstwie nad krawędzią > 2 × same listwy (REQ-010, REQ-013, REQ-015).",
                          ok_latch, {"nose_hit_mm3": "> 0", "lip_hit_mm3": "> 0", "other_hit_mm3": 0,
-                                    "tab_cut_material_mm3": 0, "strain_max": p.value("max_snap_strain")},
+                                    "tab_cut_material_mm3": 0, "strain_max": p.value("max_snap_strain"),
+                                    "layer_section_mm2": f"> {round(2 * lips_only_mm2, 1)}"},
                          {"nose_hit_mm3": round(hit_nose, 4), "lip_hit_mm3": round(hit_lips, 4),
                           "other_hit_mm3": round(hit_other, 6), "tab_cut_material_mm3": round(cut_material, 6),
-                          "strain": round(la.strain, 4), "tabs_deg": [round(la.free_end_deg, 2),
+                          "layer_section_mm2": round(layer_mm2, 1), "strain": round(la.strain, 4), "tabs_deg": [round(la.free_end_deg, 2),
                                                                       round(la.fixed_end_deg, 2)],
                           "lip_deg": [round(la.free_end_deg, 2), round(la.lip_end_deg, 2)],
                           "hook_overlap_mm": la.hook_overlap_mm, "nose_overlap_mm": la.nose_overlap_mm},
                          msg="lid is not latched"))
+
+    # glass mount (REQ-016): keyhole ears — head hole and neck slot open, head retained at the slot, ear fits the
+    # neck, the cup on the glass clear of the body and the lid (both sides)
+    su = d.suction
+    t_pl = su.ear_thickness_mm
+    r_pl0 = su.ear_r_mm - t_pl / 2 - 1.0
+    z_slot = (su.z_slot_mm[0] + su.z_slot_mm[1]) / 2
+    z_head = (su.z_head_mm[0] + su.z_head_mm[1]) / 2
+    neck_r = p.value("suction_neck_diameter") / 2
+    head_r = p.value("suction_head_diameter") / 2
+    mount: dict[str, Any] = {}
+    ok_mount = abs(t_pl - (p.value("suction_neck_length") - p.value("suction_clearance"))) < 1e-9
+    for side in (1, -1):
+        ang = side * su.angle_deg
+        neck_hit = _vol(body & _radial(r_pl0, ang, z_slot, t_pl + 2.0, neck_r))
+        head_pass = _vol(body & _radial(r_pl0, ang, z_head, t_pl + 2.0, head_r))
+        head_hold = _vol(body & _radial(r_pl0, ang, z_slot, t_pl + 2.0, head_r))
+        cup = _radial(su.glass_r_mm - su.cup_height_mm, ang, su.z_slot_mm[1], su.cup_height_mm - _PROBE_MM,
+                      su.cup_r_mm)
+        cup_hit = _vol(body & cup) + _vol(lid & cup)
+        mount["+Y" if side > 0 else "-Y"] = {"neck_slot_mm3": round(neck_hit, 6), "head_hole_mm3": round(head_pass, 6),
+                                              "head_retained_mm3": round(head_hold, 3), "cup_hit_mm3": round(cup_hit, 6)}
+        ok_mount &= (neck_hit < _OVERLAP_LIMIT_MM3 and head_pass < _OVERLAP_LIMIT_MM3
+                     and head_hold > _OVERLAP_LIMIT_MM3 and cup_hit < _OVERLAP_LIMIT_MM3)
+    mount.update({"cup_angle_deg": round(su.angle_deg, 2), "ear_thickness_mm": round(t_pl, 3),
+                  "neck_rest_z_mm": su.z_slot_mm[1], "slot_travel_mm": round(su.z_slot_mm[1] - su.z_slot_mm[0], 2)})
+    checks.append(_check("suction_mount", "Mocowanie do szyby: dwa uszy z dziurką od klucza — łebek przechodzi "
+                         "dolną dziurką, szyjka szczeliną, łebek nie przejdzie przez szczelinę; ucho = szyjka − luz; "
+                         "przyssawka na szybie nie dotyka korpusu ani pokrywki (REQ-016).", ok_mount,
+                         {"neck_slot_mm3": 0, "head_hole_mm3": 0, "head_retained_mm3": "> 0", "cup_hit_mm3": 0},
+                         mount, msg="suction mount wrong"))
 
     # template (REQ-009): outline = cavity + oversize
     exp_area = _offset_area(r)

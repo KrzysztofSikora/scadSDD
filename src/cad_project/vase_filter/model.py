@@ -239,7 +239,32 @@ def lips(d: Dimensions) -> Part:
     if bb.min.Y < -1e-6:                              # revolve went clockwise: flip into +Y
         one = as_part(one.mirror(Plane.XZ))
     plus = Rot(0, 0, la.free_end_deg) * one
-    return as_part(plus + plus.mirror(Plane.XZ))
+    # REQ-015: the lips grow out of a continuous raised back rim (seat face … outer wall, outside the lid)
+    a = la.rim_half_angle_deg
+    rim = _prism(_sector(r_seat, r_out, -a, a), b.body_mm - _OVERRUN_MM, la.lip_top_z_mm - b.body_mm + _OVERRUN_MM)
+    return as_part(plus + plus.mirror(Plane.XZ) + rim)
+
+
+def suction_ears(pf: Profiles, d: Dimensions) -> Part:
+    """Two keyhole ears beside the back corners for purchased suction cups (REQ-016), from the bed up.
+
+    The ear plate lies in the neck of the cup (tangential to the glass); the head passes the square lower
+    hole, the neck slides up the slot. Pointed 45° tops — printable upright without supports.
+    """
+    su, b = d.suction, d.body
+    th = math.radians(su.angle_deg)
+    c, s = math.cos(th), math.sin(th)
+    pl = Plane(origin=(su.ear_r_mm * c, su.ear_r_mm * s, 0.0), x_dir=(s, -c, 0.0), z_dir=(-c, -s, 0.0))
+    wh, wn = su.head_hole_mm / 2, su.neck_slot_mm / 2
+    (zh0, zh1), (zs0, zs1) = su.z_head_mm, su.z_slot_mm
+    with BuildSketch(pl) as sk:
+        with Locations(((su.ear_s_mm[0] + su.ear_s_mm[1]) / 2, su.ear_top_mm / 2)):
+            Rectangle(su.ear_s_mm[1] - su.ear_s_mm[0], su.ear_top_mm)
+        Polygon((-wh, zh0), (wh, zh0), (wh, zh1), (wn, zs0), (wn, zs1), (0.0, zs1 + wn), (-wn, zs1), (-wn, zs0),
+                (-wh, zh1), align=None, mode=Mode.SUBTRACT)
+    ear = as_part(extrude(sk.sketch, su.ear_thickness_mm / 2, both=True))
+    ear = as_part(ear - _prism(pf.cavity, b.floor_mm, b.body_mm))
+    return as_part(ear + ear.mirror(Plane.XZ))
 
 
 def _prism(sk: Face | Sketch, z0: float, h: float) -> Part:
@@ -323,6 +348,7 @@ def build_body(pf: Profiles, d: Dimensions) -> tuple[Part, tuple[float, ...]]:
         cutters += [Pos(pr.front_centre_x_mm, 0, 0) * Rot(0, 0, ang) * row for ang in s.angles_deg]
     body = as_part(body - Compound(cutters))
     body = as_part(body + _nose(pf, d) + lips(d))
+    body = as_part(body + suction_ears(pf, d))         # REQ-016
     return body, angles
 
 
@@ -458,5 +484,5 @@ def sponge_envelope(r: FilterResult) -> Part:
     return _prism(r.profiles.cavity, b.floor_mm, b.cavity_height_mm)
 
 
-__all__ = ["FilterResult", "Profiles", "build_body", "lips", "tab_cut", "build_lid", "build_model", "build_template",
+__all__ = ["FilterResult", "Profiles", "build_body", "lips", "suction_ears", "tab_cut", "build_lid", "build_model", "build_template",
            "print_orientation", "profiles", "sponge_envelope", "vase_glass"]

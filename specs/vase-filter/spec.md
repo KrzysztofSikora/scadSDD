@@ -8,7 +8,7 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku |
 | Identyfikator modelu  | `vase-shrimp-filter-001` |
-| Wersja specyfikacji   | `1.4.0`                           |
+| Wersja specyfikacji   | `1.5.0`                           |
 | Jednostki             | milimetry (mm)                    |
 
 ## Opis funkcjonalny
@@ -17,8 +17,9 @@
 krewetkami (REQ-004), **gotowy po wydruku** (REQ-007): podłącza się wężyk
 z pompki do króćca, wkłada gąbkę i filtr działa. Bez klejenia, bez
 składania toru powietrza. Filtr ma ok. **6 × 3 cm i 7 cm wysokości**,
-stoi na wierzchu podłoża przy szkle (REQ-008); dysza wylotu sięga 12 mm
-ponad komin (REQ-014). Profil to soczewka:
+stoi na wierzchu podłoża przy szkle (REQ-008) i jest przypięty do szyby
+dwiema kupnymi przyssawkami (REQ-016); dysza wylotu sięga 12 mm ponad
+komin (REQ-014). Profil to soczewka:
 plecy są łukiem współśrodkowym ze szkłem Ø153, czoło jest wypukłe
 (REQ-002). Zajmuje ok. 7 % przekroju wazonu (REQ-006).
 
@@ -31,8 +32,8 @@ Trzy drukowane części (P1S, PETG, bez podpór, REQ-003 / REQ-009):
 2. **Pokrywka z kratką szczelin**, która zamyka gąbkę **zatrzaskiem**
    (REQ-010, REQ-013). Jeden koniec wsuwasz pod stały nosek korpusu,
    potem dociskasz pokrywkę, aż klikną dwie sprężynki wycięte w jej
-   tylnej krawędzi pod pełnymi listwami tylnej ścianki. Do zdejmowania
-   służy listwa uchwytu.
+   tylnej krawędzi pod pełnymi listwami na podniesionym grzbiecie tylnej
+   ścianki (REQ-015). Do zdejmowania służy listwa uchwytu.
 3. **Szablon gąbki** do odrysowania i docięcia wkładu na profil wnętrza.
 
 Działanie (airlift):
@@ -49,6 +50,11 @@ Działanie (airlift):
 
 Do czyszczenia wystarczy zdjąć pokrywkę i wyjąć gąbkę.
 
+Montaż (REQ-016): łebki dwóch przyssawek wkładasz w dolne dziurki uszu
+przy narożnikach pleców i przesuwasz w szczeliny. Filtr stawiasz na
+podłożu przy szybie i dociskasz przyssawki do szkła. Żeby wyjąć filtr,
+odklejasz przyssawki albo zsuwasz uszy z szyjek.
+
 ## Parametry
 
 Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py vase-filter --write`):
@@ -57,7 +63,7 @@ Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py vase-f
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.4.0"
+  spec_version: "1.5.0"
   units: "mm"
 
 parameters:
@@ -200,6 +206,25 @@ parameters:
      description: "Najniższy punkt dziobka nad pokrywką; wylot dziobka ścięty poziomo na wysokości komina."}
   - {id: outlet_direction_deg, name: "Kierunek wylotu", value: 70.0, unit: deg, tolerance: 0.0,
      description: "Kąt dziobka od +X (od osi wazonu na zewnątrz): 90° = stycznie do szkła; 70° = wzdłuż szkła, 20° ku szybie — przy 90° wycięcie pod dziobkiem przecina pokrywkę (REQ-008, REQ-011)."}
+  # --- glass mount: 2 purchased suction cups in body ears (REQ-016; typical cup, to confirm) ---
+  - {id: suction_cup_diameter, name: "Średnica przyssawki", value: 20.0, unit: mm, tolerance: 0.0,
+     description: "Kupna przyssawka akwarystyczna z łebkiem (typowa, do potwierdzenia po zakupie)."}
+  - {id: suction_cup_height, name: "Wysokość przyssawki", value: 5.0, unit: mm, tolerance: 0.0,
+     description: "Od szyby do początku szyjki (przyssawka dociśnięta)."}
+  - {id: suction_neck_diameter, name: "Średnica szyjki", value: 4.0, unit: mm, tolerance: 0.0,
+     description: "Szyjka między przyssawką a łebkiem — wchodzi w szczelinę ucha."}
+  - {id: suction_neck_length, name: "Długość szyjki", value: 2.0, unit: mm, tolerance: 0.0,
+     description: "Między przyssawką a łebkiem; ucho ma grubość szyjka − luz."}
+  - {id: suction_head_diameter, name: "Średnica łebka", value: 8.0, unit: mm, tolerance: 0.0,
+     description: "Łebek przechodzi przez dolną dziurkę dziurki od klucza i trzyma ucho przy szybie."}
+  - {id: suction_clearance, name: "Luz przyssawki", value: 0.3, unit: mm, tolerance: 0.05,
+     description: "Luz szyjki i łebka w dziurce ucha (na stronę) i luz grubości ucha na szyjce."}
+  - {id: suction_neck_z, name: "Wysokość zawieszenia", value: 26.0, unit: mm, tolerance: 0.5,
+     description: "Środek szyjki w górnym końcu szczeliny, nad spodem korpusu (przyssawka wyżej niż podłoże)."}
+  - {id: suction_slot_travel, name: "Długość szczeliny szyjki", value: 6.0, unit: mm, tolerance: 0.1,
+     description: "Szczelina nad dziurką na łebek: zakres wysokości, na której szyjka może stać."}
+  - {id: suction_ear_rim, name: "Brzeg ucha", value: 2.5, unit: mm, tolerance: 0.1,
+     description: "Pełny materiał ucha wokół dziurki od klucza (z boków i nad nią)."}
   # --- sponge template (REQ-009; proposed) ---------------------------------------------
   - {id: template_thickness, name: "Grubość szablonu", value: 1.6, unit: mm, tolerance: 0.05,
      description: "Płaski szablon do docięcia gąbki."}
@@ -299,7 +324,25 @@ filtr na +X.
     listwa** długości `latch_lip_length` z grotem 45°/45°. Jej ostrze
     zachodzi `latch_hook_overlap` nad krawędź sprężynki, 0,1 mm nad
     pokrywką; górna ściana listwy biegnie skosem aż do zewnętrznej
-    ścianki (Z 62,6).
+    ścianki (Z 62,6);
+  * od v1.5.0 (REQ-015) listwy wyrastają z **grzbietu pleców**: tylna
+    ścianka od lica gniazda do zewnętrznej (1 mm, poza obrysem pokrywki)
+    podniesiona do szczytu listew (Z 62,6) na całym prostym łuku pleców
+    (±20,4°). Na pierwszej warstwie nad krawędzią listwy trzymają się na
+    ok. 56 mm² zamiast 2 × 4,8 mm².
+* **Mocowanie do szyby** (REQ-016):
+  * dwie kupne przyssawki Ø`suction_cup_diameter` z łebkiem
+    Ø`suction_head_diameter` na szyjce Ø`suction_neck_diameter` ×
+    `suction_neck_length` (typowe, do potwierdzenia);
+  * osie przyssawek promieniowe pod ±32,7° od +X — najmniejszy kąt, przy
+    którym przyssawka mija narożnik korpusu o ≥ 1 mm;
+  * uszy: płytki styczne do szkła w szyjce przyssawki (r 70,5, grubość
+    szyjka − `suction_clearance` = 1,7 mm), od spodu korpusu (stół) do
+    Z 30,8, wtopione w narożnik pleców;
+  * w uchu dziurka od klucza: kwadratowy otwór na łebek (8,6 mm, Z
+    9,4…18), przejście 45° i szczelina na szyjkę 4,6 mm o długości
+    `suction_slot_travel`, zakończona daszkiem 45° na `suction_neck_z`;
+    brzeg `suction_ear_rim`.
 * **Szablon**: profil wnętrza (minus rura) + `sponge_oversize` na wcisk,
   grubość `template_thickness`.
 * **Druk**: korpus pionowo na dnie, pokrywka i szablon na płasko.
@@ -346,6 +389,11 @@ filtr na +X.
       `latch_lip_length` — najgorszy punkt pod końcem listwy („Latch tab
       overstrained”);
     * 0 < `latch_hook_overlap` < min(szerokość sprężynki, szczelina).
+13. Mocowanie do szyby:
+    * szyjka < łebek < przyssawka („Suction cup: neck < head < cup”);
+    * ucho = szyjka − luz ≥ 1,2 mm („Suction ear too thin”);
+    * przyssawka i dziurka nad podłożem („Suction cup reaches the
+      substrate”); ucho poniżej gniazda pokrywki.
 
 ## Oczekiwane wyniki
 
@@ -355,7 +403,8 @@ filtr na +X.
 * Podglądy: `in-vase`, `front`, `section`, `exploded`, `print`.
 * Raport `output/vase-filter/reports/validation-report.json`,
   `status: passed`. Wśród checków: `air_channel_open`, `barb_fits_airline`,
-  `outlet_open`, `lid_fits`, `lid_latched`, `template_matches_cavity`,
+  `outlet_open`, `lid_fits`, `lid_latched`, `suction_mount`,
+  `template_matches_cavity`,
   `printable_without_supports`.
 
 ## Definition of Done

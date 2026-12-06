@@ -338,3 +338,63 @@ rzędy co 4 mm, łącznik 2 mm, skos 45°.
 * Sprężynka 2 × 15 mm, szczelina 1,0 mm, listwa 4 mm, zachodzenie
   0,6 mm.
 * Dysza 70°, wylot +12 mm, lejek +2 mm na 5 mm, żeberka 1,6 mm co 3 mm.
+
+## 2026-12-06 — v1.5.0 — Grzbiet pleców pod listwami zatrzasku i uszy na przyssawki
+
+**Wymagania**: REQ-015, REQ-016 (`requirements.yaml`)
+
+**Problem**:
+* Użytkownik: „nadlej więcej materiału w tych zapinkach przy filtrze, bo
+  urwie się po warstwie”. Listwa v1.4.0 trzymała się na pierwszej
+  warstwie nad krawędzią tylko na 1,2 × 4 mm. Przy zdejmowaniu (ok. 8 N)
+  to ok. 12 MPa.
+* Prośba o sposób mocowania filtra w podłożu albo do szyby.
+
+**Rozważone opcje** (skill `design-options`, szkic `v15-options.png`):
+* Listwy:
+  * **A: grzbiet pleców** — wybór użytkownika;
+  * B: mniejsze zachodzenie 0,4 mm (ok. 5 N, ok. 8 MPa, słabsze trzymanie).
+* Mocowanie:
+  * **M1: przyssawki** — wybór użytkownika;
+  * M2: stopka-gniazdo zakopana w podłożu (osobna część, filtr 6 mm niżej);
+  * M1 + M2.
+* Wymiary przyssawki: użytkownik wybrał „przyjmij typową” (Ø20, łebek Ø8,
+  szyjka Ø4 × 2, 5 mm od szyby do szyjki).
+
+**Decyzja**:
+* **Grzbiet (REQ-015)**:
+  * Tylna ścianka od lica gniazda do zewnętrznej (r 74,5…75,5, poza
+    obrysem pokrywki z luzem 0,3) podniesiona do szczytu listew (Z 62,6)
+    na całym prostym łuku pleców ±20,4°. To kąt z istniejących wymiarów,
+    bez nowego parametru.
+  * Listwy bez zmian, zrośnięte z grzbietem.
+  * Pomiar przekroju na Z 60,05: 56,4 mm² (było 9,6). Naprężenie
+    szacunkowo ok. 3 MPa. Grzbiet nie przeszkadza pokrywce przy
+    zakładaniu, bo jest poza jej obrysem.
+* **Przyssawki (REQ-016)**:
+  * Osie promieniowe pod ±32,7° — najmniejszy kąt, przy którym
+    przyssawka Ø20 mija zaokrąglenie narożnika o 1 mm (konwencja
+    geometryczna).
+  * Ucho to płytka styczna do szkła w szyjce, r 70,5, grubość 2 − 0,3
+    = 1,7 mm, od stołu do Z 30,8, wtopiona w narożnik pleców (bez
+    wchodzenia do gąbki).
+  * W uchu dziurka od klucza: otwór 8,6 mm na łebek, przejście 45°,
+    szczelina 4,6 mm o długości 6 mm, daszek 45° na Z 26. Przyssawka
+    sięga Z 16…36 nad spodem filtra, czyli nad podłożem.
+  * Druk pionowo, bez podpór (daszki 45°, płytka od stołu).
+
+**Zmienione parametry / konsekwencje**:
+* Nowe: `suction_cup_diameter` 20, `suction_cup_height` 5,
+  `suction_neck_diameter` 4, `suction_neck_length` 2,
+  `suction_head_diameter` 8 (kupne, zablokowane na skalę),
+  `suction_clearance` 0,3 (luz, zablokowany), `suction_neck_z` 26,
+  `suction_slot_travel` 6, `suction_ear_rim` 2,5.
+* Szerokość korpusu z uszami 88,5 mm; check `size` mierzy soczewkę bez
+  uszu (58,2 mm).
+* Nowy check `suction_mount`. `lid_latched` mierzy przekrój na linii
+  warstw (> 2 × same listwy).
+
+**Wartości do potwierdzenia przez użytkownika**:
+* Wymiary przyssawki: Ø20, łebek Ø8, szyjka Ø4 × 2, 5 mm do szyjki —
+  zmierzyć kupione przyssawki.
+* Wysokość zawieszenia Z 26, szczelina 6 mm, brzeg ucha 2,5 mm.

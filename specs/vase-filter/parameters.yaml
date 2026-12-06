@@ -8,7 +8,7 @@
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.4.0"
+  spec_version: "1.5.0"
   units: "mm"
 
 parameters:
@@ -151,6 +151,25 @@ parameters:
      description: "Najniższy punkt dziobka nad pokrywką; wylot dziobka ścięty poziomo na wysokości komina."}
   - {id: outlet_direction_deg, name: "Kierunek wylotu", value: 70.0, unit: deg, tolerance: 0.0,
      description: "Kąt dziobka od +X (od osi wazonu na zewnątrz): 90° = stycznie do szkła; 70° = wzdłuż szkła, 20° ku szybie — przy 90° wycięcie pod dziobkiem przecina pokrywkę (REQ-008, REQ-011)."}
+  # --- glass mount: 2 purchased suction cups in body ears (REQ-016; typical cup, to confirm) ---
+  - {id: suction_cup_diameter, name: "Średnica przyssawki", value: 20.0, unit: mm, tolerance: 0.0,
+     description: "Kupna przyssawka akwarystyczna z łebkiem (typowa, do potwierdzenia po zakupie)."}
+  - {id: suction_cup_height, name: "Wysokość przyssawki", value: 5.0, unit: mm, tolerance: 0.0,
+     description: "Od szyby do początku szyjki (przyssawka dociśnięta)."}
+  - {id: suction_neck_diameter, name: "Średnica szyjki", value: 4.0, unit: mm, tolerance: 0.0,
+     description: "Szyjka między przyssawką a łebkiem — wchodzi w szczelinę ucha."}
+  - {id: suction_neck_length, name: "Długość szyjki", value: 2.0, unit: mm, tolerance: 0.0,
+     description: "Między przyssawką a łebkiem; ucho ma grubość szyjka − luz."}
+  - {id: suction_head_diameter, name: "Średnica łebka", value: 8.0, unit: mm, tolerance: 0.0,
+     description: "Łebek przechodzi przez dolną dziurkę dziurki od klucza i trzyma ucho przy szybie."}
+  - {id: suction_clearance, name: "Luz przyssawki", value: 0.3, unit: mm, tolerance: 0.05,
+     description: "Luz szyjki i łebka w dziurce ucha (na stronę) i luz grubości ucha na szyjce."}
+  - {id: suction_neck_z, name: "Wysokość zawieszenia", value: 26.0, unit: mm, tolerance: 0.5,
+     description: "Środek szyjki w górnym końcu szczeliny, nad spodem korpusu (przyssawka wyżej niż podłoże)."}
+  - {id: suction_slot_travel, name: "Długość szczeliny szyjki", value: 6.0, unit: mm, tolerance: 0.1,
+     description: "Szczelina nad dziurką na łebek: zakres wysokości, na której szyjka może stać."}
+  - {id: suction_ear_rim, name: "Brzeg ucha", value: 2.5, unit: mm, tolerance: 0.1,
+     description: "Pełny materiał ucha wokół dziurki od klucza (z boków i nad nią)."}
   # --- sponge template (REQ-009; proposed) ---------------------------------------------
   - {id: template_thickness, name: "Grubość szablonu", value: 1.6, unit: mm, tolerance: 0.05,
      description: "Płaski szablon do docięcia gąbki."}
