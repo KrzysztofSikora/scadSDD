@@ -76,7 +76,8 @@ requirements:
   - id: REQ-011
     text: "Wylot bąbelków designerski: dziobek skierowany skośnie w górę wzdłuż szkła, bąbelki idą ładnie do góry (zamiast dziury w boku komina)."
     source: "użytkownik, 2026-12-06 („tam gdzie wychodzą bombelki popraw, żeby był to designerskie i żeby ładnie szły do góry, bo na razie to jest dziura tylko”; wybór „B: dziobek 45°”)"
-    status: active
+    status: superseded
+    superseded_by: REQ-021
     verified_by:
       - "check:outlet_open"
       - "check:lid_fits"
@@ -136,6 +137,14 @@ requirements:
   - id: REQ-020
     text: "Belka wylotu prosta i wycentrowana: równoległa do pleców (stycznie do szyby) i symetryczna względem osi filtra, bez skosu."
     source: "użytkownik, 2026-12-06 („wyprostuj ten element, żeby był wycentrowany, bo jest lekko pod kątem”)"
+    status: active
+    verified_by:
+      - "check:outlet_open"
+      - "check:lid_fits"
+      - "check:printable_without_supports"
+  - id: REQ-021
+    text: "Wylot symetryczny: dziobek wychodzi skośnie w górę w osi filtra (ku szybie), a przejście i belka z dziurkami są symetryczne względem tej osi; wodę wzdłuż szkła rozprowadza belka."
+    source: "użytkownik, 2026-12-06 („dalej jest krzywo”; wybór „B: symetryczny”; doprecyzowuje REQ-011)"
     status: active
     verified_by:
       - "check:outlet_open"

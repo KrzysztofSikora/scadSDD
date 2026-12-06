@@ -411,9 +411,12 @@ def _spout(d: Dimensions) -> tuple[Part, Part]:
     bar_o = convex_hull_solid(_ellipse_pts(cx, cy, al, ac, ph, zb)
                               + _rect_pts(bx, by, L + 2 * wt, w + 2 * wt, pb, z_r)
                               + _rect_pts(bx, by, L + 2 * wt, 2 * top_half, pb, z_m))
-    cx, cy, al, ac = _spout_section(d, sp.bore_r_mm + spill, zb)
+    base_i = []                       # bore sections at zb and at the cut z_a: the hull covers the cut on every side
+    for z in (zb, z_a):
+        cx, cy, al, ac = _spout_section(d, sp.bore_r_mm + spill, z)
+        base_i += _ellipse_pts(cx, cy, al, ac, ph, z)
     ridge = [(bx + u * L / 2 * math.cos(pb), by + u * L / 2 * math.sin(pb), z_r + w / 2) for u in (-1, 1)]
-    bar_i = convex_hull_solid(_ellipse_pts(cx, cy, al, ac, ph, zb) + _rect_pts(bx, by, L, w, pb, z_r) + ridge)
+    bar_i = convex_hull_solid(base_i + _rect_pts(bx, by, L, w, pb, z_r) + ridge)
     return as_part(spout_o + bar_o), as_part(spout_i + bar_i)
 
 

@@ -7,6 +7,10 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-shrimp-filter-001` v1.9.0 — wylot symetryczny**: dziobek wychodzi
+  z komina w osi filtra, pochylony 70° ku szybie, a nie bokiem wzdłuż
+  szkła. Przejście i belka z dziurkami są symetryczne; wodę wzdłuż szyby
+  rozprowadza belka. Pasek pokrywki ma 3,68 mm (REQ-021, zastępuje REQ-011).
 - **`vase-shrimp-filter-001` v1.8.0 — belka wylotu prosto i na środku**:
   belka z dziurkami jest równoległa do pleców (90° zamiast 80°) i
   symetryczna względem osi filtra (przesunięcie 0 zamiast 2 mm). Pasek

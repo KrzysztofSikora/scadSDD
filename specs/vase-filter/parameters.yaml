@@ -8,7 +8,7 @@
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.8.0"
+  spec_version: "1.9.0"
   units: "mm"
 
 parameters:
@@ -159,8 +159,8 @@ parameters:
      description: "Pochylenie osi dziobka od poziomu (≥ 90° − max_overhang_angle_deg — sufit kanału bez podpór)."}
   - {id: spout_lid_gap, name: "Odstęp dziobka od pokrywki", value: 0.5, unit: mm, tolerance: 0.05,
      description: "Najniższy punkt dziobka nad pokrywką; wylot dziobka ścięty poziomo na wysokości komina."}
-  - {id: outlet_direction_deg, name: "Kierunek wylotu", value: 70.0, unit: deg, tolerance: 0.0,
-     description: "Kąt dziobka od +X (od osi wazonu na zewnątrz): 90° = stycznie do szkła; 70° = wzdłuż szkła, 20° ku szybie — przy 90° wycięcie pod dziobkiem przecina pokrywkę (REQ-008, REQ-011)."}
+  - {id: outlet_direction_deg, name: "Kierunek wylotu", value: 0.0, unit: deg, tolerance: 0.0,
+     description: "Kierunek pochylenia dziobka w rzucie, od +X (od osi wazonu na zewnątrz): 0° = w osi filtra, ku szybie — wylot symetryczny (REQ-021). Wcześniej 70° (wzdłuż szkła, REQ-011)."}
   # --- glass mount: 2 purchased suction cups in body ears (REQ-016; typical cup, to confirm) ---
   - {id: suction_cup_diameter, name: "Średnica przyssawki", value: 20.0, unit: mm, tolerance: 0.0,
      description: "Kupna przyssawka akwarystyczna z łebkiem (typowa, do potwierdzenia po zakupie)."}

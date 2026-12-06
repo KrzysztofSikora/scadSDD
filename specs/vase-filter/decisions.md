@@ -526,3 +526,38 @@ zmiany konstrukcji, więc bez osobnego wyboru opcji. Sprawdzone warianty:
 
 **Wartości do potwierdzenia przez użytkownika**: brak nowych (nadal
 aktualne te z v1.7.0).
+
+## 2026-12-06 — v1.9.0 — Wylot symetryczny: dziobek w osi filtra, pochylony ku szybie
+
+**Wymagania**: REQ-021 (`requirements.yaml`)
+
+**Problem**: użytkownik po v1.8.0: „dalej jest krzywo”. Belka stała już
+prosto, ale dziobek wychodził z komina bokiem (`outlet_direction_deg`
+70°, wzdłuż szkła, REQ-011), więc przejście od dziobka do belki było
+niesymetryczne, co widać z przodu.
+
+**Rozważone opcje** (skill `design-options`, rendery A/B z przodu, z boku
+i w izometrii):
+* A: zostawić dziobek wzdłuż szkła (70°).
+* B: dziobek w osi filtra, pochylony ku szybie (`outlet_direction_deg`
+  0°). Całość nad kominem jest symetryczna, wszystkie checki przechodzą,
+  a pasek pokrywki ma 3,68 mm. Zmienia REQ-011, bo dziobek nie idzie już
+  wzdłuż szkła, ale wodę wzdłuż szyby rozprowadza belka (REQ-008 dalej
+  spełnione).
+* Dziobek pionowy (90°) lub bardziej stromy (80°) odpada:
+  `derive_dimensions` odrzuca je („Spout ceiling too flat” / „Chimney too
+  low for the spout”), a pionowe przejście nad rurą weszłoby na wężyk.
+
+**Decyzja**: wybór użytkownika „B: symetryczny”. Nowe REQ-021 zastępuje
+REQ-011.
+
+**Zmienione parametry / konsekwencje**:
+* `outlet_direction_deg` 70 → 0.
+* W kodzie: komora przejścia obejmuje teraz przekrój kanału dziobka także
+  na wysokości cięcia (Z 71). Przy dziobku ku szybie belka (3 mm) jest
+  węższa od kanału (7 mm) w kierunku pochylenia, więc bez tego zostawał
+  poziomy sufit (90°) na Z 71. Dla v1.8.0 geometria praktycznie bez zmian.
+* Nowy test: objętość korpusu nad kominem jest jednakowa po obu stronach
+  osi filtra (różnica < 0,1 %).
+
+**Wartości do potwierdzenia przez użytkownika**: brak nowych.

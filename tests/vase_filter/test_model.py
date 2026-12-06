@@ -86,6 +86,20 @@ def test_outlet_bar_straight_and_centred(built):
     assert abs(bb.size.Y - (sp.bar_length_mm + 2 * (sp.outer_r_mm - sp.bore_r_mm))) < 0.01
 
 
+
+def test_outlet_symmetric(built):
+    """REQ-021: spout tilted in the filter's symmetry plane, so everything above the chimney is mirror-symmetric."""
+    from build123d import Align, Box, Pos
+
+    b, sp = built.dimensions.body, built.dimensions.spout
+    assert sp.tail_base_xy_mm[1] == pytest.approx(0.0, abs=1e-9)
+    z0, h = b.total_mm + 0.5, sp.mouth_z_mm - b.total_mm
+    halves = [built.body & (Pos(0, 0, z0) * Box(400, 200, h, align=(Align.CENTER, al, Align.MIN)))
+              for al in (Align.MIN, Align.MAX)]
+    v_pos, v_neg = (x.volume for x in halves)
+    assert v_pos > 10.0 and abs(v_pos - v_neg) / v_pos < 1e-3
+
+
 def test_front_grid_has_connectors(built):
     """REQ-012: horizontal slots in rows with vertical connectors; slot ceiling within the overhang limit."""
     s = built.dimensions.slots

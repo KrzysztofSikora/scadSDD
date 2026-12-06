@@ -8,7 +8,7 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku |
 | Identyfikator modelu  | `vase-shrimp-filter-001` |
-| Wersja specyfikacji   | `1.8.0`                           |
+| Wersja specyfikacji   | `1.9.0`                           |
 | Jednostki             | milimetry (mm)                    |
 
 ## Opis funkcjonalny
@@ -40,8 +40,9 @@ Działanie (airlift):
 1. Powietrze z wężyka płynie kanałem w ściance rury w dół i przez port
    wchodzi do rury tuż nad dnem.
 2. Bąbelki unoszą wodę rurą do **dziobka wylotu** nad pokrywką. Dziobek
-   wychodzi z komina stromo w górę (70°) **wzdłuż szkła** (REQ-008,
-   REQ-011) i przechodzi w **podłużną belkę wylotu** wzdłuż szkła, 15 mm
+   wychodzi z komina stromo w górę (70°) w osi filtra, ku szybie
+   (REQ-021), i przechodzi w **podłużną belkę wylotu** wzdłuż szkła
+   (REQ-008), 15 mm
    nad kominem. W kalenicy belki jest **rząd małych dziurek** (REQ-019),
    które dzielą strumień na wiele drobnych bąbelków wzdłuż szyby.
 3. Woda wpływa szczelinami czoła i pokrywki, przechodzi przez **gąbkę** w
@@ -63,7 +64,7 @@ Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py vase-f
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.8.0"
+  spec_version: "1.9.0"
   units: "mm"
 
 parameters:
@@ -214,8 +215,8 @@ parameters:
      description: "Pochylenie osi dziobka od poziomu (≥ 90° − max_overhang_angle_deg — sufit kanału bez podpór)."}
   - {id: spout_lid_gap, name: "Odstęp dziobka od pokrywki", value: 0.5, unit: mm, tolerance: 0.05,
      description: "Najniższy punkt dziobka nad pokrywką; wylot dziobka ścięty poziomo na wysokości komina."}
-  - {id: outlet_direction_deg, name: "Kierunek wylotu", value: 70.0, unit: deg, tolerance: 0.0,
-     description: "Kąt dziobka od +X (od osi wazonu na zewnątrz): 90° = stycznie do szkła; 70° = wzdłuż szkła, 20° ku szybie — przy 90° wycięcie pod dziobkiem przecina pokrywkę (REQ-008, REQ-011)."}
+  - {id: outlet_direction_deg, name: "Kierunek wylotu", value: 0.0, unit: deg, tolerance: 0.0,
+     description: "Kierunek pochylenia dziobka w rzucie, od +X (od osi wazonu na zewnątrz): 0° = w osi filtra, ku szybie — wylot symetryczny (REQ-021). Wcześniej 70° (wzdłuż szkła, REQ-011)."}
   # --- glass mount: 2 purchased suction cups in body ears (REQ-016; typical cup, to confirm) ---
   - {id: suction_cup_diameter, name: "Średnica przyssawki", value: 20.0, unit: mm, tolerance: 0.0,
      description: "Kupna przyssawka akwarystyczna z łebkiem (typowa, do potwierdzenia po zakupie)."}
@@ -292,11 +293,12 @@ filtr na +X.
     na trzonie Ø`barb_shaft_diameter`;
   * długość `barb_length` nad kominem, zbieżny koniec;
   * pod grzbietami skos 45°, więc drukuje się bez podpór.
-* **Dziobek wylotu** (REQ-011, REQ-019):
+* **Dziobek wylotu** (REQ-019, REQ-021):
   * kanał Ø`spout_bore` (38,5 mm², 77 % przekroju rury), ścianka
     `spout_wall`;
   * oś pochylona `spout_angle_deg` = 70° od poziomu, w kierunku
-    `outlet_direction_deg` = 70° (wzdłuż szkła, 20° ku szybie);
+    `outlet_direction_deg` = 0° (w osi filtra, ku szybie). Dziobek,
+    przejście i belka są symetryczne względem osi filtra (REQ-021);
   * oś przecina oś rury na Z 59,1, a najniższy punkt dziobka jest
     `spout_lid_gap` nad pokrywką;
   * dziobek kończy się na Z 71 (`spout_mouth_rise` − `outlet_tail_height`
