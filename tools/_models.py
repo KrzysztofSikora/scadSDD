@@ -50,6 +50,8 @@ def models(root: Path = REPO_ROOT) -> dict[str, ModelPaths]:
         "pipe-rosette": ModelPaths("pipe-rosette", root / "specs" / "pipe-rosette",
                                    root / "output" / "pipe-rosette",
                                    "output/pipe-rosette/reports/validation-report.json"),
+        "vase-lid": ModelPaths("vase-lid", root / "specs" / "vase-lid", root / "output" / "vase-lid",
+                               "output/vase-lid/reports/validation-report.json"),
     }
 
 

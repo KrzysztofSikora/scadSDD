@@ -1,0 +1,220 @@
+{
+  "status": "passed",
+  "model_id": "vase-lid-001",
+  "spec_version": "0.1.0",
+  "generated_at": "2026-12-05T14:57:01.061896+00:00",
+  "derived": {
+    "opening_diameter": 131.0,
+    "collar_outer_diameter": 151.0,
+    "plexi_diameter_range": [
+      137.0,
+      146.0
+    ],
+    "plexi_recommended_diameter": 145.0,
+    "rib": {
+      "count": 8,
+      "width_mm": 10.0,
+      "thickness_mm": 0.8,
+      "slot_mm": 0.8,
+      "bump_r_mm": 77.0,
+      "bump_height_mm": 1.5,
+      "contact_flat_mm": 0.6,
+      "lever_mm": 8.2,
+      "deflection_min_mm": 0.1,
+      "deflection_max_mm": 0.9,
+      "strain": 0.0161
+    }
+  },
+  "parts": {
+    "lid": {
+      "volume_mm3": 24546.94,
+      "surface_area_mm2": 25098.965,
+      "bounding_box_mm": {
+        "x": 161.0,
+        "y": 161.0,
+        "z": 12.4
+      },
+      "print_count": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "single_solid",
+      "description": "Jedna poprawna bryła (REQ-001).",
+      "expected": {
+        "solids": 1,
+        "valid": true
+      },
+      "actual": {
+        "solids": 1,
+        "valid": true
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "outer_diameter",
+      "description": "Średnica pokrywki = średnica zewnętrzna szkła (REQ-002).",
+      "expected": 161.0,
+      "actual": {
+        "x": 161.0,
+        "y": 161.0
+      },
+      "tolerance": 0.2,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "opening_diameter",
+      "description": "Pusty środek: otwór Ø = Ø szkła − 2 × flange_width (sonda ±0,05 mm).",
+      "expected": 131.0,
+      "actual": {
+        "opening_diameter": 131.0,
+        "probe_inside_mm3": 0.0,
+        "probe_outside_mm3": 28.8194
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "collar_depth",
+      "description": "Kołnierz wchodzi collar_depth w głąb szkła, licząc od krawędzi (REQ-003).",
+      "expected": 10.0,
+      "actual": 10.0,
+      "tolerance": 0.1,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "rests_on_rim",
+      "description": "Pierścień leży na krawędzi szkła (styk, odległość = 0), kołnierz nie koliduje ze szkłem poza żeberkami.",
+      "expected": {
+        "overlap_mm3": 0,
+        "distance_mm": 0
+      },
+      "actual": {
+        "overlap_mm3": 0.0,
+        "distance_mm": 0.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "ribs_grip_vase",
+      "description": "Każde z rib_count żeberek dociska szkło w całym zakresie wnętrza ± vase_radial_tolerance; poza garbem brak kontaktu.",
+      "expected": {
+        "contacts": 8
+      },
+      "actual": {
+        "smallest": {
+          "vase_inner_diameter": 152.2,
+          "contacts": 8,
+          "overlap_mm3": 108.0771
+        },
+        "nominal": {
+          "vase_inner_diameter": 153.0,
+          "contacts": 8,
+          "overlap_mm3": 44.0312
+        },
+        "largest": {
+          "vase_inner_diameter": 153.8,
+          "contacts": 8,
+          "overlap_mm3": 5.6039
+        },
+        "beyond_bump": {
+          "vase_inner_diameter": 154.1,
+          "overlap_mm3": 0.0
+        }
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "rib_strain",
+      "description": "Odkształcenie języczka przy najmniejszym szkle ε = 1,5·t·δ/a² (%) ≤ max_rib_strain.",
+      "expected": 2.0,
+      "actual": {
+        "strain_pct": 1.606,
+        "deflection_mm": 0.9,
+        "lever_mm": 8.2
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "plexi_pocket",
+      "description": "Gniazdo plexi: krążek Ø max mieści się bez kolizji, krążek Ø min opiera się na pierścieniu (zakładka pod klej), plexi w głębokości kołnierza.",
+      "expected": {
+        "plexi_d_range": [
+          137.0,
+          146.0
+        ]
+      },
+      "actual": {
+        "plexi_d_range": [
+          137.0,
+          146.0
+        ],
+        "recommended_d": 145.0,
+        "max_disc_overlap_mm3": 0.0,
+        "min_disc_support_mm3": 63.146
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "printable_without_supports",
+      "description": "Wierzch na stole: nawisy ≤ limit (skos garbu 45°), brak poziomych sufitów, mieści się na stole (REQ-004).",
+      "expected": [],
+      "actual": {
+        "max_overhang_deg": 45.0,
+        "horizontal_ceilings": [],
+        "bed_contact_mm2": 6146.2,
+        "problems": []
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    }
+  ],
+  "exports": {
+    "lid_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-lid/stl/vase-lid.stl",
+      "error": null
+    },
+    "lid_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-lid/step/vase-lid.step",
+      "error": null
+    }
+  },
+  "previews": {
+    "on-vase": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-lid/previews/on-vase.png",
+      "error": null
+    },
+    "underside": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-lid/previews/underside.png",
+      "error": null
+    },
+    "section": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-lid/previews/section.png",
+      "error": null
+    },
+    "print": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/vase-lid/previews/print.png",
+      "error": null
+    }
+  }
+}
