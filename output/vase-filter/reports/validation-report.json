@@ -1,13 +1,13 @@
 {
   "status": "passed",
   "model_id": "vase-shrimp-filter-001",
-  "spec_version": "1.2.0",
-  "generated_at": "2026-12-06T16:31:11.480004+00:00",
+  "spec_version": "1.4.0",
+  "generated_at": "2026-12-06T19:01:34.681221+00:00",
   "derived": {
     "placement_z_mm": 50.0,
     "outlet_spout_z_mm": [
-      56.69705627484772,
-      70.0
+      48.897439473195284,
+      82.0
     ],
     "outlet_direction_deg": 70.0,
     "air_injection_z_mm": 3.0,
@@ -23,18 +23,18 @@
   },
   "parts": {
     "body": {
-      "volume_mm3": 21662.737,
-      "surface_area_mm2": 24463.048,
+      "volume_mm3": 22414.589,
+      "surface_area_mm2": 25612.406,
       "bounding_box_mm": {
         "x": 30.0,
         "y": 58.2429,
-        "z": 79.0
+        "z": 82.0
       },
       "print_count": 1
     },
     "lid": {
-      "volume_mm3": 1831.832,
-      "surface_area_mm2": 2651.07,
+      "volume_mm3": 1764.768,
+      "surface_area_mm2": 2599.584,
       "bounding_box_mm": {
         "x": 26.8245,
         "y": 55.6429,
@@ -81,17 +81,18 @@
     },
     {
       "id": "size",
-      "description": "Mały filtr ok. 6 × 3 × 7 cm: głębokość = body_depth, szerokość ≤ body_width (narożniki zaokrąglone), wysokość bez króćca = total_height (REQ-008).",
+      "description": "Mały filtr ok. 6 × 3 × 7 cm: głębokość = body_depth, szerokość ≤ body_width (narożniki zaokrąglone), komin na total_height, wylot dyszy (bez króćca) na total_height + spout_mouth_rise (REQ-008, REQ-014).",
       "expected": {
         "width_mm_max": 60.0,
         "depth_mm": 30.0,
-        "height_mm": 70.0
+        "height_mm": 82.0
       },
       "actual": {
         "width_mm": 58.24,
         "depth_mm": 30.0,
-        "height_mm": 70.001,
-        "height_with_barb_mm": 79.0
+        "height_mm": 82.0,
+        "height_with_barb_mm": 82.0,
+        "chimney_top_mm": 70.0
       },
       "tolerance": 0.1,
       "status": "passed",
@@ -121,7 +122,7 @@
         "max_top_z_mm": 240.0
       },
       "actual": {
-        "top_z_mm": 129.0
+        "top_z_mm": 132.0
       },
       "tolerance": null,
       "status": "passed",
@@ -148,7 +149,7 @@
       },
       "actual": {
         "inside_probe_mm3": 0.0,
-        "wall_probe_mm3": 293.127,
+        "wall_probe_mm3": 241.976,
         "flow_area_mm2": 50.3
       },
       "tolerance": null,
@@ -173,14 +174,17 @@
     },
     {
       "id": "barb_fits_airline",
-      "description": "Króciec na wężyk 4/6: zadziory Ø ridge > Ø wewn. wężyka (wcisk), nic poza Ø ridge (REQ-007).",
+      "description": "Króciec na wężyk 4/6: zadziory Ø ridge > Ø wewn. wężyka (wcisk), nic poza Ø ridge; naciągnięty wężyk (Ø zewn. + wcisk) nie dotyka dziobka ani lejka (REQ-007, REQ-014).",
       "expected": {
         "hose_inner_d_mm": 4.0,
-        "ridge_d_mm": 4.8
+        "ridge_d_mm": 4.8,
+        "hose_room_mm3": 0
       },
       "actual": {
         "ridge_probe_mm3": 0.8571,
         "beyond_ridge_mm3": 0.0,
+        "hose_room_hit_mm3": 0.0,
+        "hose_probe_d_mm": 6.8,
         "interference_per_side_mm": 0.4,
         "length_mm": 9.0,
         "ridges": 2
@@ -191,19 +195,27 @@
     },
     {
       "id": "outlet_open",
-      "description": "Dziobek wylotu otwarty z rury aż za wylot, skośnie w górę (spout_angle_deg) w kierunku outlet_direction_deg (wzdłuż szkła); w przeciwną stronę ścianka pełna (REQ-001, REQ-008, REQ-011).",
+      "description": "Dziobek wylotu otwarty z rury aż do sitka, skośnie w górę (spout_angle_deg) w kierunku outlet_direction_deg (wzdłuż szkła); lejek z żeberkami V w wylocie, szczeliny sitka otwarte, wolne pole ≥ przekrój dziobka; w przeciwną stronę ścianka pełna (REQ-001, REQ-008, REQ-011, REQ-014).",
       "expected": {
         "direction_deg": 70.0,
-        "angle_deg": 45.0,
-        "probe_along_mm3": 0
+        "angle_deg": 70.0,
+        "probe_along_mm3": 0,
+        "sieve_slots_mm3": 0,
+        "sieve_open_mm2_min": 38.5
       },
       "actual": {
         "probe_along_mm3": 0.0,
         "probe_opposite_mm3": 0.233,
+        "sieve_slots_mm3": 0.0,
+        "rib_material_mm3": 0.18,
+        "ribs": 3,
+        "sieve_open_mm2": 51.0,
         "spout_area_mm2": 38.5,
         "flow_share": 0.766,
-        "mouth_z_mm": 70.0,
-        "reach_mm": 15.0
+        "mouth_z_mm": 82.0,
+        "mouth_above_chimney_mm": 12.0,
+        "funnel_d_mm": 11.0,
+        "reach_mm": 15.5
       },
       "tolerance": null,
       "status": "passed",
@@ -216,12 +228,12 @@
         "riser_wall_missing_mm3": 0
       },
       "actual": {
-        "slot_open_mm3": 1959.6,
+        "slot_open_mm3": 1588.8,
         "wall_missing_below_slots_mm3": 0.0,
         "intake_open_mm3": 76.8,
         "riser_wall_missing_mm3": 0.0,
-        "front_slots": 18,
-        "lid_slots": 18,
+        "front_slots": 66,
+        "lid_slots": 17,
         "wall_mm": 2.0
       },
       "tolerance": null,
@@ -241,7 +253,7 @@
         "distance_mm": 0.0,
         "flush_mm": 0.0,
         "side_gap_mm": 0.3,
-        "strip_at_spout_mm": 3.39
+        "strip_at_spout_mm": 2.58
       },
       "tolerance": 0.05,
       "status": "passed",
@@ -249,19 +261,29 @@
     },
     {
       "id": "lid_latched",
-      "description": "Pokrywka zamknięta: uniesiona o 0,6 mm (luz klina 0,3·√2 = 0,42) zahacza o nosek (koniec −Y) i o haczyk języczka; szczeliny języczka otwarte, odkształcenie ≤ max_snap_strain (REQ-010).",
+      "description": "Pokrywka zamknięta: uniesiona o 0,6 mm (luz klina 0,3·√2 = 0,42) zahacza o nosek (koniec −Y) i o obie listwy — tylko nad wolnymi końcami sprężynek; nacięcia sprężynek otwarte, odkształcenie sprężynki ≤ max_snap_strain (REQ-010, REQ-013).",
       "expected": {
         "nose_hit_mm3": "> 0",
-        "tongue_hit_mm3": "> 0",
-        "slit_material_mm3": 0,
+        "lip_hit_mm3": "> 0",
+        "other_hit_mm3": 0,
+        "tab_cut_material_mm3": 0,
         "strain_max": 0.02
       },
       "actual": {
         "nose_hit_mm3": 1.698,
-        "tongue_hit_mm3": 0.6915,
-        "slit_material_mm3": 0.0,
-        "strain": 0.0107,
-        "hook_overlap_mm": 0.7,
+        "lip_hit_mm3": 0.9978,
+        "other_hit_mm3": 0.0,
+        "tab_cut_material_mm3": 0.0,
+        "strain": 0.0149,
+        "tabs_deg": [
+          6.13,
+          17.87
+        ],
+        "lip_deg": [
+          6.13,
+          9.22
+        ],
+        "hook_overlap_mm": 0.6,
         "nose_overlap_mm": 1.5
       },
       "tolerance": null,
@@ -295,14 +317,14 @@
           "size_mm": [
             30.0,
             58.2,
-            79.0
+            82.0
           ],
           "problems": []
         },
         "lid": {
           "max_overhang_deg": 0.0,
           "horizontal_ceilings": [],
-          "bed_contact_mm2": 741.1,
+          "bed_contact_mm2": 713.1,
           "size_mm": [
             26.8,
             55.6,

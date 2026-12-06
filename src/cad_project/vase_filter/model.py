@@ -5,16 +5,20 @@ on +X (so the back arc is concentric with the glass); Z = 0 under the floor.
 In the vase the parts stand on the substrate (Z + ``substrate_depth``).
 
 * **body** (one piece, printed upright): lens-profile shell with a floor,
-  slotted front, the airlift riser bridged to the inner front wall and an
+  a front grid of horizontal slots sloped 45° through the wall with vertical
+  connectors (REQ-012), the airlift riser bridged to the inner front wall and an
   air channel in that bridge — from the hose barb on the chimney top down to
   a port into the riser at the floor (REQ-007: no hose to thread, no joint
-  in the air path). Above the lid the riser forms a chimney with a 45° outlet
-  spout pointing up along the glass (REQ-008, REQ-011), its mouth cut
-  horizontally at the chimney top; the bore ends in a 45° cone.
+  in the air path). Above the lid the riser forms a chimney with a steep outlet
+  spout pointing up along the glass (REQ-008, REQ-011, REQ-014): it ends in a
+  funnel cut horizontally above the chimney top, with a sieve of V ribs in the
+  mouth; the bore ends in a 45° cone.
 * **lid** (printed flat): slotted plate lying flush in a seat of the rim,
-  notched around the chimney and under the spout, with a grip bar. Latch (REQ-010): the −Y end
-  (45° chamfer) goes under a fixed nose of the body, the +Y side is pressed
-  down until a spring tongue in the back wall clicks over its edge.
+  notched around the chimney and under the spout, with a grip bar. Latch (REQ-010,
+  REQ-013): the −Y end (45° chamfer) goes under a fixed nose of the body, then
+  the lid is pressed down until two spring tabs cut into its back edge (they bend
+  in the lid plane, along the printed layers) click under solid 45° lips on the
+  back wall.
 * **template** (printed flat): sponge outline = cavity + ``sponge_oversize``.
 """
 
@@ -25,9 +29,11 @@ from dataclasses import dataclass
 
 from build123d import (
     Align,
+    Axis,
     Box,
     BuildSketch,
     Circle,
+    Compound,
     Cylinder,
     Face,
     Kind,
@@ -43,6 +49,7 @@ from build123d import (
     extrude,
     fillet,
     insert,
+    revolve,
 )
 
 from cad_project.geom_utils import as_part, check_single_valid_solid, revolve_profile
@@ -123,13 +130,116 @@ def profiles(d: Dimensions) -> Profiles:
     return Profiles(outer, inner, seat, riser, cs.sketch, ls.sketch, template)
 
 
+def _hull(pts: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Convex hull (monotone chain), counter-clockwise."""
+    pts = sorted(set(pts))
+
+    def half(seq: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        out: list[tuple[float, float]] = []
+        for q in seq:
+            while len(out) >= 2 and ((out[-1][0] - out[-2][0]) * (q[1] - out[-2][1])
+                                     - (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0])) <= 0:
+                out.pop()
+            out.append(q)
+        return out
+
+    lower, upper = half(pts), half(pts[::-1])
+    return lower[:-1] + upper[:-1]
+
+
 def _spout_footprint(d: Dimensions, extra: float) -> Sketch:
-    """Plan footprint of the outlet spout grown by ``extra`` (the lid must drop past the spout)."""
+    """Plan footprint (shadow) of the outlet spout with its funnel, grown by ``extra`` (the lid must drop past it).
+
+    Hull of the shadows of the spout cross-sections: a circle of radius r(t) at axial position t projects to an
+    ellipse (r·sin α along the outlet direction, r across); each is grown to (r·sin α + extra, r + extra), which
+    contains its offset by ``extra``. Sections run up to the one whose lowest point is on the mouth plane.
+    """
     a, sp = d.airlift, d.spout
-    with BuildSketch() as s, Locations((a.riser_x_mm, 0)):
-        Rectangle(sp.reach_mm + extra, 2 * (sp.outer_r_mm + extra), align=(Align.MIN, Align.CENTER),
-                  rotation=d.body.outlet_dir_deg)
+    sa, ca = math.sin(math.radians(sp.angle_deg)), math.cos(math.radians(sp.angle_deg))
+    t_f, t_c = sp.flare_t_mm
+    t_end = (sp.mouth_z_mm - sp.z0_mm + sp.flare_outer_r_mm * ca) / sa
+
+    def radius(t: float) -> float:
+        if t <= t_f:
+            return sp.outer_r_mm
+        if t >= t_c:
+            return sp.flare_outer_r_mm
+        return sp.outer_r_mm + (sp.flare_outer_r_mm - sp.outer_r_mm) * (t - t_f) / (t_c - t_f)
+
+    ts = sorted({0.0, t_f, t_c, t_end} | {t_end * k / 40 for k in range(41)})
+    pts: list[tuple[float, float]] = []
+    for tt in ts:
+        r = radius(tt)
+        for k in range(72):
+            q = 2 * math.pi * k / 72
+            pts.append((tt * ca + (r * sa + extra) * math.cos(q), (r + extra) * math.sin(q)))
+    ph = math.radians(d.body.outlet_dir_deg)
+    cp, sn = math.cos(ph), math.sin(ph)
+    with BuildSketch() as s:
+        Polygon(*[(a.riser_x_mm + h * cp - u * sn, h * sn + u * cp) for h, u in _hull(pts)], align=None)
     return s.sketch
+
+
+def _sector(r0: float, r1: float, a0_deg: float, a1_deg: float) -> Sketch:
+    """Annular sector around the vase axis (plan)."""
+    big = 2 * r1 + 10
+    am = (a0_deg + a1_deg) / 2
+    wedge = [(0.0, 0.0)] + [(big * math.cos(math.radians(x)), big * math.sin(math.radians(x)))
+                            for x in (a0_deg, am, a1_deg)]
+    with BuildSketch() as s:
+        Circle(r1)
+        Circle(r0, mode=Mode.SUBTRACT)
+        Polygon(*wedge, align=None, mode=Mode.INTERSECT)
+    return s.sketch
+
+
+def tab_cut(d: Dimensions, inset: float = 0.0) -> Sketch:
+    """Cut that frees the two spring tabs (REQ-013): arc slot inside each tab + radial cut at its free end.
+
+    ``inset`` > 0 shrinks the cut (validation probe of the open slot).
+    """
+    la = d.latch
+    r_t = la.tab_r_out_mm
+    r0, r1 = r_t - la.tab_width_mm - la.tab_slot_mm, r_t - la.tab_width_mm
+    dts = math.degrees(la.tab_slot_mm / r_t)
+    di = math.degrees(inset / r0)
+    with BuildSketch() as s:
+        for sign in (1, -1):
+            for sk in (_sector(r0 + inset, r1 - inset, la.free_end_deg - dts + di, la.fixed_end_deg - di),
+                       _sector(r0 + inset, r_t + 2.0, la.free_end_deg - dts + di, la.free_end_deg - di)):
+                insert(sk if sign > 0 else sk.mirror(Plane.XZ))
+    return s.sketch
+
+
+def _tab_keepout(d: Dimensions, margin: float) -> Sketch:
+    """No lid slots within ``margin`` of the tab cuts."""
+    la = d.latch
+    r0 = la.tab_r_out_mm - la.tab_width_mm - la.tab_slot_mm - margin
+    dm, dts = math.degrees(margin / r0), math.degrees(la.tab_slot_mm / la.tab_r_out_mm)
+    sk = _sector(r0, la.tab_r_out_mm + 5.0, la.free_end_deg - dts - dm, la.fixed_end_deg + dm)
+    with BuildSketch() as s:
+        insert(sk)
+        insert(sk.mirror(Plane.XZ))
+    return s.sketch
+
+
+def lips(d: Dimensions) -> Part:
+    """Solid 45°/45° lips on the back wall over the free ends of the tabs (REQ-013), revolved around the vase axis."""
+    pr, b, la = d.profile, d.body, d.latch
+    r_out = pr.back_r_mm
+    r_seat = r_out - pr.wall_mm + b.lid_seat_mm
+    r_tip = la.tab_r_out_mm - la.hook_overlap_mm
+    zt = la.hook_tip_z_mm
+    z_low = zt - (r_seat - r_tip)
+    with BuildSketch(Plane.XZ) as s:
+        Polygon((r_tip, zt), (r_seat, z_low), (r_out, z_low), (r_out, la.lip_top_z_mm), align=None)
+    arc = la.lip_end_deg - la.free_end_deg
+    one = as_part(revolve(s.sketch, Axis.Z, arc))
+    bb = one.bounding_box()
+    if bb.min.Y < -1e-6:                              # revolve went clockwise: flip into +Y
+        one = as_part(one.mirror(Plane.XZ))
+    plus = Rot(0, 0, la.free_end_deg) * one
+    return as_part(plus + plus.mirror(Plane.XZ))
 
 
 def _prism(sk: Face | Sketch, z0: float, h: float) -> Part:
@@ -194,17 +304,26 @@ def build_body(pf: Profiles, d: Dimensions) -> tuple[Part, tuple[float, ...]]:
                                          top_only=True), 0.0, a.outer_r_mm + _OVERRUN_MM)
     for ang in angles:
         body = as_part(body - Pos(a.riser_x_mm, 0, 0) * Rot(0, 0, ang) * window)
-    # outlet spout (REQ-011): 45° up along the glass, mouth cut horizontally at the chimney top
-    outer, bore_sp = _spout(d)
+    # outlet spout (REQ-011, REQ-014): steep along the glass, funnel above the chimney, V-rib sieve in the mouth
+    outer, bore_sp, ribs = _spout(d)
     body = as_part(body + (outer - Pos(a.riser_x_mm, 0, 0) * bore))   # the spout must not plug the riser
     body = as_part(body - bore_sp)
+    body = as_part(body + ribs)
     # front slots
-    r0 = pr.front_r_mm - pr.wall_mm - _OVERRUN_MM
-    slot = _radial_prism(_pointed_slot(s.width_mm, *s.z_mm), r0, pr.wall_mm + 2 * _OVERRUN_MM)
-    for ang in s.angles_deg:
-        body = as_part(body - Pos(pr.front_centre_x_mm, 0, 0) * Rot(0, 0, ang) * slot)
-    body = as_part(body + _nose(pf, d))
-    return _snap_tongue(pf, d, body), angles
+    # front slots (REQ-012): horizontal, rising 45° outwards through the wall; columns leave vertical connectors
+    r_in, r_out, k = pr.front_r_mm - pr.wall_mm, pr.front_r_mm, s.rise_mm / pr.wall_mm
+    ov = _OVERRUN_MM
+    cutters = []
+    for zs in s.rows_z_mm:
+        with BuildSketch(Plane.XZ) as ss:
+            Polygon((r_in - ov, zs - k * ov), (r_out + ov, zs + s.rise_mm + k * ov),
+                    (r_out + ov, zs + s.rise_mm + k * ov + s.width_mm), (r_in - ov, zs - k * ov + s.width_mm),
+                    align=None)
+        row = extrude(ss.sketch, s.length_mm / 2, both=True)
+        cutters += [Pos(pr.front_centre_x_mm, 0, 0) * Rot(0, 0, ang) * row for ang in s.angles_deg]
+    body = as_part(body - Compound(cutters))
+    body = as_part(body + _nose(pf, d) + lips(d))
+    return body, angles
 
 
 def _spout_plane(d: Dimensions) -> Plane:
@@ -214,16 +333,34 @@ def _spout_plane(d: Dimensions) -> Plane:
     return Plane(origin=(a.riser_x_mm, 0.0, sp.z0_mm), z_dir=zdir)
 
 
-def _spout(d: Dimensions) -> tuple[Part, Part]:
-    """(outer, bore) of the outlet spout; both start on the riser axis; the outer is cut at the mouth plane."""
+def _spout(d: Dimensions) -> tuple[Part, Part, Part]:
+    """(outer, bore, sieve ribs) of the outlet spout; outer and bore start on the riser axis.
+
+    The spout ends in a funnel (cone from flare_t[0] to flare_t[1], then a cylinder), cut horizontally at
+    the mouth; V ribs (45° sides) lie in the mouth with their tops flush with it (REQ-014).
+    """
     sp = d.spout
     pl = _spout_plane(d)
-    length = 3 * (sp.reach_mm + sp.outer_r_mm)
+    t_f, t_c = sp.flare_t_mm
+    end = t_c + 3 * sp.flare_outer_r_mm + 20.0
     below = Pos(0, 0, sp.mouth_z_mm) * Box(400, 400, 200, align=(Align.CENTER, Align.CENTER, Align.MAX))
-    outer = as_part((pl * Cylinder(sp.outer_r_mm, length, align=_BOTTOM)) & below)
-    bore = as_part((pl * Cylinder(sp.bore_r_mm, length, align=_BOTTOM))
+    outer_full = pl * revolve_profile([(0.0, 0.0), (sp.outer_r_mm, 0.0), (sp.outer_r_mm, t_f),
+                                       (sp.flare_outer_r_mm, t_c), (sp.flare_outer_r_mm, end), (0.0, end)])
+    outer = as_part(outer_full & below)
+    bore = as_part((pl * revolve_profile([(0.0, 0.0), (sp.bore_r_mm, 0.0), (sp.bore_r_mm, t_f),
+                                          (sp.flare_bore_r_mm, t_c), (sp.flare_bore_r_mm, end), (0.0, end)]))
                    & (Pos(0, 0, _OVERRUN_MM) * below))
-    return outer, bore
+    ph = math.radians(d.body.outlet_dir_deg)
+    e_h = (math.cos(ph), math.sin(ph), 0.0)
+    e_u = (-math.sin(ph), math.cos(ph), 0.0)
+    h_m = (sp.mouth_z_mm - sp.z0_mm) / math.tan(math.radians(sp.angle_deg))
+    origin = (d.airlift.riser_x_mm + h_m * e_h[0], h_m * e_h[1], sp.mouth_z_mm)
+    w = sp.rib_width_mm / 2
+    with BuildSketch(Plane(origin=origin, x_dir=e_u, z_dir=e_h)) as rs:
+        for u in sp.rib_offsets_mm:
+            Polygon((u - w, 0.0), (u + w, 0.0), (u, -w), align=None)
+    ribs = as_part(extrude(rs.sketch, 4 * sp.flare_outer_r_mm, both=True) & outer)
+    return outer, bore, ribs
 
 
 def _wedge(k: float, z0: float, z1: float) -> Part:
@@ -239,34 +376,6 @@ def _nose(pf: Profiles, d: Dimensions) -> Part:
                    & _wedge(la.nose_k_mm, z0, b.body_mm + la.nose_height_mm))
 
 
-def _snap_tongue(pf: Profiles, d: Dimensions, body: Part) -> Part:
-    """Spring tongue in the back wall (REQ-010): two slits, raised top with an inward 45°/45° arrowhead hook."""
-    pr, b, la = d.profile, d.body, d.latch
-    H, c = b.body_mm, b.lid_clearance_mm
-    rot = Rot(0, 0, la.angle_deg)
-    r_in, r_out = pr.back_r_mm - pr.wall_mm, pr.back_r_mm
-    r_seat = r_in + b.lid_seat_mm
-    reach = la.hook_overlap_mm + c                    # hook tip inside the seat face
-    zt = la.hook_tip_z_mm
-    top = zt + reach
-    # raised tongue top (wall ring above the rim, tongue width only)
-    with BuildSketch() as bs, Locations((r_out - 3.0, 0)):
-        Rectangle(8.0, la.tongue_width_mm)
-    ring = as_part(_prism(pf.outer, H, top - H) - _prism(pf.seat, H - _OVERRUN_MM, top - H + 2 * _OVERRUN_MM))
-    raised = as_part(ring & (rot * _prism(bs.sketch, H - _OVERRUN_MM, top - H + 2 * _OVERRUN_MM)))
-    with BuildSketch(Plane.XZ) as hs:
-        Polygon((r_seat + 0.5, zt - reach), (r_seat, zt - reach), (r_seat - reach, zt), (r_seat, zt + reach),
-                (r_seat + 0.5, zt + reach), align=None)
-    hook = rot * extrude(hs.sketch, la.tongue_width_mm / 2, both=True)
-    body = as_part(body + raised + hook)
-    # slits beside the tongue, through the wall, pointed (45°) bottom
-    for side in (-1, 1):
-        v = side * (la.tongue_width_mm + la.slit_width_mm) / 2
-        outline = [(u + v, z) for u, z in _pointed_slot(la.slit_width_mm, H - la.tongue_length_mm, top + 5.0)]
-        body = as_part(body - rot * _radial_prism(outline, r_in - _OVERRUN_MM, pr.wall_mm + 2 * _OVERRUN_MM))
-    return body
-
-
 def build_lid(pf: Profiles, d: Dimensions) -> tuple[Part, int]:
     b, s = d.body, d.slots
     z0 = b.body_mm - b.lid_mm
@@ -278,6 +387,7 @@ def build_lid(pf: Profiles, d: Dimensions) -> tuple[Part, int]:
         insert(_offset(pf.seat, -c - m))
         insert(_offset_sketch(pf.riser, c + m), mode=Mode.SUBTRACT)
         insert(_spout_footprint(d, c + m), mode=Mode.SUBTRACT)
+        insert(_tab_keepout(d, m), mode=Mode.SUBTRACT)
     field = fs.sketch
     n = int((bb.size.Y - 2 * s.lid_margin_mm) // s.lid_pitch_mm) + 1
     y0 = -(n - 1) * s.lid_pitch_mm / 2
@@ -298,6 +408,8 @@ def build_lid(pf: Profiles, d: Dimensions) -> tuple[Part, int]:
     count = len(slots_sk.sketch.faces())
     lid = as_part(lid - _prism(slots_sk.sketch, z0 - _OVERRUN_MM, b.lid_mm + 2 * _OVERRUN_MM))
     lid = as_part(lid + _prism(gs.sketch, b.body_mm, d.grip_height_mm))
+    # spring tabs (REQ-013): freed by an arc slot and a radial cut at the free end
+    lid = as_part(lid - _prism(tab_cut(d), z0 - _OVERRUN_MM, b.lid_mm + 2 * _OVERRUN_MM))
     # −Y end chamfered 45° under the nose, perpendicular gap = lid_clearance (REQ-010)
     lid = as_part(lid - _wedge(d.latch.nose_k_mm + b.lid_clearance_mm * math.sqrt(2), z0 - _OVERRUN_MM,
                                 b.body_mm + _OVERRUN_MM))
@@ -346,5 +458,5 @@ def sponge_envelope(r: FilterResult) -> Part:
     return _prism(r.profiles.cavity, b.floor_mm, b.cavity_height_mm)
 
 
-__all__ = ["FilterResult", "Profiles", "build_body", "build_lid", "build_model", "build_template",
+__all__ = ["FilterResult", "Profiles", "build_body", "lips", "tab_cut", "build_lid", "build_model", "build_template",
            "print_orientation", "profiles", "sponge_envelope", "vase_glass"]

@@ -7,6 +7,19 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-shrimp-filter-001` v1.4.0 — solidny zatrzask i wyższa dysza z
+  sitkiem**: języczek w tylnej ściance (złamał się na warstwach) zastąpiły
+  dwie sprężynki wycięte w tylnej krawędzi pokrywki. Uginają się w płaszczyźnie
+  pokrywki, wzdłuż warstw (ε 1,5 %), i zaskakują pod pełne listwy 45°/45°
+  na tylnej ściance. Nosek bez zmian. Dysza jest stroma (70°) i kończy
+  się lejkiem Ø11 ściętym poziomo 12 mm nad kominem (Z 82), z trzema
+  żeberkami V w wylocie (wolne pole 51 mm² ≥ 38,5 mm² dziobka). Nowe checki:
+  miejsce na wężyk przy króćcu, szczeliny sitka (REQ-013, REQ-014).
+- **`vase-shrimp-filter-001` v1.3.0 — kratka czoła łatwa w druku**:
+  zamiast 18 pionowych szczelin (wolno stojące paski 2,4 × 46 mm) jest 66
+  poziomych szczelin 8 × 1,5 mm w 11 rzędach z pionowymi łącznikami 2 mm.
+  Szczeliny przechodzą przez ściankę skośnie pod 45°, więc nie mają
+  mostów. Otwarcie 792 mm² (REQ-012).
 - **`vase-shrimp-filter-001` v1.2.0 — dziobek wylotu**: zamiast okienka
   w kominie (22,5 mm², 45 % rury) dziobek Ø7 (38,5 mm², 77 %) skośnie w
   górę pod 45°, wzdłuż szkła (70°), z wylotem ściętym poziomo na wysokości

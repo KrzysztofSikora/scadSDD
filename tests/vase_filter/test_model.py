@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from cad_project.parameters import SpecificationError
@@ -33,13 +35,13 @@ def test_profile_hugs_the_glass(built):
 
 
 def test_small_and_on_the_substrate(built):
-    """REQ-008: 70 mm tall body (barb above), standing on the substrate."""
+    """REQ-008 / REQ-014: 70 mm tall body (chimney top), nozzle mouth spout_mouth_rise above it, on the substrate."""
     d = built.dimensions
     assert d.body.total_mm == pytest.approx(p.value("total_height"))
     bb = built.in_vase(built.body).bounding_box()
     assert pytest.approx(p.value("substrate_depth"), abs=1e-6) == bb.min.Z
-    assert pytest.approx(p.value("substrate_depth") + p.value("total_height") + p.value("barb_length"),
-                                     abs=1e-3) == bb.max.Z
+    top = max(p.value("total_height") + p.value("barb_length"), p.value("total_height") + p.value("spout_mouth_rise"))
+    assert pytest.approx(p.value("substrate_depth") + top, abs=1e-3) == bb.max.Z
 
 
 def test_barb_grips_the_hose(built):
@@ -51,12 +53,27 @@ def test_barb_grips_the_hose(built):
 
 
 def test_spout_rises_along_the_glass(built):
-    """REQ-008 / REQ-011: 45° spout above the lid, mouth at the chimney top, wider than the old window."""
+    """REQ-011 / REQ-014: steep spout above the lid, mouth spout_mouth_rise above the chimney, funnel + sieve."""
     b, sp = built.dimensions.body, built.dimensions.spout
     assert sp.angle_deg >= 90.0 - p.value("max_overhang_angle_deg")
-    assert sp.mouth_z_mm == pytest.approx(b.total_mm)
-    assert sp.z0_mm > b.body_mm
+    assert sp.mouth_z_mm == pytest.approx(b.total_mm + p.value("spout_mouth_rise"))
+    # the bore's lowest line leaves the chimney above the lid (water exits only above the lid)
+    sa, ca = math.sin(math.radians(sp.angle_deg)), math.cos(math.radians(sp.angle_deg))
+    ro = built.dimensions.airlift.outer_r_mm
+    t_out = (ro - sp.bore_r_mm * sa) / ca
+    assert sp.z0_mm + t_out * sa - sp.bore_r_mm * ca > b.body_mm
     assert sp.flow_share > 0.7
+    assert sp.flare_bore_r_mm == pytest.approx(sp.bore_r_mm + p.value("spout_flare"))
+    assert len(sp.rib_offsets_mm) >= 1 and sp.sieve_open_mm2 >= sp.area_mm2
+
+
+def test_front_grid_has_connectors(built):
+    """REQ-012: horizontal slots in rows with vertical connectors; slot ceiling within the overhang limit."""
+    s = built.dimensions.slots
+    assert s.angle_deg >= 90.0 - p.value("max_overhang_angle_deg")
+    assert s.length_mm > s.width_mm and s.rib_mm >= 1.0
+    assert s.per_body == len(s.rows_z_mm) * len(s.angles_deg)
+    assert (s.pitch_mm - s.width_mm) > 1.0                        # continuous horizontal bands
 
 
 def test_parts_fit_the_bed(built):
@@ -68,11 +85,12 @@ def test_parts_fit_the_bed(built):
 
 
 def test_lid_latch(built):
-    """REQ-010: nose over the −Y lid end, spring tongue in the back wall; strain within the PETG limit."""
+    """REQ-010 / REQ-013: nose over the −Y lid end, two spring tabs in the lid under solid lips; strain within limit."""
     la = built.dimensions.latch
     assert la.lid_end_y_mm == pytest.approx(built.lid.bounding_box().min.Y, abs=1e-6)
     assert la.strain <= p.value("max_snap_strain")
-    assert built.dimensions.body.body_mm < built.body.bounding_box().max.Z      # nose / tongue above the rim
+    assert 0 < la.free_end_deg < la.lip_end_deg < la.fixed_end_deg
+    assert la.hook_overlap_mm < min(la.tab_width_mm, la.tab_slot_mm)       # the tab can deflect past the lip
 
 
 @pytest.mark.parametrize(
@@ -94,12 +112,20 @@ def test_lid_latch(built):
         ({"water_level": 120}, "not submerged"),
         ({"slot_pitch": 2.0}, "Slots too dense"),
         ({"slot_field_half_angle_deg": 89}, "reaches the corners"),
+        ({"slot_angle_deg": 30}, "Slot ceiling too flat"),
+        ({"slot_rib": 0.5}, "Slot connectors"),
         ({"lid_slot_pitch": 2.0}, "Lid slots too dense"),
         ({"intake_count": 4}, "Intakes"),
         ({"latch_nose_overlap": 2.2}, "Nose overlap too deep"),
         ({"latch_hook_overlap": 2.0}, "overstrained"),
-        ({"latch_tongue_length": 6}, "overstrained"),
+        ({"latch_tab_length": 9}, "overstrained"),
+        ({"latch_lip_length": 12}, "Latch lip too long"),
+        ({"latch_tab_slot": 0.5}, "smaller than the tab width"),
         ({"latch_angle_deg": 22}, "does not fit the back arc"),
+        ({"spout_flare": 4.0}, "Funnel flares too fast"),
+        ({"sieve_rib_pitch": 2.2}, "Sieve slots too narrow"),
+        ({"sieve_rib_width": 3.0, "sieve_rib_pitch": 4.5}, "Sieve chokes"),
+        ({"spout_mouth_rise": 0}, "Spout too short for the funnel"),
         ({"max_footprint_share": 0.05}, "too bulky"),
     ],
 )

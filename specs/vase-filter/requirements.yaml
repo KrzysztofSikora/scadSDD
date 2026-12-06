@@ -67,6 +67,7 @@ requirements:
       - "check:printable_without_supports"
   - id: REQ-010
     text: "Pokrywka zamyka gąbkę zatrzaskiem: jeden koniec wsuwany pod stały nosek, drugi zatrzaskuje sprężysty zaczep (klik); zakładanie jedną ręką, druk bez podpór."
+    # zaczep sprężysty: od v1.4.0 w pokrywce (REQ-013); nosek bez zmian
     source: "użytkownik, 2026-12-06 („brakuje zatrzasku, jak to ma się niby zamknąć, chodzi mi o element zamykający gąbkę”; wybór „C: nosek + 1 zaczep”)"
     status: active
     verified_by:
@@ -80,3 +81,25 @@ requirements:
       - "check:outlet_open"
       - "check:lid_fits"
       - "check:printable_without_supports"
+  - id: REQ-012
+    text: "Otwory czoła łatwe w druku: poziome szczeliny z poprzecznymi łącznikami, bez długich wolno stojących pasków plastiku (pionowe paski psuły się przy druku)."
+    source: "użytkownik, 2026-12-06 („otwory poziome zrób z tego coś, co się da łatwo wydrukować… zrób je tak, aby nie było tak dużo plastiku bez połączenia”; „zrób poziome, ale poprzeczne łączniki wstaw”)"
+    status: active
+    verified_by:
+      - "check:water_through_sponge"
+      - "check:printable_without_supports"
+  - id: REQ-013
+    text: "Zatrzask pokrywki solidny — języczek w korpusie pękł przy krawędzi; sprężynki w płaszczyźnie pokrywki (wyginane wzdłuż warstw) zaczepiające pod pełną listwą korpusu."
+    source: "użytkownik, 2026-12-06 (zdjęcie wydruku: „przeprojektuj ten zatrzask, bardziej solidny, ten się złamał”; wybór „A: sprężynki w pokrywce”)"
+    status: active
+    verified_by:
+      - "check:lid_latched"
+      - "check:printable_without_supports"
+  - id: REQ-014
+    text: "Dysza wyższa, zakończona szerszym lejkiem z żeberkami (sitkiem), żeby bąbelki ładnie leciały."
+    source: "użytkownik, 2026-12-06 („zrób też dyszę wyższą oraz z jakimś sitkiem”; „zrób szerszy lejek z żeberkami”)"
+    status: active
+    verified_by:
+      - "check:outlet_open"
+      - "check:barb_fits_airline"
+      - "check:lid_fits"

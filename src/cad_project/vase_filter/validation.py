@@ -74,16 +74,18 @@ def run_checks(r: FilterResult) -> list[Check]:
                          all(v == {"solids": 1, "valid": True} for v in valid.values()),
                          {"solids": 1, "valid": True}, valid, msg="invalid part"))
 
-    # size (REQ-008): width × depth × height of the body (without the barb)
+    # size (REQ-008, REQ-014): width × depth of the body; height without the barb = spout mouth
     bb = body.bounding_box()
-    top_wo_barb = b.total_mm
+    top_wo_barb = d.spout.mouth_z_mm
     size = {"width_mm": round(bb.size.Y, 2), "depth_mm": round(bb.size.X, 2),
-            "height_mm": round(_top_without_barb(r), 3), "height_with_barb_mm": round(bb.size.Z, 3)}
+            "height_mm": round(_top_without_barb(r), 3), "height_with_barb_mm": round(bb.size.Z, 3),
+            "chimney_top_mm": b.total_mm}
     ok_size = (abs(bb.size.X - p.value("body_depth")) <= p.tolerance("body_depth")
                and p.value("body_width") >= bb.size.Y
-               and abs(size["height_mm"] - p.value("total_height")) <= p.tolerance("total_height"))
+               and abs(size["height_mm"] - top_wo_barb) <= p.tolerance("total_height"))
     checks.append(_check("size", "Mały filtr ok. 6 × 3 × 7 cm: głębokość = body_depth, szerokość ≤ body_width "
-                         "(narożniki zaokrąglone), wysokość bez króćca = total_height (REQ-008).", ok_size,
+                         "(narożniki zaokrąglone), komin na total_height, wylot dyszy (bez króćca) na total_height "
+                         "+ spout_mouth_rise (REQ-008, REQ-014).", ok_size,
                          {"width_mm_max": p.value("body_width"), "depth_mm": p.value("body_depth"),
                           "height_mm": top_wo_barb}, size, p.tolerance("total_height"), "size off"))
 
@@ -147,28 +149,58 @@ def run_checks(r: FilterResult) -> list[Check]:
     ridge_out = _vol(body & _ring(a.channel_x_mm, a.barb_ridge_r_mm + 1.0, a.barb_ridge_r_mm + _PROBE_MM,
                                   zc + 0.2, zc + a.barb_length_mm + 1))
     hose = p.value("airline_inner_diameter")
+    # hose room (REQ-014): the stretched 4/6 hose rising from the barb must not touch the spout / funnel
+    hose_r = p.value("airline_outer_diameter") / 2 + a.barb_interference_mm
+    hose_hit = _vol(body & _ring(a.channel_x_mm, hose_r, a.barb_ridge_r_mm + _PROBE_MM, zc + 0.01,
+                                 d.spout.mouth_z_mm + 5.0))
     checks.append(_check("barb_fits_airline", "Króciec na wężyk 4/6: zadziory Ø ridge > Ø wewn. wężyka (wcisk), "
-                         "nic poza Ø ridge (REQ-007).", ridge_hit > _OVERLAP_LIMIT_MM3 and ridge_out < _OVERLAP_LIMIT_MM3
-                         and a.barb_interference_mm > 0,
-                         {"hose_inner_d_mm": hose, "ridge_d_mm": 2 * a.barb_ridge_r_mm},
+                         "nic poza Ø ridge; naciągnięty wężyk (Ø zewn. + wcisk) nie dotyka dziobka ani lejka "
+                         "(REQ-007, REQ-014).", ridge_hit > _OVERLAP_LIMIT_MM3 and ridge_out < _OVERLAP_LIMIT_MM3
+                         and a.barb_interference_mm > 0 and hose_hit < _OVERLAP_LIMIT_MM3,
+                         {"hose_inner_d_mm": hose, "ridge_d_mm": 2 * a.barb_ridge_r_mm, "hose_room_mm3": 0},
                          {"ridge_probe_mm3": round(ridge_hit, 4), "beyond_ridge_mm3": round(ridge_out, 6),
+                          "hose_room_hit_mm3": round(hose_hit, 6), "hose_probe_d_mm": round(2 * hose_r, 2),
                           "interference_per_side_mm": round(a.barb_interference_mm, 3),
                           "length_mm": a.barb_length_mm, "ridges": a.barb_ridges}, msg="barb wrong"))
 
-    # outlet (REQ-001/008): open from the bore along the glass, closed in the opposite direction
+    # outlet (REQ-001/008/014): open from the bore up to the sieve, sieve slots open, closed in the opposite direction
     sp = d.spout
     from cad_project.vase_filter.model import _spout_plane
-    t_axis = (sp.mouth_z_mm - sp.z0_mm) / math.sin(math.radians(sp.angle_deg))
-    along = _vol(body & (_spout_plane(d) * Cylinder(sp.bore_r_mm - 0.3, t_axis + 3.0, align=_BOTTOM)))
+    sa = math.sin(math.radians(sp.angle_deg))
+    ca = math.cos(math.radians(sp.angle_deg))
+    rib_low = sp.mouth_z_mm - sp.rib_width_mm / 2
+    r_pr = sp.bore_r_mm - 0.3
+    t_probe = (rib_low - 0.3 - sp.z0_mm - r_pr * ca) / sa        # probe top stays under the rib tips
+    along = _vol(body & (_spout_plane(d) * Cylinder(r_pr, t_probe, align=_BOTTOM)))
+    ph = math.radians(b.outlet_dir_deg)
+    h_m = (sp.mouth_z_mm - sp.z0_mm) / math.tan(math.radians(sp.angle_deg))
+    xm, ym = a.riser_x_mm + h_m * math.cos(ph), h_m * math.sin(ph)
+    offs = sp.rib_offsets_mm
+    gaps = [(u0 + u1) / 2 for u0, u1 in zip(offs, offs[1:], strict=False)]
+    gap_w = sp.rib_offsets_mm[1] - sp.rib_offsets_mm[0] - sp.rib_width_mm if len(offs) > 1 else 0.0
+    sieve_open = 0.0
+    for u in gaps:
+        sieve_open += _vol(body & (Pos(xm - u * math.sin(ph), ym + u * math.cos(ph), rib_low - 1.0)
+                                   * Rot(0, 0, b.outlet_dir_deg) * Box(2.0, max(gap_w - 0.2, 0.1), 3.0,
+                                                                      align=_BOTTOM)))
+    rib_mat = sum(_vol(body & (Pos(xm - u * math.sin(ph), ym + u * math.cos(ph), sp.mouth_z_mm - 0.2)
+                               * Rot(0, 0, b.outlet_dir_deg) * Box(2.0, 0.2, 0.15, align=_BOTTOM))) for u in offs)
     back = _vol(body & _hline(a.riser_x_mm, sp.z0_mm, b.outlet_dir_deg + 180.0, a.outer_r_mm + 1.0))
-    checks.append(_check("outlet_open", "Dziobek wylotu otwarty z rury aż za wylot, skośnie w górę "
-                         "(spout_angle_deg) w kierunku outlet_direction_deg (wzdłuż szkła); w przeciwną stronę "
-                         "ścianka pełna (REQ-001, REQ-008, REQ-011).",
-                         along < _OVERLAP_LIMIT_MM3 and back > _OVERLAP_LIMIT_MM3,
-                         {"direction_deg": b.outlet_dir_deg, "angle_deg": sp.angle_deg, "probe_along_mm3": 0},
+    checks.append(_check("outlet_open", "Dziobek wylotu otwarty z rury aż do sitka, skośnie w górę "
+                         "(spout_angle_deg) w kierunku outlet_direction_deg (wzdłuż szkła); lejek z żeberkami V "
+                         "w wylocie, szczeliny sitka otwarte, wolne pole ≥ przekrój dziobka; w przeciwną stronę "
+                         "ścianka pełna (REQ-001, REQ-008, REQ-011, REQ-014).",
+                         along < _OVERLAP_LIMIT_MM3 and back > _OVERLAP_LIMIT_MM3 and sieve_open < _OVERLAP_LIMIT_MM3
+                         and rib_mat > _OVERLAP_LIMIT_MM3 and sp.sieve_open_mm2 >= sp.area_mm2,
+                         {"direction_deg": b.outlet_dir_deg, "angle_deg": sp.angle_deg, "probe_along_mm3": 0,
+                          "sieve_slots_mm3": 0, "sieve_open_mm2_min": round(sp.area_mm2, 1)},
                          {"probe_along_mm3": round(along, 6), "probe_opposite_mm3": round(back, 4),
+                          "sieve_slots_mm3": round(sieve_open, 6), "rib_material_mm3": round(rib_mat, 4),
+                          "ribs": len(offs), "sieve_open_mm2": round(sp.sieve_open_mm2, 1),
                           "spout_area_mm2": round(sp.area_mm2, 1), "flow_share": round(sp.flow_share, 3),
-                          "mouth_z_mm": sp.mouth_z_mm, "reach_mm": round(sp.reach_mm, 1)}, msg="outlet wrong"))
+                          "mouth_z_mm": sp.mouth_z_mm, "mouth_above_chimney_mm": round(sp.mouth_z_mm - b.total_mm, 2),
+                          "funnel_d_mm": round(2 * sp.flare_bore_r_mm, 2), "reach_mm": round(sp.reach_mm, 1)},
+                         msg="outlet wrong"))
 
     # water path (REQ-004): into the cavity only through slots/lid; into the riser only at the floor
     t = pr.wall_mm
@@ -205,30 +237,34 @@ def run_checks(r: FilterResult) -> list[Check]:
                           "side_gap_mm": round(gap_l, 3), "strip_at_spout_mm": round(strip, 2)},
                          p.tolerance("lid_clearance"), "lid does not fit"))
 
-    # latch (REQ-010): lifting the lid hits the nose (−Y end) and the tongue hook; the tongue slits are open
+    # latch (REQ-010, REQ-013): lifting the lid hits the nose (−Y end) and the lips — only over the spring tabs;
+    # the tab cuts are open (the tabs are free cantilevers)
     la = d.latch
+    from cad_project.vase_filter.model import lips, tab_cut
     lifted = Pos(0, 0, _LATCH_LIFT_MM) * r.lid
     nose_zone = Pos(0, la.lid_end_y_mm + 6.0, 0) * Box(400, 200, 400, align=(Align.CENTER, Align.MAX, Align.MIN))
-    rot = Rot(0, 0, la.angle_deg)
-    tongue_zone = rot * (Pos(d.profile.back_r_mm, 0, 0) * Cylinder(la.tongue_width_mm, 200, align=_BOTTOM))
+    lip_zone = lips(d)
     hit_nose = _vol(r.body & lifted & nose_zone)
-    hit_tongue = _vol(r.body & lifted & tongue_zone)
-    slit_body = 0.0
-    r_in = d.profile.back_r_mm - d.profile.wall_mm
-    for side in (-1, 1):
-        v = side * (la.tongue_width_mm + la.slit_width_mm) / 2
-        probe = rot * (Pos(r_in - 0.5, v, b.body_mm - la.tongue_length_mm + la.slit_width_mm)
-                       * extrude(_hline_face(la.slit_width_mm - 2 * _PROBE_MM, d.profile.wall_mm + 1.0),
-                                 la.tongue_length_mm - la.slit_width_mm))
-        slit_body += _vol(r.body & probe)
-    ok_latch = (hit_nose > _OVERLAP_LIMIT_MM3 and hit_tongue > _OVERLAP_LIMIT_MM3 and slit_body < _OVERLAP_LIMIT_MM3
-                and la.strain <= p.value("max_snap_strain") and lov < _OVERLAP_LIMIT_MM3)
-    checks.append(_check("lid_latched", "Pokrywka zamknięta: uniesiona o 0,6 mm (luz klina 0,3·√2 = 0,42) zahacza o nosek (koniec −Y) i o "
-                         "haczyk języczka; szczeliny języczka otwarte, odkształcenie ≤ max_snap_strain (REQ-010).",
-                         ok_latch, {"nose_hit_mm3": "> 0", "tongue_hit_mm3": "> 0", "slit_material_mm3": 0,
-                                    "strain_max": p.value("max_snap_strain")},
-                         {"nose_hit_mm3": round(hit_nose, 4), "tongue_hit_mm3": round(hit_tongue, 4),
-                          "slit_material_mm3": round(slit_body, 6), "strain": round(la.strain, 4),
+    hit_lips = _vol(lifted & lip_zone)
+    hit_other = _vol(((r.body & lifted) - nose_zone) - lip_zone)
+    z_lid = b.body_mm - b.lid_mm
+    cut_probe = Pos(0, 0, z_lid - 0.5) * extrude(tab_cut(d, inset=_PROBE_MM), b.lid_mm + 1.0)
+    cut_material = _vol(r.lid & cut_probe)
+    # the lip must lie over the tab only: lifted tab ∩ lip > 0 and the lip is inside the tab's angular span
+    ok_span = la.free_end_deg < la.lip_end_deg < la.fixed_end_deg
+    ok_latch = (hit_nose > _OVERLAP_LIMIT_MM3 and hit_lips > _OVERLAP_LIMIT_MM3 and hit_other < _OVERLAP_LIMIT_MM3
+                and cut_material < _OVERLAP_LIMIT_MM3 and ok_span and la.strain <= p.value("max_snap_strain")
+                and lov < _OVERLAP_LIMIT_MM3)
+    checks.append(_check("lid_latched", "Pokrywka zamknięta: uniesiona o 0,6 mm (luz klina 0,3·√2 = 0,42) zahacza "
+                         "o nosek (koniec −Y) i o obie listwy — tylko nad wolnymi końcami sprężynek; nacięcia "
+                         "sprężynek otwarte, odkształcenie sprężynki ≤ max_snap_strain (REQ-010, REQ-013).",
+                         ok_latch, {"nose_hit_mm3": "> 0", "lip_hit_mm3": "> 0", "other_hit_mm3": 0,
+                                    "tab_cut_material_mm3": 0, "strain_max": p.value("max_snap_strain")},
+                         {"nose_hit_mm3": round(hit_nose, 4), "lip_hit_mm3": round(hit_lips, 4),
+                          "other_hit_mm3": round(hit_other, 6), "tab_cut_material_mm3": round(cut_material, 6),
+                          "strain": round(la.strain, 4), "tabs_deg": [round(la.free_end_deg, 2),
+                                                                      round(la.fixed_end_deg, 2)],
+                          "lip_deg": [round(la.free_end_deg, 2), round(la.lip_end_deg, 2)],
                           "hook_overlap_mm": la.hook_overlap_mm, "nose_overlap_mm": la.nose_overlap_mm},
                          msg="lid is not latched"))
 
@@ -265,14 +301,6 @@ def _top_without_barb(r: FilterResult) -> float:
     a = r.dimensions.airlift
     rest = r.body - _vcyl(a.channel_x_mm, a.barb_ridge_r_mm + 0.01, r.dimensions.body.total_mm + 1e-3, 500)
     return float(rest.bounding_box().max.Z)
-
-
-def _hline_face(width: float, depth: float) -> Any:
-    """Rectangle (x = radial depth from 0, y = ±width/2) for a slit probe."""
-    from build123d import BuildSketch, Rectangle
-    with BuildSketch() as s:
-        Rectangle(depth, width, align=(Align.MIN, Align.CENTER))
-    return s.sketch
 
 
 def _lid_strip_at_spout(r: FilterResult) -> float:

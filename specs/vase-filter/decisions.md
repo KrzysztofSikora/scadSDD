@@ -206,3 +206,135 @@ do góry. Pomiar: okienko miało 22,5 mm², czyli 45 % przekroju rury
 
 **Wartości do potwierdzenia przez użytkownika**: Ø7, ścianka 1,2, 45°,
 odstęp 0,5 mm, kierunek 70°.
+
+## 2026-12-06 — v1.3.0 — Otwory czoła: poziome szczeliny skośne 45° z pionowymi łącznikami zamiast pionowych szczelin
+
+**Wymagania**: REQ-012 (`requirements.yaml`)
+
+**Problem**: pionowe szczeliny czoła (18 × 1,2 mm) zostawiały 17 wolno
+stojących pasków 2,4 × 46 mm. Do wydrukowania górnego pasa nic ich nie
+łączyło i psuły się w trakcie druku. Użytkownik: „otwory poziome zrób…
+żeby nie było tak dużo plastiku bez połączenia”.
+
+**Rozważone opcje** (design-options, szkic `holes-options.png`):
+* A — żaluzje poziome (skos 45° w ściance), ok. 940 mm²;
+* B — kratka z rombów, ok. 1010 mm²;
+* C — okienka z daszkiem 45°, ok. 720 mm².
+
+Wybór użytkownika: „zrób poziome, ale poprzeczne łączniki wstaw”, czyli
+A z łącznikami.
+
+**Decyzja**:
+* Poziome szczeliny 8 × 1,5 mm w rzędach co 4,0 mm.
+* Pionowe łączniki 2,0 mm ustawione w kolumnach w jednej linii, więc
+  ścianka tworzy kratkę.
+* Każda szczelina przechodzi przez ściankę skośnie (45° w górę na
+  zewnątrz). Jej sufit to nawis 45°, bez mostu, co spełnia check
+  drukowalności (zero poziomych sufitów).
+* Pas między rzędami ma 2,5 mm w pionie, czyli 1,77 mm prostopadle do
+  skosu.
+* Wynik: 11 rzędów × 6 kolumn = 66 szczelin, 792 mm² w licu (wcześniej
+  972 mm²). Szkic zakładał ok. 940 mm², ale liczył też ucięte szczeliny
+  przy krawędziach pola, a model wstawia tylko pełne.
+* Barierą dla krewetek pozostaje gąbka.
+
+**Zmienione parametry / konsekwencje**:
+* `slot_width` 1,2 → 1,5 (prześwit w pionie), `slot_pitch` 3,6 → 4,0
+  (podziałka rzędów).
+* Nowe: `slot_length`, `slot_rib`, `slot_angle_deg`.
+
+**Wartości do potwierdzenia przez użytkownika**: szczelina 8 × 1,5 mm,
+rzędy co 4 mm, łącznik 2 mm, skos 45°.
+
+## 2026-12-06 — v1.4.0 — Solidny zatrzask (sprężynki w pokrywce + listwy) i wyższa dysza 70° z lejkiem i żeberkami
+
+**Wymagania**: REQ-013, REQ-014 (`requirements.yaml`)
+
+**Problem**:
+* Na wydruku złamał się górny koniec języczka zatrzasku (v1.1.0), wzdłuż
+  linii warstw. Język stał pionowo w ściance, więc przy zatrzaskiwaniu
+  zginał się w poprzek warstw, a podniesiony o 1 mm koniec z haczykiem
+  trzymał się na kilku warstwach.
+* Użytkownik chce też wyższej dyszy „z jakimś sitkiem, żeby się ładnie
+  bąbelki lały”.
+
+**Rozważone opcje** (skill `design-options`, szkic
+`v14-options.png`):
+* Zatrzask:
+  * **A: sprężynki w pokrywce** — wybór użytkownika („sprężynki w
+    pokrywce (Recommended)”). Pokrywka drukuje się na płasko, więc
+    sprężynka ugina się wzdłuż warstw. Na korpusie zostają tylko pełne
+    listwy, bez szczelin w ściance.
+  * B: wzmocniony języczek: 10 × 2 mm, haczyk 0,5 mm, ok. 14 N. Nadal
+    wygina się w poprzek warstw, czyli tam, gdzie pękł.
+* Sitko:
+  * 1: kratka z żeberek V (Recommended);
+  * 2: stożek z otworkami Ø1,1 (zarasta, większy opór).
+
+  Użytkownik odpowiedział: „zrób szerszy lejek z żeberkami”, czyli
+  żeberka V w poszerzonym lejku.
+* W pytaniu przyjęto stromszą dyszę (70° zamiast 45°), wylot 12 mm wyżej
+  i pokrywkę w jednym kawałku.
+* Uwaga: w pytaniu napisałem, że żeberka drukują się „bez mostów”. To
+  nieścisłe: ostrze V zaczyna się krótkim mostem (≤ 11,7 mm). Ściany 45°
+  są bez podpór.
+
+**Decyzja**:
+* **Zatrzask**:
+  * Dwie sprężynki wycięte w tylnej krawędzi pokrywki, ze środkiem pod
+    ±12° od +X: pas 2,0 mm (promieniowo) × 15 mm (po łuku), r 72,2…74,2.
+  * Odcina je szczelina łukowa 1,0 mm i nacięcie promieniowe 1,0 mm na
+    wolnym końcu (od strony +X, 6,1°). Sztywny koniec jest przy 17,9°.
+  * Nad wolnymi końcami (6,1…9,2°) na tylnej ściance stoją pełne listwy
+    4 mm. Ich profil (r, z) jest obrócony wokół osi wazonu, z grotem
+    45°/45°: ostrze w r 73,6 (krawędź pokrywki − 0,6) na Z 60,7, czyli
+    0,1 mm nad pokrywką.
+  * Dolna ściana listwy (45°) trzyma, a górna (45°, do zewnętrznej
+    ścianki, Z 62,6) wciska sprężynkę przy zakładaniu.
+  * Nosek na końcu −Y bez zmian (REQ-010). Języczek, szczeliny w
+    ściance i pierścień nad krawędzią usunięte.
+  * Odkształcenie liczone konserwatywnie w najgorszym punkcie, pod końcem
+    listwy od strony nasady: ε = 1,5·w·y/a² przy a = 15 − 4 = 11 mm, czyli
+    ε = 1,5·2·0,6/121 = **1,49 %** ≤ 2 %.
+  * Siła zdejmowania na sprężynkę (szacunek): k = 3EI/a³ przy
+    I = 2,4·2³/12 = 1,6 mm⁴ i E ≈ 2 GPa daje 7,2 N/mm. Stąd
+    F ≈ k·y·1,86 (klin 45°, μ 0,3) ≈ **8 N**, razem z dwóch ok. 16 N.
+  * Podstawa listwy ma 1,2 × 4 mm na linii warstw nad krawędzią. Przy
+    8 N naprężenie zginające wynosi ok. 12 MPa, poniżej typowej
+    wytrzymałości międzywarstwowej PETG.
+* **Dysza**:
+  * Oś pod 70° (było 45°), w tym samym kierunku 70° wzdłuż szkła.
+  * Wylot ścięty poziomo 12 mm nad kominem (Z 82; było Z 70).
+  * Na końcu stożkowy lejek: kanał 7 → 11 mm na 5 mm długości osi, dalej
+    walec. Lejek kończy się pod całym wylotem, więc przekrój wylotu jest
+    pełną elipsą. Spód lejka ma 70 − 21,8 = 48° od poziomu (≥ 45°).
+  * W wylocie 3 żeberka V (1,6 mm, 45°) co 3 mm, wzdłuż kierunku wylotu,
+    z wierzchem równo z wylotem. Wolne pole 51 mm² ≥ 38,5 mm² dziobka.
+  * Wycięcie pokrywki pod dziobkiem liczone jest teraz jako dokładny cień
+    rzutu dziobka z lejkiem: obwiednia elips przekrojów, powiększonych o
+    luz. Pas pokrywki przy wycięciu wynosi 2,58 mm (≥ 2,5).
+  * Nowy pomiar: naciągnięty wężyk 4/6 (Ø 6 + 2 × 0,4) przy króćcu nie
+    dotyka dziobka ani lejka.
+
+**Zmienione parametry / konsekwencje**:
+* Usunięte: `latch_tongue_width`, `latch_tongue_length`, `latch_slit_width`.
+* Nowe: `latch_tab_width` 2,0, `latch_tab_length` 15,0, `latch_tab_slot`
+  1,0, `latch_lip_length` 4,0, `spout_mouth_rise` 12, `spout_flare` 2,0,
+  `spout_flare_length` 5,0, `sieve_rib_width` 1,6, `sieve_rib_pitch` 3,0,
+  `airline_outer_diameter` 6,0 (zakupiony, zablokowany na skalę).
+* `latch_hook_overlap` 0,7 → 0,6, `spout_angle_deg` 45 → 70;
+  `latch_angle_deg` 12 oznacza teraz środki sprężynek (±).
+* Wysokość korpusu bez króćca: 70 → 82 mm (wylot dyszy); komin bez zmian
+  na 70.
+* Checki:
+  * `size` mierzy wylot dyszy;
+  * `outlet_open` sprawdza kanał do sitka, szczeliny sitka i materiał
+    żeberek;
+  * `barb_fits_airline` sprawdza miejsce na wężyk;
+  * `lid_latched` sprawdza nosek + listwy, a poza nimi zero kolizji i
+    otwarte nacięcia sprężynek.
+
+**Wartości do potwierdzenia przez użytkownika**:
+* Sprężynka 2 × 15 mm, szczelina 1,0 mm, listwa 4 mm, zachodzenie
+  0,6 mm.
+* Dysza 70°, wylot +12 mm, lejek +2 mm na 5 mm, żeberka 1,6 mm co 3 mm.

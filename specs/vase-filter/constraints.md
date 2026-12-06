@@ -23,9 +23,16 @@
   wcisk króćca (`tools/check_print_scale.py vase-filter`).
 * **Filtr stoi wolno** na podłożu, przy szkle, bez mocowania. Wężyk
   prowadzony wzdłuż szkła stabilizuje go.
-* **Zatrzask pokrywki** jest samozwalniający (grot 45°): trzyma pewnie
-  przy nacisku gąbki, a zdejmuje się pociągnięciem za listwę. Siła nie
-  jest mierzona, tylko szacowana, a zależy od druku. Jeśli trzyma za
-  słabo albo za mocno, zmienia się `latch_hook_overlap` lub
-  `latch_tongue_length` (nowa wersja). Szczeliny języczka 0,6 mm muszą
-  wyjść otwarte (w slicerze bez „close small gaps”).
+* **Zatrzask pokrywki** (od v1.4.0, REQ-013) jest samozwalniający
+  (listwy 45°/45°): trzyma przy nacisku gąbki, a zdejmuje się
+  pociągnięciem za listwę uchwytu. Sprężynki uginają się w płaszczyźnie
+  pokrywki, wzdłuż warstw, więc nie łamią się na liniach warstw jak
+  języczek z v1.1.0. Siła jest tylko szacowana (wzór belki, E ≈ 2 GPa:
+  ok. 8 N na sprężynkę przy zdejmowaniu) i zależy od druku. Jeśli
+  trzyma za słabo albo za mocno, zmienia się `latch_hook_overlap` lub
+  `latch_lip_length` (nowa wersja). Szczeliny sprężynek 1,0 mm muszą
+  wyjść otwarte. Najsłabszym miejscem korpusu jest podstawa listwy
+  (1,2 × 4 mm na linii warstw nad krawędzią).
+* **Sitko w lejku**: ostrza żeberek V drukują się jako krótkie mosty
+  (≤ 11,7 mm), co check drukowalności dopuszcza (krawędź, nie sufit).
+  Jeśli mosty opadają, pomaga wolniejszy wentylator / most w slicerze.

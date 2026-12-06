@@ -8,7 +8,7 @@
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.2.0"
+  spec_version: "1.4.0"
   units: "mm"
 
 parameters:
@@ -94,23 +94,31 @@ parameters:
      description: "Nosek na końcu −Y korpusu zachodzi nad sfazowany koniec pokrywki (klin 45°)."}
   - {id: latch_nose_height, name: "Wysokość noska", value: 1.2, unit: mm, tolerance: 0.1,
      description: "Nosek wystaje ponad krawędź korpusu o tyle."}
-  - {id: latch_angle_deg, name: "Położenie zaczepu", value: 12.0, unit: deg, tolerance: 0.0,
-     description: "Środek języczka zaczepu w tylnej ściance, kąt od +X wokół osi wazonu (strona +Y)."}
-  - {id: latch_tongue_width, name: "Szerokość języczka", value: 6.0, unit: mm, tolerance: 0.1,
-     description: "Sprężysty języczek w tylnej ściance, wycięty dwiema pionowymi szczelinami."}
-  - {id: latch_tongue_length, name: "Długość języczka", value: 14.0, unit: mm, tolerance: 0.1,
-     description: "Długość sprężysta: od dna szczelin do krawędzi korpusu."}
-  - {id: latch_slit_width, name: "Szczelina języczka", value: 0.6, unit: mm, tolerance: 0.05,
-     description: "Szerokość szczelin po bokach języczka (ostre dno 45°)."}
-  - {id: latch_hook_overlap, name: "Zachodzenie haczyka", value: 0.7, unit: mm, tolerance: 0.05,
-     description: "Haczyk języczka zachodzi nad krawędź pokrywki (= ugięcie przy zakładaniu)."}
+  - {id: latch_tab_width, name: "Szerokość sprężynki", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Sprężynka w płaszczyźnie pokrywki przy tylnej krawędzi (REQ-013): szerokość belki promieniowo."}
+  - {id: latch_tab_length, name: "Długość sprężynki", value: 15.0, unit: mm, tolerance: 0.1,
+     description: "Długość wspornika (po łuku) od nasady do wolnego końca."}
+  - {id: latch_tab_slot, name: "Szczelina sprężynki", value: 1.0, unit: mm, tolerance: 0.05,
+     description: "Szczelina oddzielająca sprężynkę od pokrywki (i nacięcie krawędzi przy wolnym końcu)."}
+  - {id: latch_lip_length, name: "Długość listwy", value: 4.0, unit: mm, tolerance: 0.1,
+     description: "Pełna listwa z klinem 45° na tylnej ściance nad wolnym końcem sprężynki."}
+  - {id: latch_angle_deg, name: "Położenie zaczepów", value: 12.0, unit: deg, tolerance: 0.0,
+     description: "Środki dwóch sprężynek przy tylnej krawędzi pokrywki: ± ten kąt od +X wokół osi wazonu."}
+  - {id: latch_hook_overlap, name: "Zachodzenie listwy", value: 0.6, unit: mm, tolerance: 0.05,
+     description: "Listwa (grot 45°/45°) zachodzi nad krawędź sprężynki przy jej wolnym końcu."}
   - {id: max_snap_strain, name: "Maks. odkształcenie zaczepu", value: 0.02, unit: "-", tolerance: 0.0,
      description: "PETG, wielokrotne zatrzaskiwanie: ε = 1,5·t·y/L² języczka."}
   # --- openings (proposed) ------------------------------------------------------------
-  - {id: slot_width, name: "Szerokość szczeliny", value: 1.2, unit: mm, tolerance: 0.05,
-     description: "Pionowe szczeliny czoła (ostre końce 45°); barierą dla krewetek jest gąbka."}
-  - {id: slot_pitch, name: "Podziałka szczelin", value: 3.6, unit: mm, tolerance: 0.05,
-     description: "Rozstaw szczelin po łuku czoła."}
+  - {id: slot_width, name: "Prześwit szczeliny", value: 1.5, unit: mm, tolerance: 0.05,
+     description: "Poziome szczeliny czoła (REQ-012): prześwit w pionie; barierą dla krewetek jest gąbka."}
+  - {id: slot_pitch, name: "Podziałka rzędów", value: 4.0, unit: mm, tolerance: 0.05,
+     description: "Odstęp rzędów szczelin w pionie; między nimi ciągłe poziome pasy."}
+  - {id: slot_length, name: "Długość szczeliny", value: 8.0, unit: mm, tolerance: 0.1,
+     description: "Długość poziomej szczeliny po łuku czoła."}
+  - {id: slot_rib, name: "Łącznik pionowy", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Szerokość pionowych łączników między szczelinami (kolumny w jednej linii — kratka)."}
+  - {id: slot_angle_deg, name: "Skos szczeliny", value: 45.0, unit: deg, tolerance: 0.0,
+     description: "Szczelina przechodzi przez ściankę skośnie w górę na zewnątrz; sufit = nawis 90° − kąt (≤ max_overhang_angle_deg)."}
   - {id: slot_margin, name: "Margines szczelin", value: 5.0, unit: mm, tolerance: 0.1,
      description: "Pełny pas nad dnem i pod półką pokrywki."}
   - {id: slot_field_half_angle_deg, name: "Pole szczelin (pół-kąt)", value: 68.0, unit: deg, tolerance: 0.0,
@@ -125,7 +133,19 @@ parameters:
      description: "Kanał dziobka wylotu (REQ-011): 38,5 mm² = 77 % przekroju rury."}
   - {id: spout_wall, name: "Ścianka dziobka", value: 1.2, unit: mm, tolerance: 0.05,
      description: "Ścianka dziobka."}
-  - {id: spout_angle_deg, name: "Kąt dziobka", value: 45.0, unit: deg, tolerance: 0.0,
+  - {id: spout_mouth_rise, name: "Wylot ponad kominem", value: 12.0, unit: mm, tolerance: 0.1,
+     description: "Wylot dziobka (ścięty poziomo) tyle ponad szczytem komina (REQ-014)."}
+  - {id: spout_flare, name: "Poszerzenie lejka", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Lejek na końcu dziobka: promień kanału rośnie o tyle (REQ-014)."}
+  - {id: spout_flare_length, name: "Długość lejka", value: 5.0, unit: mm, tolerance: 0.1,
+     description: "Długość lejka wzdłuż osi dziobka; spód lejka nawis ≤ max_overhang_angle_deg."}
+  - {id: sieve_rib_width, name: "Żeberko sitka", value: 1.6, unit: mm, tolerance: 0.05,
+     description: "Żeberka w wylocie lejka (przekrój V 45°, góra równo z wylotem)."}
+  - {id: sieve_rib_pitch, name: "Podziałka żeberek", value: 3.0, unit: mm, tolerance: 0.05,
+     description: "Rozstaw żeberek sitka (szczeliny = podziałka − żeberko)."}
+  - {id: airline_outer_diameter, name: "Średnica zewn. wężyka", value: 6.0, unit: mm, tolerance: 0.0,
+     description: "Wężyk 4/6 na króćcu — dysza/lejek nie może go dotykać."}
+  - {id: spout_angle_deg, name: "Kąt dziobka", value: 70.0, unit: deg, tolerance: 0.0,
      description: "Pochylenie osi dziobka od poziomu (≥ 90° − max_overhang_angle_deg — sufit kanału bez podpór)."}
   - {id: spout_lid_gap, name: "Odstęp dziobka od pokrywki", value: 0.5, unit: mm, tolerance: 0.05,
      description: "Najniższy punkt dziobka nad pokrywką; wylot dziobka ścięty poziomo na wysokości komina."}
