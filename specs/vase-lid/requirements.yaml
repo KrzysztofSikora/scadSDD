@@ -20,11 +20,10 @@ requirements:
   - id: REQ-003
     text: "Pierścień szerokości 1,5 cm, kołnierz wchodzi 1 cm w głąb wazonu; kołnierz luźno z żeberkami (sprężyste docisk, wybacza owalność szkła)."
     source: "użytkownik, 2026-12-05 (szkic: „1,5 cm”, „1 cm”; wybór „Luźno z żeberkami”)"
-    status: active
+    status: superseded
+    superseded_by: REQ-005   # szerokość pierścienia: REQ-006
     verified_by:
       - "check:collar_depth"
-      - "check:ribs_grip_vase"
-      - "check:rib_strain"
   - id: REQ-004
     text: "Plexi 4 mm wklejana od spodu w gniazdo kołnierza (klej/silikon, bez zaczepów); druk wierzchem do stołu, bez podpór."
     source: "użytkownik, 2026-12-05 (grubość plexi „4 mm”; design-options: „C: plexi od spodu, góra do stołu”; mocowanie: „Bez mocowania, klej/silikon”)"
@@ -32,3 +31,19 @@ requirements:
     verified_by:
       - "check:plexi_pocket"
       - "check:printable_without_supports"
+  - id: REQ-005
+    text: "Kołnierz gładki, bez elementów zatrzaskowych (żeberek z garbami); kołnierz wchodzi 1 cm w głąb wazonu, z luzem do szkła."
+    source: "użytkownik, 2026-12-06, po wydruku v0.1.0 (zdjęcia; „usuń te elementy zatrzaskowe które pokazuję palcem”)"
+    status: active
+    verified_by:
+      - "check:collar_depth"
+      - "check:collar_fits_vase"
+      - "test:tests/vase_lid/test_model.py::test_collar_is_smooth"
+  - id: REQ-006
+    text: "Powierzchnia, na której opiera się plexi, szersza o 3 mm (8 → 11 mm): otwór mniejszy o 2 × 3 mm, pierścień widoczny 18 mm."
+    source: "użytkownik, 2026-12-06 („zwiększ szerokość na którym opiera się plexi o 3mm”)"
+    status: active
+    verified_by:
+      - "check:opening_diameter"
+      - "check:plexi_pocket"
+      - "test:tests/vase_lid/test_model.py::test_user_dimensions"

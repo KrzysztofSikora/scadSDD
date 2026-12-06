@@ -39,3 +39,37 @@ końcu kołnierza) — drukowalne bez nawisów poza skosem garbu 45°. Wyliczeni
 0,5, `max_rib_strain` 0,02. Interpretacja szkicu: „1 cm” = głębokość
 wejścia kołnierza w szkło (od krawędzi szkła), „1,5 cm” = szerokość
 pierścienia od krawędzi zewnętrznej do otworu.
+
+## 2026-12-06 — v1.0.0 — Usunięte żeberka zatrzaskowe (kołnierz gładki), oparcie plexi szersze o 3 mm
+
+**Wymagania**: REQ-005, REQ-006 (`requirements.yaml`)
+
+**Problem**: po wydruku v0.1.0 (zdjęcia od użytkownika) użytkownik chce
+usunąć sprężyste żeberka z garbami („elementy zatrzaskowe”) i poszerzyć
+powierzchnię, na której opiera się plexi, o 3 mm.
+
+**Rozważone opcje**: bez `design-options` — konstrukcję wskazał wprost
+użytkownik. Poszerzenie oparcia: kołnierz (zewnętrzna granica oparcia) jest
+wyznaczony przez szkło, więc oparcie da się poszerzyć tylko do środka, czyli
+zmniejszając otwór.
+
+**Decyzja**:
+* Kołnierz gładki: znikają szczeliny, języczki i garby. Pokrywkę centruje
+  luz `collar_clearance` 1,0 mm na stronę (0,6–1,4 mm w zakresie szkła
+  ±0,4). Nowa reguła: `collar_clearance` > `vase_radial_tolerance`
+  („Collar does not enter the smallest vase”).
+* `flange_width` 15 → **18 mm**: otwór Ø131 → **Ø125**, oparcie plexi
+  8 → **11 mm** (r 62,5 … 73,5).
+
+**Zmienione parametry / konsekwencje**:
+* Usunięte: `rib_count`, `rib_width`, `rib_thickness`, `rib_slot_width`,
+  `rib_interference`, `rib_contact_flat`, `max_rib_strain`.
+* Zmienione: `flange_width` 18.
+* Zakres plexi Ø137–146 → **Ø131–146** (zalecany nadal Ø145).
+* Checki: usunięte `ribs_grip_vase` i `rib_strain`, dodany
+  `collar_fits_vase`; `rests_on_rim` liczony z pełnym szkłem.
+* REQ-003 → superseded (REQ-005, REQ-006).
+
+**Wartości do potwierdzenia przez użytkownika**: `collar_clearance` 1,0 mm
+zostaje z v0.1.0. Bez żeberek pokrywka może przesunąć się o ok. 2 mm. Jeśli
+ma siedzieć ciaśniej, trzeba podać mniejszy luz (> 0,4 mm, np. 0,6).

@@ -7,6 +7,11 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-lid-001` v1.0.0 — kołnierz bez zatrzasku, szersze oparcie plexi**:
+  usunięte sprężyste żeberka z garbami (kołnierz gładki, luz 1,0 mm do
+  szkła); pierścień 15 → 18 mm, czyli oparcie plexi 8 → 11 mm, otwór
+  Ø131 → Ø125, plexi Ø131–146 (zalecana Ø145). Nowy check `collar_fits_vase`
+  zamiast `ribs_grip_vase`/`rib_strain`.
 - **`moss-pole-planter-001` v4.1.0 — plik OpenSCAD dla MakerWorld**:
   `output/moss-pole-planter/openscad/moss-pole-planter.scad` (+ README),
   parametryczny w Customizerze tylko co do wyglądu (okna-liście, twist

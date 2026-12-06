@@ -1,9 +1,7 @@
 """Validation of the vase lid against specs/vase-lid — measured on the solid.
 
 ``actual`` values come from the Build123d solid (bounding box, probes,
-intersections with a model of the vase rim, distances, printability scan);
-the rib strain is the only computed value (beam formula on the dimensions
-the tongue is built from, see decisions.md).
+intersections with a model of the vase rim, distances, printability scan).
 """
 
 from __future__ import annotations
@@ -62,46 +60,46 @@ def run_checks(r: LidResult) -> list[Check]:
     inner = _vol(lid & (Pos(0, 0, z0) * Cylinder(d.opening_r_mm - _PROBE_MM, h, align=_BOTTOM)))
     outer = _vol(lid & (Pos(0, 0, z0) * Cylinder(d.opening_r_mm + _PROBE_MM, h, align=_BOTTOM)))
     exp_open = p.value("vase_outer_diameter") - 2 * p.value("flange_width")
-    checks.append(_check("opening_diameter", "Pusty środek: otwór Ø = Ø szkła − 2 × flange_width (sonda ±0,05 mm).",
+    checks.append(_check("opening_diameter", "Pusty środek: otwór Ø = Ø szkła − 2 × flange_width (sonda ±0,05 mm; REQ-001/006).",
                          inner < 1e-6 < outer and abs(2 * d.opening_r_mm - exp_open) < 1e-9, exp_open,
                          {"opening_diameter": round(2 * d.opening_r_mm, 3), "probe_inside_mm3": round(inner, 6),
                           "probe_outside_mm3": round(outer, 4)}, msg="opening probe failed"))
     depth = bb.max.Z - d.plate_mm
     tol_c = p.tolerance("collar_depth")
     checks.append(_check("collar_depth", "Kołnierz wchodzi collar_depth w głąb szkła, licząc od krawędzi "
-                         "(REQ-003).", abs(depth - p.value("collar_depth")) <= tol_c, p.value("collar_depth"),
+                         "(REQ-005).", abs(depth - p.value("collar_depth")) <= tol_c, p.value("collar_depth"),
                          round(depth, 3), tol_c, "collar depth off"))
-    # rests on the rim (REQ-002): glass without the rib contact zone touches the ring, no overlap
-    free_glass = vase_ring(d, d.rib.bump_r_mm + 0.01)
-    ov = _vol(lid & free_glass)
-    gap = lid.distance_to(free_glass)
-    checks.append(_check("rests_on_rim", "Pierścień leży na krawędzi szkła (styk, odległość = 0), kołnierz "
-                         "nie koliduje ze szkłem poza żeberkami.", ov < _OVERLAP_LIMIT_MM3 and gap < 1e-6,
+    # rests on the rim (REQ-002): the nominal glass touches the ring, no overlap anywhere
+    glass = vase_ring(d)
+    ov = _vol(lid & glass)
+    gap = lid.distance_to(glass)
+    checks.append(_check("rests_on_rim", "Pierścień leży na krawędzi szkła (styk, odległość = 0), bez kolizji "
+                         "ze szkłem.", ov < _OVERLAP_LIMIT_MM3 and gap < 1e-6,
                          {"overlap_mm3": 0, "distance_mm": 0},
                          {"overlap_mm3": round(ov, 6), "distance_mm": round(gap, 6)}, msg="lid does not rest on rim"))
-    # ribs grip the vase over its tolerance (REQ-003)
+    # smooth collar enters the vase over its tolerance (REQ-005): no overlap, measured radial gap
     tol_r = p.value("vase_radial_tolerance")
-    grip: dict[str, Any] = {}
-    ok_grip = True
+    fit: dict[str, Any] = {}
+    ok_fit = True
     for label, ri in (("smallest", d.vase_inner_r_mm - tol_r), ("nominal", d.vase_inner_r_mm),
                       ("largest", d.vase_inner_r_mm + tol_r)):
-        inter = lid & vase_ring(d, ri)
-        sol = inter.solids() if inter else []
-        grip[label] = {"vase_inner_diameter": round(2 * ri, 2), "contacts": len(sol),
-                       "overlap_mm3": round(sum(s.volume for s in sol), 4)}
-        ok_grip &= len(sol) == d.rib.count and all(s.volume > _OVERLAP_LIMIT_MM3 for s in sol)
-    beyond = _vol(lid & vase_ring(d, d.rib.bump_r_mm + _PROBE_MM))
-    grip["beyond_bump"] = {"vase_inner_diameter": round(2 * (d.rib.bump_r_mm + _PROBE_MM), 2),
-                           "overlap_mm3": round(beyond, 6)}
-    checks.append(_check("ribs_grip_vase", "Każde z rib_count żeberek dociska szkło w całym zakresie "
-                         "wnętrza ± vase_radial_tolerance; poza garbem brak kontaktu.",
-                         ok_grip and beyond < _OVERLAP_LIMIT_MM3, {"contacts": d.rib.count}, grip,
-                         msg="a rib loses contact"))
-    checks.append(_check("rib_strain", "Odkształcenie języczka przy najmniejszym szkle ε = 1,5·t·δ/a² (%) "
-                         "≤ max_rib_strain.", d.rib.strain <= p.value("max_rib_strain"),
-                         100 * p.value("max_rib_strain"),
-                         {"strain_pct": round(100 * d.rib.strain, 3), "deflection_mm": round(d.rib.deflection_max_mm, 3),
-                          "lever_mm": round(d.rib.lever_mm, 3)}, msg="rib strain too high"))
+        ring = vase_ring(d, ri)
+        # glass beside the straight part of the collar (above the plate, below the tip chamfer)
+        z_lo = d.plate_mm + 2 * d.collar_gap_max_mm + 0.5        # farther from the plate than any gap
+        z_hi = d.height_mm - d.tip_chamfer_mm - 0.1
+        collar_glass = ring & (Pos(0, 0, z_lo) * Cylinder(d.R_mm, z_hi - z_lo, align=_BOTTOM))
+        ov_r = _vol(lid & ring)
+        gap_r = lid.distance_to(collar_glass)
+        fit[label] = {"vase_inner_diameter": round(2 * ri, 2), "overlap_mm3": round(ov_r, 6),
+                      "radial_gap_mm": round(gap_r, 3)}
+        ok_fit &= ov_r < _OVERLAP_LIMIT_MM3 and gap_r > 0
+    exp_gap = p.value("collar_clearance")
+    ok_fit &= abs(fit["nominal"]["radial_gap_mm"] - exp_gap) <= p.tolerance("collar_clearance")
+    checks.append(_check("collar_fits_vase", "Gładki kołnierz (bez żeberek) wchodzi w szkło w całym zakresie "
+                         "wnętrza ± vase_radial_tolerance; luz nominalny = collar_clearance (REQ-005).", ok_fit,
+                         {"radial_gap_nominal_mm": exp_gap,
+                          "radial_gap_range_mm": [d.collar_gap_min_mm, d.collar_gap_max_mm]}, fit,
+                         p.tolerance("collar_clearance"), "collar does not fit the vase"))
     # plexi pocket (REQ-004): largest disc fits, smallest disc rests on the ring
     T, t = d.plate_mm, d.plexi_thickness_mm
     big = Pos(0, 0, T) * Cylinder(d.plexi_max_d_mm / 2, t, align=_BOTTOM)
@@ -117,7 +115,7 @@ def run_checks(r: LidResult) -> list[Check]:
     rep = analyse(lid)
     problems = rep.problems(max_overhang_deg=d.max_overhang_deg, bed_size_mm=d.max_part_size_mm,
                             min_bed_contact_mm2=0.0)
-    checks.append(_check("printable_without_supports", "Wierzch na stole: nawisy ≤ limit (skos garbu 45°), "
+    checks.append(_check("printable_without_supports", "Wierzch na stole: nawisy ≤ limit, "
                          "brak poziomych sufitów, mieści się na stole (REQ-004).", not problems, [],
                          {"max_overhang_deg": round(rep.max_overhang_deg, 2),
                           "horizontal_ceilings": list(rep.horizontal_ceilings),
@@ -139,8 +137,7 @@ def build_report(r: LidResult, exports: dict[str, Any] | None = None,
                     "collar_outer_diameter": round(2 * r.dimensions.collar_outer_r_mm, 3),
                     "plexi_diameter_range": [r.dimensions.plexi_min_d_mm, r.dimensions.plexi_max_d_mm],
                     "plexi_recommended_diameter": r.dimensions.plexi_recommended_d_mm,
-                    "rib": {k: (round(v, 4) if isinstance(v, float) else v)
-                            for k, v in asdict(r.dimensions.rib).items()}},
+                    "plexi_seat_width": round(r.dimensions.collar_inner_r_mm - r.dimensions.opening_r_mm, 3)},
         "parts": {"lid": {"volume_mm3": round(m.volume_mm3, 3), "surface_area_mm2": round(m.surface_area_mm2, 3),
                           "bounding_box_mm": {"x": round(m.bounding_box_mm.x_mm, 4),
                                               "y": round(m.bounding_box_mm.y_mm, 4),
