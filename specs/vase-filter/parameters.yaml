@@ -8,7 +8,7 @@
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.9.0"
+  spec_version: "1.10.0"
   units: "mm"
 
 parameters:
@@ -66,10 +66,16 @@ parameters:
      description: "Wężyk 4/6 (standard) — wsuwany na króciec (do potwierdzenia)."}
   - {id: barb_ridge_diameter, name: "Średnica zadziorów króćca", value: 4.8, unit: mm, tolerance: 0.05,
      description: "Zadziory rozciągają wężyk (wcisk 0,4 mm na stronę) — szczelność bez opaski."}
-  - {id: barb_shaft_diameter, name: "Średnica trzonu króćca", value: 3.8, unit: mm, tolerance: 0.05,
-     description: "Trzon między zadziorami."}
-  - {id: barb_length, name: "Długość króćca", value: 9.0, unit: mm, tolerance: 0.1,
-     description: "Nad szczytem kominka (kołnierz + 2 zadziory + końcówka)."}
+  - {id: barb_shaft_diameter, name: "Średnica trzonu króćca", value: 3.9, unit: mm, tolerance: 0.05,
+     description: "Trzon między zadziorami — prawie Ø wewn. wężyka, żeby ścianka była jak najgrubsza (REQ-022)."}
+  - {id: barb_length, name: "Długość króćca", value: 8.0, unit: mm, tolerance: 0.1,
+     description: "Nad szczytem kominka (stopa + 2 zadziory + końcówka); krótsze ramię siły na trzonie (REQ-022)."}
+  - {id: barb_channel_diameter, name: "Kanał w króćcu", value: 1.5, unit: mm, tolerance: 0.05,
+     description: "Zwężony kanał powietrza w króćcu i stopie (przejście 45° z air_channel_diameter): ścianka trzonu ≥ air_channel_wall (REQ-022)."}
+  - {id: barb_foot_diameter, name: "Średnica stopy króćca", value: 6.4, unit: mm, tolerance: 0.05,
+     description: "Stożkowa stopa u podstawy króćca na szczycie komina, w miejscu złamania (REQ-022); mieści się do czoła komina."}
+  - {id: barb_foot_height, name: "Wysokość stopy króćca", value: 2.0, unit: mm, tolerance: 0.1,
+     description: "Stopa zwęża się od barb_foot_diameter do zadziora bez karbu; na niej opiera się koniec wężyka (REQ-022)."}
   - {id: barb_ridges, name: "Liczba zadziorów", value: 2, unit: "-", tolerance: 0,
      description: "Zadziory 45°/stożek (druk bez podpór)."}
   # --- lid (proposed) -----------------------------------------------------------------

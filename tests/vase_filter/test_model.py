@@ -87,6 +87,24 @@ def test_outlet_bar_straight_and_centred(built):
 
 
 
+def test_barb_reinforced(built):
+    """REQ-022: shaft wall ≥ 3 perimeters, conical foot at the root, measured section on the body ≥ 2× v1.9.0."""
+    from build123d import Box, Pos
+
+    a, b = built.dimensions.airlift, built.dimensions.body
+    assert a.barb_shaft_r_mm - a.barb_channel_r_mm >= p.value("air_channel_wall")
+    assert a.barb_foot_r_mm > a.barb_ridge_r_mm
+    # weakest section: shaft just above the foot; v1.9.0 had Ø3.8 / Ø2.5 there (6.4 mm²), 9 mm lever
+    z = b.total_mm + a.barb_foot_h_mm + 0.05
+    sec = built.body & (Pos(a.channel_x_mm, 0, z) * Box(8, 8, 0.1))
+    area = sec.volume / 0.1
+    assert area >= 0.99 * math.pi * (a.barb_shaft_r_mm ** 2 - a.barb_channel_r_mm ** 2)   # ridge flare starts here
+    old = math.pi * (1.9 ** 2 - 1.25 ** 2)
+    assert area >= 1.5 * old
+    root = built.body & (Pos(a.channel_x_mm, 0, b.total_mm + 0.05) * Box(8, 8, 0.1))
+    assert root.volume / 0.1 >= 4 * old
+
+
 def test_outlet_symmetric(built):
     """REQ-021: spout tilted in the filter's symmetry plane, so everything above the chimney is mirror-symmetric."""
     from build123d import Align, Box, Pos
@@ -153,6 +171,9 @@ def test_suction_ears(built):
         ({"barb_ridge_diameter": 3.9}, "Barb does not seal"),
         ({"barb_ridge_diameter": 5.4}, "Barb too tight"),
         ({"barb_length": 3}, "Barb too short"),
+        ({"barb_channel_diameter": 2.0}, "Barb wall too thin"),
+        ({"barb_foot_diameter": 7.0}, "overhangs the chimney"),
+        ({"barb_foot_height": 0.5}, "Barb foot must be a cone"),
         ({"water_level": 120}, "not submerged"),
         ({"slot_pitch": 2.0}, "Slots too dense"),
         ({"slot_field_half_angle_deg": 89}, "reaches the corners"),

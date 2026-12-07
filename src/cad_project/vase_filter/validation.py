@@ -140,7 +140,9 @@ def run_checks(r: FilterResult) -> list[Check]:
     # air channel (REQ-007): open from the barb tip to the port, port into the bore, channel sealed otherwise
     z_ch = b.floor_mm + 1.0
     z_tip = b.total_mm + a.barb_length_mm
-    ch_free = _vol(body & _vcyl(a.channel_x_mm, a.channel_r_mm - _PROBE_MM, z_ch, z_tip + 1))
+    z_c = a.barb_neck_z_mm - (a.channel_r_mm - a.barb_channel_r_mm)     # air channel → narrowed barb channel
+    ch_free = (_vol(body & _vcyl(a.channel_x_mm, a.channel_r_mm - _PROBE_MM, z_ch, z_c))
+               + _vol(body & _vcyl(a.channel_x_mm, a.barb_channel_r_mm - _PROBE_MM, z_c, z_tip + 1)))
     port_free = _vol(body & _hline(a.channel_x_mm, z_ch + a.port_height_mm / 2, 0.0, a.riser_x_mm - a.channel_x_mm))
     sealed = _vol(_ring(a.channel_x_mm, a.channel_r_mm + 0.6, a.channel_r_mm + _PROBE_MM,
                         z_ch + a.port_height_mm + 1, b.total_mm) - body)
@@ -154,24 +156,39 @@ def run_checks(r: FilterResult) -> list[Check]:
 
     # barb (REQ-007): measured ridge and shaft diameters vs the 4/6 hose
     zc = b.total_mm
+    zf = zc + a.barb_foot_h_mm                     # the hose starts on top of the conical foot (REQ-022)
     ridge_hit = _vol(body & _ring(a.channel_x_mm, a.barb_ridge_r_mm + _PROBE_MM, a.barb_ridge_r_mm - _PROBE_MM,
-                                  zc + 0.2, zc + a.barb_length_mm - 1.0))
+                                  zf + 0.2, zc + a.barb_length_mm - 1.0))
     ridge_out = _vol(body & _ring(a.channel_x_mm, a.barb_ridge_r_mm + 1.0, a.barb_ridge_r_mm + _PROBE_MM,
-                                  zc + 0.2, zc + a.barb_length_mm + 1))
+                                  zf + 0.2, zc + a.barb_length_mm + 1))
+    # barb strength (REQ-022): shaft wall full between the narrowed channel and the shaft, foot full at its root
+    wall_ring = _ring(a.channel_x_mm, a.barb_shaft_r_mm - _PROBE_MM, a.barb_channel_r_mm + _PROBE_MM, zf,
+                      zc + a.barb_length_mm - 0.5)
+    wall_missing = _vol(wall_ring - body)
+    foot_ring = _ring(a.channel_x_mm, a.barb_foot_r_mm - 0.1, a.barb_channel_r_mm + _PROBE_MM, zc, zc + 0.1)
+    foot_missing = _vol(foot_ring - body)
     hose = p.value("airline_inner_diameter")
     # hose room (REQ-014): the stretched 4/6 hose rising from the barb must not touch the spout / funnel
     hose_r = p.value("airline_outer_diameter") / 2 + a.barb_interference_mm
-    hose_hit = _vol(body & _ring(a.channel_x_mm, hose_r, a.barb_ridge_r_mm + _PROBE_MM, zc + 0.01,
+    hose_hit = _vol(body & _ring(a.channel_x_mm, hose_r, a.barb_ridge_r_mm + _PROBE_MM, zf + 0.01,
                                  d.spout.mouth_z_mm + 5.0))
     checks.append(_check("barb_fits_airline", "Króciec na wężyk 4/6: zadziory Ø ridge > Ø wewn. wężyka (wcisk), "
-                         "nic poza Ø ridge; naciągnięty wężyk (Ø zewn. + wcisk) nie dotyka dziobka ani lejka "
-                         "(REQ-007, REQ-014).", ridge_hit > _OVERLAP_LIMIT_MM3 and ridge_out < _OVERLAP_LIMIT_MM3
-                         and a.barb_interference_mm > 0 and hose_hit < _OVERLAP_LIMIT_MM3,
-                         {"hose_inner_d_mm": hose, "ridge_d_mm": 2 * a.barb_ridge_r_mm, "hose_room_mm3": 0},
+                         "nic poza Ø ridge nad stopą; naciągnięty wężyk (Ø zewn. + wcisk) nie dotyka wylotu; "
+                         "ścianka trzonu ≥ air_channel_wall i stopa stożkowa pełne (REQ-007, REQ-019, REQ-022).",
+                         ridge_hit > _OVERLAP_LIMIT_MM3 and ridge_out < _OVERLAP_LIMIT_MM3
+                         and a.barb_interference_mm > 0 and hose_hit < _OVERLAP_LIMIT_MM3
+                         and wall_missing < _OVERLAP_LIMIT_MM3 and foot_missing < _OVERLAP_LIMIT_MM3
+                         and a.barb_shaft_r_mm - a.barb_channel_r_mm >= a.channel_wall_mm,
+                         {"hose_inner_d_mm": hose, "ridge_d_mm": 2 * a.barb_ridge_r_mm, "hose_room_mm3": 0,
+                          "shaft_wall_mm_min": a.channel_wall_mm, "wall_missing_mm3": 0, "foot_missing_mm3": 0},
                          {"ridge_probe_mm3": round(ridge_hit, 4), "beyond_ridge_mm3": round(ridge_out, 6),
                           "hose_room_hit_mm3": round(hose_hit, 6), "hose_probe_d_mm": round(2 * hose_r, 2),
                           "interference_per_side_mm": round(a.barb_interference_mm, 3),
-                          "length_mm": a.barb_length_mm, "ridges": a.barb_ridges}, msg="barb wrong"))
+                          "length_mm": a.barb_length_mm, "ridges": a.barb_ridges,
+                          "shaft_d_mm": 2 * a.barb_shaft_r_mm, "barb_channel_d_mm": 2 * a.barb_channel_r_mm,
+                          "shaft_wall_mm": round(a.barb_shaft_r_mm - a.barb_channel_r_mm, 2),
+                          "wall_missing_mm3": round(wall_missing, 6), "foot_missing_mm3": round(foot_missing, 6),
+                          "foot_d_mm": 2 * a.barb_foot_r_mm, "foot_h_mm": a.barb_foot_h_mm}, msg="barb wrong"))
 
     # outlet (REQ-001/008/019): spout bore open from the riser to the tail base, chamber of the outlet bar open, every
     # hole open into the chamber, roof material between the holes, closed in the opposite direction

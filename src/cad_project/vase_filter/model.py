@@ -318,13 +318,15 @@ def _intake_angles(n: int) -> tuple[float, ...]:
 
 
 def _barb(d: Dimensions) -> Part:
-    """Hose barb on the chimney top, axis on the air channel: collar, ridges (45° flare under, taper over), tip."""
+    """Hose barb on the chimney top, axis on the air channel (REQ-022): conical foot (no notch at the root), ridges
+    (45° flare under, taper over), tip. The hose end rests on the foot."""
     a = d.airlift
     rr, rs, L = a.barb_ridge_r_mm, a.barb_shaft_r_mm, a.barb_length_mm
-    c = p._BARB_COLLAR_MM
+    c = a.barb_foot_h_mm
     step = rr - rs
     ridge_h = (L - c - 1.0) / a.barb_ridges
-    pts: list[tuple[float, float]] = [(0.0, -_OVERRUN_MM), (rr, -_OVERRUN_MM), (rr, c), (rs, c)]
+    pts: list[tuple[float, float]] = [(0.0, -_OVERRUN_MM), (a.barb_foot_r_mm, -_OVERRUN_MM), (a.barb_foot_r_mm, 0.0),
+                                      (rr, c), (rs, c)]
     for k in range(a.barb_ridges):
         z = c + k * ridge_h
         pts += [(rs, z), (rr, z + step), (rs, z + ridge_h)]
@@ -344,10 +346,15 @@ def build_body(pf: Profiles, d: Dimensions) -> tuple[Part, tuple[float, ...]]:
     bore = revolve_profile([(0.0, b.floor_mm), (a.bore_r_mm, b.floor_mm), (a.bore_r_mm, a.cone_z_mm),
                             (0.0, a.cone_z_mm + a.bore_r_mm)])
     body = as_part(body - Pos(a.riser_x_mm, 0, 0) * bore)
-    # air channel: barb tip → floor; port into the bore at the floor
+    # air channel: barb tip → floor; port into the bore at the floor. Narrowed in the barb and its foot (REQ-022):
+    # 45° cone up from air_channel_diameter to barb_channel_diameter (cavity ceiling at 45°, no ledge)
     z_ch = b.floor_mm + 1.0
-    channel = Pos(a.channel_x_mm, 0, z_ch) * Cylinder(a.channel_r_mm, Ht + a.barb_length_mm - z_ch + _OVERRUN_MM,
-                                                      align=_BOTTOM)
+    z_n = a.barb_neck_z_mm
+    z_c = z_n - (a.channel_r_mm - a.barb_channel_r_mm)
+    channel = revolve_profile([(0.0, z_ch), (a.channel_r_mm, z_ch), (a.channel_r_mm, z_c), (a.barb_channel_r_mm, z_n),
+                               (a.barb_channel_r_mm, Ht + a.barb_length_mm + _OVERRUN_MM),
+                               (0.0, Ht + a.barb_length_mm + _OVERRUN_MM)])
+    channel = Pos(a.channel_x_mm, 0, 0) * channel
     port = _radial_prism(_pointed_slot(a.port_width_mm, z_ch, z_ch + a.port_height_mm), a.channel_x_mm,
                          a.riser_x_mm - a.channel_x_mm)
     body = as_part(body - channel - port)

@@ -7,6 +7,12 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-shrimp-filter-001` v1.10.0 — wzmocniony króciec**: wydrukowany
+  króciec ułamał się po warstwie przy nakładaniu wężyka. Teraz ma stożkową
+  stopę Ø6,4 × 2 mm zamiast płaskiego kołnierza z karbem, trzpień Ø3,9,
+  kanał w króćcu zwężony do Ø1,5 (ścianka 1,2 mm zamiast 0,65) i długość
+  8 mm. Najsłabszy przekrój wytrzymuje ok. 1,7× większy moment od wężyka,
+  a podstawa ok. 6× (REQ-022).
 - **`vase-shrimp-filter-001` v1.9.0 — wylot symetryczny**: dziobek wychodzi
   z komina w osi filtra, pochylony 70° ku szybie, a nie bokiem wzdłuż
   szkła. Przejście i belka z dziurkami są symetryczne; wodę wzdłuż szyby

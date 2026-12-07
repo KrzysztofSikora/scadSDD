@@ -561,3 +561,51 @@ REQ-011.
   osi filtra (różnica < 0,1 %).
 
 **Wartości do potwierdzenia przez użytkownika**: brak nowych.
+
+## 2026-12-07 — v1.10.0 — Wzmocniony króciec: stopa stożkowa, grubszy trzpień, węższy kanał (ścianka ≥ 1,2 mm)
+
+**Wymagania**: REQ-022 (`requirements.yaml`)
+
+**Problem**: wydruk v1.9.0 (zdjęcie użytkownika, 2026-12-07): „ułamał się
+element, do którego jest mocowana rurka”. Króciec pękł po warstwie tuż
+nad płaskim kołnierzem przy szczycie komina. Trzpień Ø3,8 z kanałem Ø2,5
+miał ściankę 0,65 mm (przekrój 6,4 mm²), a ostry stopień kołnierz → trzpień
+był karbem na linii warstw.
+
+**Rozważone opcje** (skill `design-options`, szkic przekrojów):
+* A: wzmocniony króciec (wężyk na zewnątrz): ok. 2× mocniej.
+* B: tuleja, czyli wężyk wsuwany do środka (wewn. Ø5,8, zewn. Ø8,4): ok.
+  10× sztywniej na zginanie, ale z pasowaniem do potwierdzenia.
+* Wybór użytkownika: „wzmocniony króciec, zrób bardzo solidne
+  wzmocnienie”.
+
+**Decyzja** (maksimum przy wężyku 4/6 nakładanym na zewnątrz):
+* Stopa stożkowa Ø6,4 → Ø4,8 na 2 mm (22° od pionu) zamiast płaskiego
+  kołnierza: brak karbu, przekrój u podstawy ok. 30 mm² (ok. 6× moment).
+  Ø6,4 to maksimum do czoła komina (3,25 mm od osi kanału).
+* Trzpień Ø3,9 (wężyk Ø4 wewn., więcej się nie da).
+* Kanał w króćcu Ø1,5 (2,5 → 1,5 stożkiem 45° pod szczytem komina), więc
+  ścianka 1,2 mm = 3 ścieżki dyszy 0,4: trzpień jest pełny z obrysów, bez
+  wypełnienia. Przekrój 10,2 mm² zamiast 6,4.
+* Króciec 8 mm zamiast 9, z czego 2 mm to stopa, więc ramię siły na
+  trzonie spada z ok. 8 do 6 mm.
+* Najsłabszy przekrój (trzpień nad stopą): wskaźnik wytrzymałości 5,7 mm³
+  zamiast 4,4 przy ramieniu 6 zamiast 8 mm, czyli ok. 1,7× większa siła
+  boczna do złamania, a do tego brak karbu.
+* Kanał Ø1,5 ma 1,8 mm² przekroju. Przy typowej pompce 1–2 l/min spadek
+  ciśnienia na 10 mm długości jest pomijalny wobec ciśnienia pompki.
+
+**Zmienione parametry / konsekwencje**:
+* `barb_shaft_diameter` 3,8 → 3,9, `barb_length` 9 → 8.
+* Nowe: `barb_channel_diameter` 1,5, `barb_foot_diameter` 6,4,
+  `barb_foot_height` 2,0.
+* Usunięta stała `_BARB_COLLAR_MM` (kołnierz zastąpiła stopa).
+* `barb_fits_airline` mierzy teraz pełną ściankę trzonu i pełną stopę, a
+  zadziory i miejsce na wężyk dopiero nad stopą. `air_channel_open`
+  sonduje zwężony kanał.
+* Nowe reguły: „Barb wall too thin”, „Barb foot must be a cone”, „Barb
+  foot overhangs the chimney”.
+
+**Wartości do potwierdzenia przez użytkownika**:
+* kanał w króćcu Ø1,5 (czy pompka daje dość powietrza);
+* stopa 2 mm (krótsza część na wężyk: 6 mm z 2 zadziorami).

@@ -150,3 +150,11 @@ requirements:
       - "check:outlet_open"
       - "check:lid_fits"
       - "check:printable_without_supports"
+  - id: REQ-022
+    text: "Króciec na wężyk bardzo solidnie wzmocniony, żeby nie ułamał się po warstwie przy nakładaniu wężyka; wężyk dalej nakładany na zewnątrz króćca."
+    source: "użytkownik, 2026-12-07 (zdjęcie wydruku: „ułamał się element, do którego jest mocowana rurka”; wybór „wzmocniony króciec, zrób bardzo solidne wzmocnienie”)"
+    status: active
+    verified_by:
+      - "check:barb_fits_airline"
+      - "check:air_channel_open"
+      - "check:printable_without_supports"

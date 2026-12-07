@@ -9,6 +9,13 @@
 * **Króciec drukowany pionowo** ma grzbiety z warstw. Szczelność daje
   wcisk 0,4 mm/stronę w miękki wężyk silikonowy. Twardy wężyk PVC zakładać
   po ogrzaniu końcówki w ciepłej wodzie. Nie ciągnąć filtra za wężyk.
+* **Złamanie króćca** (wydruk v1.9.0, 2026-12-07): trzpień Ø3,8 z kanałem
+  Ø2,5 (ścianka 0,65 mm) ułamał się po warstwie tuż nad płaskim kołnierzem
+  przy nakładaniu wężyka. Od v1.10.0 (REQ-022): stopa stożkowa zamiast
+  kołnierza, trzpień Ø3,9, kanał w króćcu Ø1,5 (ścianka 1,2 mm), króciec
+  8 mm. Średnicy trzpienia nie da się bardziej zwiększyć, bo ogranicza ją
+  Ø wewn. wężyka 4. Wężyk nakładać prosto, osiowo, nie wyginać na boki;
+  przy twardym PVC ogrzać końcówkę.
 * **Kanał powietrza Ø2,5** drukuje się jako pionowy otwór. Po wydruku
   przedmuchać go i sprawdzić, czy powietrze wychodzi portem przy dnie.
   Nitki PETG można usunąć drutem Ø1,5–2.
