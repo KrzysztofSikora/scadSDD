@@ -609,3 +609,38 @@ był karbem na linii warstw.
 **Wartości do potwierdzenia przez użytkownika**:
 * kanał w króćcu Ø1,5 (czy pompka daje dość powietrza);
 * stopa 2 mm (krótsza część na wężyk: 6 mm z 2 zadziorami).
+
+## 2026-12-07 — v1.11.0 — Króciec bardziej zwężany: skosy wejściowe 10° i nos Ø3,0
+
+**Wymagania**: REQ-023 (`requirements.yaml`)
+
+**Problem**: użytkownik: „zrób bardziej zwężany ten dzióbek, żeby
+łatwiej było naciągnąć wężyk”. W v1.10.0 skos nad zadziorem miał 12° od
+pionu (2 zadziory na 5 mm), a koniec tylko fazkę 0,4 mm do Ø3,1.
+
+**Rozważone opcje**: zmiana kształtu na polecenie użytkownika, bez
+osobnego wyboru opcji. Kompromis: łagodniejszy skos wymaga dłuższego
+króćca (dłuższe ramię siły). Inny wariant, czyli nos kosztem zadziorów
+przy 8 mm, zrobiłby skosy bardziej stromymi (19°), więc naciąganie byłoby
+trudniejsze.
+
+**Decyzja**:
+* Nowy `barb_lead_in_deg` 10°: każdy zadzior to flara 45° (0,45 mm) plus
+  skos wejściowy 2,55 mm, razem 3,0 mm.
+* Nowy `barb_tip_diameter` 3,0: stożkowy nos od Ø3,9 (24° od pionu, tu
+  wężyk jeszcze nie dotyka, bo ma Ø4 wewn.).
+* `barb_length` 8 → 9 (stopa 2 + 2 × 3,0 + nos 1).
+* Najcieńsza ścianka na końcu nosa ≥ 0,7 mm (`_MIN_TIP_WALL_MM`, 2 ścieżki
+  dyszy 0,4), przy Ø3,0 jest 0,75 mm.
+* Wytrzymałość: ramię siły na trzonie 7 mm zamiast 6, czyli ok. 1,5× v1.9.0
+  zamiast 1,7× (bez karbu). Stopa bez zmian.
+
+**Zmienione parametry / konsekwencje**:
+* Nowe: `barb_lead_in_deg` 10, `barb_tip_diameter` 3,0;
+  `barb_length` 8 → 9.
+* Nowe reguły: „Barb tip”, „Barb lead-in”, a reguła „Barb too short for its
+  ridges” liczy teraz skosy i nos.
+* Test mierzy promień nosa i kąt skosu na zbudowanym króćcu.
+
+**Wartości do potwierdzenia przez użytkownika**: skos 10°, nos Ø3,0,
+króciec 9 mm, minimalna ścianka nosa 0,7 mm.

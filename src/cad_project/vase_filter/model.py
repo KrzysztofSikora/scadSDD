@@ -319,18 +319,18 @@ def _intake_angles(n: int) -> tuple[float, ...]:
 
 def _barb(d: Dimensions) -> Part:
     """Hose barb on the chimney top, axis on the air channel (REQ-022): conical foot (no notch at the root), ridges
-    (45° flare under, taper over), tip. The hose end rests on the foot."""
+    (45° flare under, lead-in taper over), conical nose (REQ-023). The hose end rests on the foot."""
     a = d.airlift
     rr, rs, L = a.barb_ridge_r_mm, a.barb_shaft_r_mm, a.barb_length_mm
     c = a.barb_foot_h_mm
     step = rr - rs
-    ridge_h = (L - c - 1.0) / a.barb_ridges
+    ridge_h = a.barb_ridge_h_mm                  # 45° flare + lead-in taper at barb_lead_in_deg (REQ-023)
     pts: list[tuple[float, float]] = [(0.0, -_OVERRUN_MM), (a.barb_foot_r_mm, -_OVERRUN_MM), (a.barb_foot_r_mm, 0.0),
                                       (rr, c), (rs, c)]
     for k in range(a.barb_ridges):
         z = c + k * ridge_h
         pts += [(rs, z), (rr, z + step), (rs, z + ridge_h)]
-    pts += [(rs, L - 0.4), (rs - 0.4, L), (0.0, L)]
+    pts += [(a.barb_tip_r_mm, L), (0.0, L)]           # nose: cone from the shaft to the tip (REQ-023)
     clean = [pt for i, pt in enumerate(pts) if i == 0 or pt != pts[i - 1]]
     return as_part(Pos(a.channel_x_mm, 0, d.body.total_mm) * revolve_profile(clean))
 

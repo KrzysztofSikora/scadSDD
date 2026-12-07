@@ -8,7 +8,7 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku |
 | Identyfikator modelu  | `vase-shrimp-filter-001` |
-| Wersja specyfikacji   | `1.10.0`                           |
+| Wersja specyfikacji   | `1.11.0`                           |
 | Jednostki             | milimetry (mm)                    |
 
 ## Opis funkcjonalny
@@ -64,7 +64,7 @@ Dosłowna kopia `parameters.yaml` (generowana: `python tools/spec_sync.py vase-f
 project:
   name: "Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku"
   model_id: "vase-shrimp-filter-001"
-  spec_version: "1.10.0"
+  spec_version: "1.11.0"
   units: "mm"
 
 parameters:
@@ -124,8 +124,12 @@ parameters:
      description: "Zadziory rozciągają wężyk (wcisk 0,4 mm na stronę) — szczelność bez opaski."}
   - {id: barb_shaft_diameter, name: "Średnica trzonu króćca", value: 3.9, unit: mm, tolerance: 0.05,
      description: "Trzon między zadziorami — prawie Ø wewn. wężyka, żeby ścianka była jak najgrubsza (REQ-022)."}
-  - {id: barb_length, name: "Długość króćca", value: 8.0, unit: mm, tolerance: 0.1,
-     description: "Nad szczytem kominka (stopa + 2 zadziory + końcówka); krótsze ramię siły na trzonie (REQ-022)."}
+  - {id: barb_length, name: "Długość króćca", value: 9.0, unit: mm, tolerance: 0.1,
+     description: "Nad szczytem kominka (stopa + 2 zadziory ze skosem wejściowym + nos) (REQ-022, REQ-023)."}
+  - {id: barb_lead_in_deg, name: "Skos wejściowy zadziora", value: 10.0, unit: deg, tolerance: 0.0,
+     description: "Kąt od pionu stożka nad każdym zadziorem (od Ø zadziora do Ø trzonu) — łagodne naciąganie wężyka (REQ-023)."}
+  - {id: barb_tip_diameter, name: "Średnica nosa króćca", value: 3.0, unit: mm, tolerance: 0.05,
+     description: "Koniec króćca: stożkowy nos od Ø trzonu do tej średnicy, wyraźnie mniejszej niż Ø wewn. wężyka (REQ-023)."}
   - {id: barb_channel_diameter, name: "Kanał w króćcu", value: 1.5, unit: mm, tolerance: 0.05,
      description: "Zwężony kanał powietrza w króćcu i stopie (przejście 45° z air_channel_diameter): ścianka trzonu ≥ air_channel_wall (REQ-022)."}
   - {id: barb_foot_diameter, name: "Średnica stopy króćca", value: 6.4, unit: mm, tolerance: 0.05,
@@ -304,8 +308,12 @@ filtr na +X.
   * kanał w króćcu zwężony do Ø`barb_channel_diameter` 1,5 (przejście 45°
     z Ø2,5 na Z 68,4…69), więc ścianka trzonu ma 1,2 mm (3 ścieżki dyszy
     0,4) zamiast 0,65 mm;
-  * długość `barb_length` 8 mm nad kominem (ramię siły na trzonie 6 mm
-    zamiast 8), zbieżny koniec;
+  * nad każdym grzbietem **skos wejściowy** `barb_lead_in_deg` 10° od
+    pionu (od Ø4,8 do Ø3,9 na 2,55 mm), więc wężyk naciąga się łagodnie
+    (od v1.11.0, REQ-023);
+  * na końcu **stożkowy nos** od Ø3,9 do `barb_tip_diameter` 3,0, wyraźnie
+    węższy niż wężyk (Ø4 wewn.); ścianka na samym końcu 0,75 mm;
+  * długość `barb_length` 9 mm nad kominem (stopa 2 + 2 × 3,0 + nos 1);
   * pod grzbietami skos 45°, więc drukuje się bez podpór.
 * **Dziobek wylotu** (REQ-019, REQ-021):
   * kanał Ø`spout_bore` (38,5 mm², 77 % przekroju rury), ścianka
@@ -412,6 +420,9 @@ filtr na +X.
    komin. Wzmocnienie (REQ-022):
    * r trzonu − r kanału w króćcu ≥ `air_channel_wall` („Barb wall too
      thin”);
+   * skos wejściowy 0…45° od pionu; nos między Ø trzonu a Ø kanału w
+     króćcu + 2 × 0,7 mm („Barb tip”); stopa + grzbiety ze skosami + nos
+     45° mieszczą się w `barb_length` („Barb too short for its ridges”);
    * stopa to stożek ≤ 45° od pionu od Ø stopy do grzbietu („Barb foot
      must be a cone”) i mieści się do czoła komina („Barb foot overhangs
      the chimney”).

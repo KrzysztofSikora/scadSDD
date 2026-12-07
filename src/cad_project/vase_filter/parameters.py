@@ -32,7 +32,7 @@ _REQUIRED_PARAMETER_IDS: set[str] = {
     "riser_bore", "riser_wall", "min_riser_flow_area", "air_channel_diameter", "air_channel_wall",
     "air_port_width", "air_port_height",
     "airline_inner_diameter", "barb_ridge_diameter", "barb_shaft_diameter", "barb_length", "barb_ridges",
-    "barb_channel_diameter", "barb_foot_diameter", "barb_foot_height",
+    "barb_channel_diameter", "barb_foot_diameter", "barb_foot_height", "barb_lead_in_deg", "barb_tip_diameter",
     "lid_thickness", "lid_seat", "lid_clearance", "lid_slot_width", "lid_slot_pitch", "lid_slot_margin",
     "grip_length", "grip_height",
     "latch_nose_overlap", "latch_nose_height", "latch_angle_deg", "latch_tab_width", "latch_tab_length",
@@ -84,6 +84,9 @@ def check_engineering_preconditions() -> None:
     derive_dimensions()
 
 
+#: thinnest wall at the very end of the barb nose (2 perimeters of a 0.4 mm nozzle; proposed, REQ-023)
+_MIN_TIP_WALL_MM = 0.7
+
 @dataclass(frozen=True)
 class ProfileDims:
     back_r_mm: float              # back arc radius (concentric with the glass)
@@ -117,6 +120,8 @@ class AirliftDims:
     barb_foot_r_mm: float         # conical foot at the chimney top (REQ-022)
     barb_foot_h_mm: float
     barb_neck_z_mm: float         # top of the 45° channel transition (below: air_channel_diameter)
+    barb_ridge_h_mm: float        # one ridge: 45° flare + lead-in taper at barb_lead_in_deg (REQ-023)
+    barb_tip_r_mm: float          # nose end radius (REQ-023)
 
 
 @dataclass(frozen=True)
@@ -400,13 +405,22 @@ def derive_dimensions(**overrides: float) -> Dimensions:
     if foot_r > x_ch - xf or foot_r > ro:
         raise SpecificationError(f"Barb foot overhangs the chimney: r {foot_r} > {min(x_ch - xf, ro):.2f} mm to its "
                                  f"edge.")
-    if nb < 1 or bl < foot_h + nb * 2 * (rr - rs) + 1.0:
-        raise SpecificationError("Barb too short for its ridges.")
+    lead = value("barb_lead_in_deg")
+    tip_r = value("barb_tip_diameter") / 2
+    if not 0 < lead <= 45:
+        raise SpecificationError("Barb lead-in must be between 0 and 45° from vertical.")
+    if not bch_r + _MIN_TIP_WALL_MM <= tip_r <= rs:
+        raise SpecificationError(f"Barb tip: barb_tip_diameter must lie between the shaft and the barb channel + "
+                                 f"{_MIN_TIP_WALL_MM} mm wall per side.")
+    ridge_h = (rr - rs) * (1.0 + 1.0 / math.tan(math.radians(lead)))
+    if nb < 1 or bl < foot_h + nb * ridge_h + (rs - tip_r):
+        raise SpecificationError(
+            f"Barb too short for its ridges: foot + {nb} × {ridge_h:.2f} mm ridges + 45° nose > barb_length {bl}.")
     if rr + 0.5 > ro:
         raise SpecificationError("Barb wider than the chimney.")
     neck_z = H_tot - 1.0                              # 45° transition air channel → barb channel ends here
     airlift = AirliftDims(x_r, bore_r, ro, flow, x_ch, ch_r, cw, pw, ph, cone_z, rr, rs, bl, nb, rr - hose_r,
-                          bch_r, foot_r, foot_h, neck_z)
+                          bch_r, foot_r, foot_h, neck_z, ridge_h, tip_r)
 
     # --- placement ------------------------------------------------------------------------
     wl, cover, sub = value("water_level"), value("min_water_cover"), value("substrate_depth")

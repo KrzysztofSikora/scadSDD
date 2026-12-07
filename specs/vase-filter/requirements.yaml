@@ -158,3 +158,10 @@ requirements:
       - "check:barb_fits_airline"
       - "check:air_channel_open"
       - "check:printable_without_supports"
+  - id: REQ-023
+    text: "Króciec bardziej zwężany ku końcowi (łagodne skosy wejściowe i smukły nos), żeby łatwiej było naciągnąć wężyk."
+    source: "użytkownik, 2026-12-07 („zrób bardziej zwężany ten dzióbek, żeby łatwiej było naciągnąć wężyk”)"
+    status: active
+    verified_by:
+      - "check:barb_fits_airline"
+      - "check:printable_without_supports"

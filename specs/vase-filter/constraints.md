@@ -15,7 +15,9 @@
   kołnierza, trzpień Ø3,9, kanał w króćcu Ø1,5 (ścianka 1,2 mm), króciec
   8 mm. Średnicy trzpienia nie da się bardziej zwiększyć, bo ogranicza ją
   Ø wewn. wężyka 4. Wężyk nakładać prosto, osiowo, nie wyginać na boki;
-  przy twardym PVC ogrzać końcówkę.
+  przy twardym PVC ogrzać końcówkę. Od v1.11.0 (REQ-023) króciec ma 9 mm: skosy
+  wejściowe 10° i nos Ø3,0 ułatwiają naciąganie wężyka, ale ramię siły na
+  trzonie rośnie z 6 do 7 mm.
 * **Kanał powietrza Ø2,5** drukuje się jako pionowy otwór. Po wydruku
   przedmuchać go i sprawdzić, czy powietrze wychodzi portem przy dnie.
   Nitki PETG można usunąć drutem Ø1,5–2.

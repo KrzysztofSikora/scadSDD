@@ -7,6 +7,10 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`vase-shrimp-filter-001` v1.11.0 — króciec bardziej zwężany**: nad
+  każdym zadziorem łagodny skos 10° od pionu (było 12°), a na końcu
+  stożkowy nos do Ø3,0 zamiast fazki 0,4 mm, więc wężyk łatwiej się
+  naciąga. Króciec 9 mm zamiast 8 (REQ-023).
 - **`vase-shrimp-filter-001` v1.10.0 — wzmocniony króciec**: wydrukowany
   króciec ułamał się po warstwie przy nakładaniu wężyka. Teraz ma stożkową
   stopę Ø6,4 × 2 mm zamiast płaskiego kołnierza z karbem, trzpień Ø3,9,

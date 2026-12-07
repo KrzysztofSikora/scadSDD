@@ -158,12 +158,12 @@ def run_checks(r: FilterResult) -> list[Check]:
     zc = b.total_mm
     zf = zc + a.barb_foot_h_mm                     # the hose starts on top of the conical foot (REQ-022)
     ridge_hit = _vol(body & _ring(a.channel_x_mm, a.barb_ridge_r_mm + _PROBE_MM, a.barb_ridge_r_mm - _PROBE_MM,
-                                  zf + 0.2, zc + a.barb_length_mm - 1.0))
+                                  zf + 0.2, zf + a.barb_ridges * a.barb_ridge_h_mm))
     ridge_out = _vol(body & _ring(a.channel_x_mm, a.barb_ridge_r_mm + 1.0, a.barb_ridge_r_mm + _PROBE_MM,
                                   zf + 0.2, zc + a.barb_length_mm + 1))
     # barb strength (REQ-022): shaft wall full between the narrowed channel and the shaft, foot full at its root
     wall_ring = _ring(a.channel_x_mm, a.barb_shaft_r_mm - _PROBE_MM, a.barb_channel_r_mm + _PROBE_MM, zf,
-                      zc + a.barb_length_mm - 0.5)
+                      zf + a.barb_ridges * a.barb_ridge_h_mm)
     wall_missing = _vol(wall_ring - body)
     foot_ring = _ring(a.channel_x_mm, a.barb_foot_r_mm - 0.1, a.barb_channel_r_mm + _PROBE_MM, zc, zc + 0.1)
     foot_missing = _vol(foot_ring - body)

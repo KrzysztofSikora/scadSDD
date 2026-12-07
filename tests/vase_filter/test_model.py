@@ -105,6 +105,27 @@ def test_barb_reinforced(built):
     assert root.volume / 0.1 >= 4 * old
 
 
+
+def test_barb_lead_in(built):
+    """REQ-023: gentle lead-in over every ridge and a slim nose — measured radii on the built barb."""
+    from build123d import Box, Pos
+
+    a, b = built.dimensions.airlift, built.dimensions.body
+
+    def r_at(z: float) -> float:
+        sec = built.body & (Pos(a.channel_x_mm, 0, z) * Box(8, 8, 0.02))
+        return sec.bounding_box().max.Y
+
+    top = b.total_mm + a.barb_length_mm
+    assert r_at(top - 0.02) == pytest.approx(a.barb_tip_r_mm, abs=0.03)
+    assert 2 * a.barb_tip_r_mm < p.value("airline_inner_diameter") - 0.5        # the hose starts freely
+    z_peak = b.total_mm + a.barb_foot_h_mm + a.barb_ridges * a.barb_ridge_h_mm - a.barb_ridge_h_mm \
+        + (a.barb_ridge_r_mm - a.barb_shaft_r_mm)
+    z_end = z_peak + (a.barb_ridge_r_mm - a.barb_shaft_r_mm) / math.tan(math.radians(p.value("barb_lead_in_deg")))
+    slope = math.degrees(math.atan((r_at(z_peak + 0.3) - r_at(z_end - 0.3)) / (z_end - z_peak - 0.6)))
+    assert slope == pytest.approx(p.value("barb_lead_in_deg"), abs=0.5)
+
+
 def test_outlet_symmetric(built):
     """REQ-021: spout tilted in the filter's symmetry plane, so everything above the chimney is mirror-symmetric."""
     from build123d import Align, Box, Pos
@@ -174,6 +195,9 @@ def test_suction_ears(built):
         ({"barb_channel_diameter": 2.0}, "Barb wall too thin"),
         ({"barb_foot_diameter": 7.0}, "overhangs the chimney"),
         ({"barb_foot_height": 0.5}, "Barb foot must be a cone"),
+        ({"barb_lead_in_deg": 5}, "Barb too short for its ridges"),
+        ({"barb_tip_diameter": 2.6}, "Barb tip"),
+        ({"barb_tip_diameter": 4.2}, "Barb tip"),
         ({"water_level": 120}, "not submerged"),
         ({"slot_pitch": 2.0}, "Slots too dense"),
         ({"slot_field_half_angle_deg": 89}, "reaches the corners"),
