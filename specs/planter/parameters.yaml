@@ -30,7 +30,7 @@
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.2.0"
+  spec_version: "5.3.0"
   units: "mm"
 
 parameters:
@@ -458,3 +458,29 @@ variants:
       groove_fade_height: 10.0
       groove_top_fade_height: 6.0
       render_color: [0.17, 0.17, 0.18]
+
+  - id: petal-crown
+    description: "Petal Crown — kielich kwiatu: 3 rzędy po 5 zachodzących, wypukłych płatków z żyłkami (rzędy przesunięte o pół płatka); górny rząd tworzy koronę płatków 12 mm ponad zbiornikiem wokół rantu wkładu; płaska podstawa."
+    outer_diameter: 140.0
+    height: 130.0
+    texture:
+      type: smooth
+    form:
+      type: petal_crown
+      base_diameter: 116.0
+      top_diameter: 150.0
+      base_curve: 5.0
+      wall_thickness: 2.0
+      crown_height: 12.0
+      crown_flare: 5.0
+      crown_dip_height: 1.0
+      petal_count: 5
+      petal_rows: 3
+      petal_first_row_height: 62.0
+      petal_arch_height: 22.0
+      petal_relief: 1.6
+      petal_bulge: 2.0
+      petal_bulge_fade: 12.0
+      vein_count: 9
+      vein_depth: 0.35
+      render_color: [0.93, 0.55, 0.78]

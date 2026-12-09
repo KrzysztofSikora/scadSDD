@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "spec_version": "5.2.0",
+  "spec_version": "5.3.0",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "medium",
@@ -14,10 +14,10 @@
       "twist_deg": 60.0
     }
   },
-  "generated_at": "2026-12-03T14:32:59.126080+00:00",
+  "generated_at": "2026-12-09T17:43:34.386228+00:00",
   "volumes": {
     "nominal_water_level_z_mm": 14.0,
-    "water_capacity_ml": 147.74181103565894,
+    "water_capacity_ml": 147.74188685553153,
     "soil_volume_ml": 1398.3580385739874
   },
   "functional": {
@@ -36,14 +36,14 @@
       "model": {
         "solid_count": 1,
         "is_valid": true,
-        "volume_mm3": 169581.32840526104,
-        "surface_area_mm2": 140900.00395733948,
+        "volume_mm3": 169580.3744610214,
+        "surface_area_mm2": 140900.25454240033,
         "bounding_box_mm": {
           "x": 140.0000002,
           "y": 140.0000002,
           "z": 127.0
         },
-        "mass_kg": 0.2153682870746815
+        "mass_kg": 0.21536707556549714
       },
       "features": {
         "outer_diameter_mm": 140.0,
@@ -62,11 +62,14 @@
         },
         "pattern_band_height_mm": 4.0,
         "pattern_helix_angle_deg": 31.892913354679898,
-        "label_text": "medium v5.2.0",
+        "label_text": "medium v5.3.0",
         "form": "cylinder",
         "belly_diameter_mm": null,
         "groove_count": null,
-        "groove_depth_mm": null
+        "groove_depth_mm": null,
+        "petal_count": null,
+        "petal_rows": null,
+        "crown_top_mm": null
       },
       "print_orientation": "upright"
     },
@@ -131,7 +134,7 @@
       "id": "reservoir_volume_positive",
       "description": "Bry\u0142a 'reservoir' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
       "expected": true,
-      "actual": 169581.32840526104,
+      "actual": 169580.3744610214,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -297,7 +300,7 @@
       "id": "water_capacity_positive",
       "description": "Zbiornik ma dodatni\u0105 pojemno\u015b\u0107 wody do poziomu nominalnego (zmierzone na geometrii).",
       "expected": "> 0 ml",
-      "actual": 147.74181103565894,
+      "actual": 147.74188685553153,
       "tolerance": null,
       "status": "passed",
       "message": ""

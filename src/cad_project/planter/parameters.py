@@ -29,9 +29,12 @@ import yaml
 from cad_project.parameters import SpecificationError
 from cad_project.planter.forms import (
     FORM_CYLINDER,
+    FORM_PETAL_CROWN,
     BowlDimensions,
     FormSpec,
+    PetalDimensions,
     derive_bowl,
+    derive_petal,
     parse_form,
 )
 from cad_project.planter.patterns import PATTERNS, TextureSpec
@@ -392,8 +395,8 @@ class PlanterDimensions:
     variant: Variant
     functional: FunctionalDimensions
     decor: DecorDimensions
-    bowl: BowlDimensions | None = None
-    """Set for the ``organic_bowl`` reservoir form (see forms.py)."""
+    bowl: BowlDimensions | PetalDimensions | None = None
+    """Set for the freeform reservoir forms ``organic_bowl`` / ``petal_crown`` (see forms.py)."""
 
 
 def derive_dimensions(variant: Variant) -> PlanterDimensions:
@@ -567,9 +570,10 @@ def derive_dimensions(variant: Variant) -> PlanterDimensions:
         if pattern.has_relief:
             raise SpecificationError(
                 f"Variant '{variant.id}': decorative pattern modules apply to the cylinder form "
-                "only — the organic_bowl form carries its own spiral grooves (use texture smooth)."
+                "only — the freeform forms carry their own surface (use texture smooth)."
             )
-        bowl = derive_bowl(
+        derive = derive_petal if variant.form.type == FORM_PETAL_CROWN else derive_bowl
+        bowl = derive(
             variant.form,
             functional,
             variant_id=variant.id,

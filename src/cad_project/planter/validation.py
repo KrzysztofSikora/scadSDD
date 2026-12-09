@@ -12,6 +12,7 @@ OCCT queries in this module) — never from the expected values.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,6 +25,7 @@ from cad_project.exports import ExportOutcome
 from cad_project.geom_utils import revolve_profile
 from cad_project.measurements import Measurements, measure
 from cad_project.planter import parameters as p
+from cad_project.planter.forms import PetalDimensions, _insert_envelope_radius
 from cad_project.planter.model import (
     INSERT,
     PART_NAMES,
@@ -144,7 +146,11 @@ def _radial_extent_mm(part: Part) -> float:
     every large freeform (B-spline) face — a lofted bowl's widest point lies
     inside its skin face, far from any edge."""
     best = 0.0
+    for vertex in part.vertices():
+        best = max(best, math.hypot(vertex.X, vertex.Y))
     for edge in part.edges():
+        if edge.geom_type == GeomType.LINE:
+            continue  # the distance to the axis is convex along a line: max at a vertex
         for k in range(17):
             pt = edge.position_at(k / 16)
             best = max(best, math.hypot(pt.X, pt.Y))
@@ -165,49 +171,62 @@ _FREEFORM_U_SAMPLES = 361
 _FREEFORM_V_SAMPLES = 128
 
 
-def _bowl_skin_min_radius(result: PlanterResult, z_lo: float, z_hi: float) -> float:
-    """Smallest radius of the bowl's outer boundary for z in [z_lo, z_hi]:
-    the exact 45 deg foot cone below the edge chamfer, the textured skin's
-    groove bottoms above it (analytic — the skin is lofted through these
-    exact values)."""
+def _skin_margin_mm(result: PlanterResult, r_of: Callable[[float], float], z_lo: float,
+                    z_hi: float) -> float:
+    """Smallest (outer boundary radius − region radius r_of(z)) for z in
+    [z_lo, z_hi], analytic — the freeform skin is built through these exact
+    values. Below the edge chamfer the 45 deg foot cone; up to the reservoir
+    top the profile minus the groove depth (the petal relief only adds
+    material, so the cup profile is a lower bound); above it the Petal
+    Crown's inner face (no material above the top of other forms)."""
     b = result.dimensions.bowl
     assert b is not None
     c = p.EDGE_CHAMFER_MM
     r_c = b.outer_radius(c)
-    zs = np.arange(max(0.0, z_lo), min(b.reservoir_height_mm, z_hi) + 0.05, 0.05)
-    return float(min(
-        (r_c - c + z) if z < c else (b.outer_radius(z) - b.groove_amplitude(z)) for z in zs
-    ))
+    h = b.reservoir_height_mm
+    zs = np.arange(max(0.0, z_lo), min(h, z_hi) + 0.05, 0.05)
+    margins = [((r_c - c + z) if z < c else (b.outer_radius(z) - b.groove_amplitude(z))) - r_of(z)
+               for z in zs]
+    if isinstance(b, PetalDimensions) and z_hi > h:
+        margins += [b.crown_inner_radius(z) - r_of(z)
+                    for z in np.arange(h, min(z_hi, b.crown_top_mm) + 0.05, 0.05)]
+    return float(min(margins))
 
 
-def _reservoir_material(result: PlanterResult, region: Part, r_max: float, z_lo: float,
-                        z_hi: float) -> tuple[Part | None, str]:
-    """``reservoir ∩ region`` (region inside radius ``r_max``, z in [z_lo, z_hi]).
+def _reservoir_material(result: PlanterResult, region: Part, r_max: float | Callable[[float], float],
+                        z_lo: float, z_hi: float) -> tuple[Part | None, str]:
+    """``reservoir ∩ region`` (region inside radius ``r_max`` — a constant or
+    a function of z — for z in [z_lo, z_hi]).
 
-    Cylinder: the plain boolean. Organic Bowl: the bowl is the solid bounded
-    by its outer skin minus its cavity, so inside the skin (checked
-    analytically: groove bottoms > ``r_max`` over the region's height) the
-    intersection is exactly ``region (below the top) − cavity`` — the same
-    result without a boolean against the lofted skin (those took minutes
-    and up to 8 GB of RAM).
+    Cylinder: the plain boolean. Freeform forms (Organic Bowl, Petal Crown):
+    the pot is the solid bounded by its outer skin minus its cavity, so
+    inside the skin (checked analytically: the skin stays outside the
+    region's radius at every height) the intersection is exactly ``region
+    (below the top) − cavity`` — the same result without a boolean against
+    the freeform skin (those took minutes and up to 8 GB of RAM).
     """
     b = result.dimensions.bowl
     if b is None:
         return result.reservoir.part & region, "boolean"
-    skin_r = _bowl_skin_min_radius(result, z_lo, z_hi)
-    if skin_r <= r_max:
-        raise ValueError(f"region (r <= {r_max:.2f}) reaches the bowl skin (r >= {skin_r:.2f})")
-    below_top = Pos(0, 0, -1) * Cylinder(r_max + 1, b.reservoir_height_mm + 1,
+    r_of = r_max if callable(r_max) else (lambda _z: r_max)
+    margin = _skin_margin_mm(result, r_of, z_lo, z_hi)
+    if margin <= 0:
+        raise ValueError(f"region reaches the outer skin (margin {margin:.2f} mm)")
+    below_top = Pos(0, 0, -1) * Cylinder(_radial_extent_mm(region) + 1, b.reservoir_height_mm + 1,
                                          align=(Align.CENTER, Align.CENTER, Align.MIN))
     return (region & below_top) - result.reservoir.cavity, (
-        f"region − cavity (skin r >= {skin_r:.2f} > {r_max:.2f})")
+        f"region − cavity (skin >= {margin:.2f} mm outside the region)")
 
 
 def _interference_check(name_a: str, a: Part, name_b: str, b: Part,
                         result: PlanterResult | None = None) -> ValidationCheck:
     if result is not None and result.dimensions.bowl is not None:
-        hit, _how = _reservoir_material(result, b, _radial_extent_mm(b), 0.0,
-                                        result.dimensions.bowl.reservoir_height_mm)
+        # The insert's radius at each height: its envelope (column, funnel,
+        # body, seat), never more than its measured extent (the rim).
+        f, r_ext = result.dimensions.functional, _radial_extent_mm(b)
+        hit, _how = _reservoir_material(
+            result, b, lambda z: min(r_ext, max(_insert_envelope_radius(z, f), 0.0)) if z >= 0 else r_ext,
+            0.0, b.bounding_box().max.Z)
         overlap = hit.volume if hit is not None else 0.0
     else:
         overlap = (a & b).volume
@@ -267,7 +286,7 @@ def not_applicable_checks(result: PlanterResult) -> dict[str, str]:
     if result.dimensions.bowl is not None:
         return {
             "pattern_confined_to_decor_zone": (
-                "forma organic_bowl nie przyjmuje wzorów dekoracyjnych "
+                f"forma {result.dimensions.variant.form.type} nie przyjmuje wzorów dekoracyjnych "
                 "(derive_dimensions wymusza texture: smooth); interfejs wkładu "
                 "sprawdzają rim_seat_matches_insert i insert_clearance_min"
             ),

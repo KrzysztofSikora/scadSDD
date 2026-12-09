@@ -7,6 +7,12 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`self-watering-planter-001` v5.3.0 — wariant `petal-crown`**: nowa
+  osłonka w kształcie kwiatu. Kielich ma 3 rzędy po 5 zachodzących płatków
+  z żyłkami, rzędy są przesunięte o pół płatka. Górny rząd tworzy koronę
+  płatków 12 mm ponad zbiornikiem, wokół rantu wkładu. Szerokość Ø160,
+  druk bez podpór (nawis maks. 40°). Wkład i pozostałe warianty bez zmian
+  (REQ-029).
 - **`vase-shrimp-filter-001` v1.11.0 — króciec bardziej zwężany**: nad
   każdym zadziorem łagodny skos 10° od pionu (było 12°), a na końcu
   stożkowy nos do Ø3,0 zamiast fazki 0,4 mm, więc wężyk łatwiej się

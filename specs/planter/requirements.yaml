@@ -227,3 +227,14 @@ requirements:
       - "test:tests/planter/test_forms.py::test_bowl_has_no_rim_and_a_rounded_opening"
       - "test:tests/planter/test_exports.py::test_bowl_stl_mesh_is_fine"
       - "check:reservoir_printable_without_supports"
+
+  - id: REQ-029
+    text: "Nowy wariant osłonki „Petal Crown” (kwiat jak na zdjęciu referencyjnym): kielich z 3 rzędów po 5 zachodzących, wypukłych płatków z delikatnymi żyłkami, rzędy przesunięte o pół płatka; górny rząd tworzy koronę płatków ponad zbiornikiem wokół rantu wkładu (zaokrąglone czubki, wcięcia między płatkami); płaska podstawa; druk bez podpór; wkład bez zmian (tylko osłonka)."
+    source: "użytkownik, 2026-12-09 (obraz referencyjny kwiatu, „wygeneruj kolejny model doniczki bazując na tym co już jest, wkładu nie modyfikuj tylko osłonkę”; wybory: „B: korona płatków”, „5 w rzędzie”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_forms.py::test_petal_crown_shape_matches_the_design"
+      - "check:rim_seat_matches_insert"
+      - "check:insert_clearance_min"
+      - "check:reservoir_printable_without_supports"
+      - "check:reservoir_floor_closed"

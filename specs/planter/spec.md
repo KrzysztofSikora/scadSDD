@@ -11,9 +11,16 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Self-Watering Planter             |
 | Identyfikator modelu  | `self-watering-planter-001`       |
-| Wersja specyfikacji   | `5.2.0`                           |
+| Wersja specyfikacji   | `5.3.0`                           |
 | Jednostki             | milimetry (mm)                    |
 | Materiał / proces     | PETG, FDM, dysza 0.4 mm, stół 220×220 mm, bez podpór |
+
+**v5.3.0** (polecenie użytkownika): nowa **forma osłonki** „Petal Crown”
+(wariant `petal-crown`) — kielich kwiatu z 3 rzędów po 5 zachodzących
+płatków z żyłkami; górny rząd tworzy koronę płatków ponad zbiornikiem
+wokół rantu wkładu. Wkład bez zmian, istniejące warianty bez zmian (poza
+etykietą wersji na dnie). Patrz „Formy zbiornika” i `decisions.md`
+(„v5.3.0”).
 
 **v5.1.0** (polecenie użytkownika): nowa **forma osłonki** „Organic Bowl”
 (wariant `organic-bowl`) — kulista misa (jak na zdjęciu referencyjnym:
@@ -128,6 +135,7 @@ Maszynowym źródłem prawdy jest [`specs/planter/parameters.yaml`](parameters.y
 | `medium-waves` | 140.0 mm | 130.0 mm | `waves`: głębokość 1.5 mm, 18 fal, bez skrętu |
 | `medium-diamonds` | 140.0 mm | 130.0 mm | `diamonds`: głębokość 1.0 mm, 16 + 16 żeberek, skręt ±50° |
 | `organic-bowl` | 140.0 mm (interfejs wkładu); brzusiec 180.0 mm | 130.0 mm | forma `organic_bowl` — patrz niżej |
+| `petal-crown` | 140.0 mm (interfejs wkładu); kielich Ø116 → Ø150, płatki do Ø160 | 130.0 mm; korona płatków do 139 mm | forma `petal_crown` — patrz niżej |
 
 Cały zakres średnic 80–200 mm działa: kolumna knotowa skaluje się z
 doniczką, `Ø = min(50, D − 44)` (np. Ø36 dla D = 80 mm) — REQ-017.
@@ -145,7 +153,7 @@ Blok poniżej musi być identyczny z `parameters.yaml` (sprawdza to
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.2.0"
+  spec_version: "5.3.0"
   units: "mm"
 
 parameters:
@@ -573,9 +581,35 @@ variants:
       groove_fade_height: 10.0
       groove_top_fade_height: 6.0
       render_color: [0.17, 0.17, 0.18]
+
+  - id: petal-crown
+    description: "Petal Crown — kielich kwiatu: 3 rzędy po 5 zachodzących, wypukłych płatków z żyłkami (rzędy przesunięte o pół płatka); górny rząd tworzy koronę płatków 12 mm ponad zbiornikiem wokół rantu wkładu; płaska podstawa."
+    outer_diameter: 140.0
+    height: 130.0
+    texture:
+      type: smooth
+    form:
+      type: petal_crown
+      base_diameter: 116.0
+      top_diameter: 150.0
+      base_curve: 5.0
+      wall_thickness: 2.0
+      crown_height: 12.0
+      crown_flare: 5.0
+      crown_dip_height: 1.0
+      petal_count: 5
+      petal_rows: 3
+      petal_first_row_height: 62.0
+      petal_arch_height: 22.0
+      petal_relief: 1.6
+      petal_bulge: 2.0
+      petal_bulge_fade: 12.0
+      vein_count: 9
+      vein_depth: 0.35
+      render_color: [0.93, 0.55, 0.78]
 ```
 
-## Formy zbiornika (v5.1.0)
+## Formy zbiornika (v5.1.0, v5.3.0)
 
 Wariant może mieć pole `form` (domyślnie `cylinder` — zbiornik jak dotąd).
 Forma zmienia wyłącznie sylwetkę zewnętrznej osłonki; `outer_diameter`
@@ -627,6 +661,51 @@ faktury), `groove_twist_deg`, `groove_fade_height`,
   całej wysokości; dno szersze niż kolumna; brzusiec ≤ `outer_diameter_max`
   i stół; wzory dekoracyjne
   (`texture`) tylko `smooth`.
+
+**`petal_crown`** (v5.3.0) — parametry: `base_diameter`, `top_diameter`,
+`base_curve`, `wall_thickness` (= `wall_thickness` systemu),
+`crown_height`, `crown_flare`, `crown_dip_height`, `petal_count`,
+`petal_rows`, `petal_first_row_height`, `petal_arch_height`,
+`petal_relief`, `petal_bulge`, `petal_bulge_fade`, `vein_count`,
+`vein_depth`, opcjonalnie `render_color`.
+
+* Kielich: `R0(z) = R_top − (R_top − R_base)(1 − z/H_res)^n` dla `z ≤ H_res`
+  (`n` = `base_curve`), nad zbiornikiem korona `R0 = R_top +
+  crown_flare·s²`, `s = (z − H_res)/crown_height`.
+* Powierzchnia zewnętrzna `r(θ, z) = R0(z) + relief(θ, z)`, relief ≥ 0 =
+  maksimum po rzędach z `smoothstep((z_k(θ) − z)/0.8 mm)·wysokość_k`:
+  * rząd `k` (od dołu): `petal_count` płatków przesuniętych o pół płatka
+    względem sąsiedniego rzędu; górna krawędź płatka to łuk
+    `z_k(θ) = tip_k − arch·(1 − √(1 − u²))`, `u ∈ [−1, 1]` w poprzek płatka;
+  * czubki rzędów równomiernie od `petal_first_row_height` do
+    `H_res + crown_height` (czubki górnego rzędu = szczyt korony);
+    łuk górnego rzędu = `crown_height − crown_dip_height`, więc wcięcia
+    korony kończą się `crown_dip_height` nad zbiornikiem;
+  * wysokość płatka = `(rows − 1 − k)·petal_relief` + wybrzuszenie
+    `(petal_bulge − vein_depth·żyłka(u))·√(1 − u²)`, narastające przez
+    `petal_bulge_fade` poniżej krawędzi; `vein_count` żyłek
+    `(1 − cos(π·N·(u + 1)))/2`. Niższy rząd stoi dalej, więc każda
+    krawędź płatka jest stopniem skierowanym w górę (bez nawisu).
+* Korona: nad `H_res` istnieje tylko górny rząd; jej lico wewnętrzne
+  `R0 − w` musi być poza licem rantu wkładu (`≥ R_ścianki`) — wkład
+  wyjmuje się, chwytając rant między płatkami. Na wysokości `H_res`
+  płaski pierścień od gniazda do lica korony.
+* Wnętrze: przesunięty profil kielicha (`R0 − w`), przy otworze stożek
+  40° do niezmienionego interfejsu wkładu (pas `R_in` + gniazdo 45°), jak
+  w `organic_bowl`; ścianka nigdy cieńsza niż `w`. Dno płaskie, pełne.
+* Bryła: powierzchnie płatków, fazowania, paska rantu i lica korony to
+  B-spline stopnia 1 przez siatkę próbek `r(θ, z)` (96 punktów na płatek,
+  krok 0.6 mm; nad zbiornikiem 24 rzędy do krawędzi korony), zszyte z
+  płaskim dnem, płaską górą na `H_res` i analitycznym interfejsem wkładu —
+  bez booleanów ze skórą; bez wytłoczonego oznaczenia na dnie.
+* Warunki (`SpecificationError`, nigdy dopasowanie): `w` = systemowa,
+  `base_diameter < top_diameter`, `base_curve ≥ 1`, lico korony poza rantem
+  wkładu, `0 < crown_dip_height < crown_height`, `petal_count ≥ 3`,
+  `petal_rows ≥ 2`, czubki rzędów (poza górnym) między dnem a `H_res`,
+  `0 ≤ vein_depth ≤ petal_bulge`; spadki (zewnątrz z płatkami, wewnątrz,
+  lico korony) `≤ max_overhang_angle_deg`; szerokość ≤ `outer_diameter_max`
+  i stół; luz do obwiedni wkładu `≥ fit_clearance`; dno szersze niż
+  kolumna; wzory dekoracyjne (`texture`) tylko `smooth`.
 
 ## Geometria
 

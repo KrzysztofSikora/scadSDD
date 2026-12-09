@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 from build123d import (
@@ -59,7 +60,7 @@ from build123d.geometry import VectorLike
 from cad_project.geom_utils import as_part, revolve_profile
 from cad_project.parameters import SpecificationError
 from cad_project.planter import parameters as p
-from cad_project.planter.forms import BowlDimensions
+from cad_project.planter.forms import BowlDimensions, PetalDimensions
 from cad_project.planter.parameters import FunctionalDimensions, PlanterDimensions
 from cad_project.planter.patterns import PATTERNS, TextureSpec
 
@@ -90,6 +91,9 @@ class ReservoirFeatures:
     belly_diameter_mm: float | None = None
     groove_count: int | None = None
     groove_depth_mm: float | None = None
+    petal_count: int | None = None
+    petal_rows: int | None = None
+    crown_top_mm: float | None = None
 
 
 @dataclass(frozen=True)
@@ -284,7 +288,8 @@ def _bowl_section(b: BowlDimensions, z: float) -> Wire:
     return Wire([Edge.make_spline(pts, periodic=True)])
 
 
-def _bowl_cavity_solids(b: BowlDimensions, f: FunctionalDimensions) -> tuple[Solid, Part]:
+def _bowl_cavity_solids(b: BowlDimensions | PetalDimensions, f: FunctionalDimensions,
+                        *, ruled_step_mm: float | None = None) -> tuple[Solid, Part]:
     """Inner space of the bowl as (wall loft, interface revolve).
 
     Wall loft: circles on the inner profile (plain B-spline: fast booleans
@@ -294,11 +299,13 @@ def _bowl_cavity_solids(b: BowlDimensions, f: FunctionalDimensions) -> tuple[Sol
     """
     h, r_in, r_seat = b.reservoir_height_mm, f.reservoir_inner_radius_mm, f.seat_radius_mm
     z_if = b.interface_start_mm()
-    zs = [float(z) for z in np.linspace(b.smooth_base_height_mm, z_if,
-                                        _BOWL_CAVITY_SECTIONS)[:-1]]
+    n_sections = (_BOWL_CAVITY_SECTIONS if ruled_step_mm is None
+                  else max(2, math.ceil((z_if - b.smooth_base_height_mm) / ruled_step_mm) + 1))
+    zs = [float(z) for z in np.linspace(b.smooth_base_height_mm, z_if, n_sections)[:-1]]
     zs.insert(0, b.floor_thickness_mm)
     circles = [Wire.make_circle(b.inner_radius(z), Plane.XY.offset(z)) for z in zs]
-    loft = Solid.make_loft([*circles, Wire.make_circle(r_in, Plane.XY.offset(z_if))])
+    loft = Solid.make_loft([*circles, Wire.make_circle(r_in, Plane.XY.offset(z_if))],
+                           ruled=ruled_step_mm is not None)
     interface = revolve_profile(
         [(0.0, z_if), (r_in, z_if), (r_in, h - (r_seat - r_in)), (r_seat, h), (0.0, h)]
     )
@@ -345,7 +352,7 @@ def _build_bowl_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
     the report and the release manifest instead.
     """
     f, b = dims.functional, dims.bowl
-    assert b is not None
+    assert isinstance(b, BowlDimensions)
     c = p.EDGE_CHAMFER_MM
     h, r_seat = b.reservoir_height_mm, f.seat_radius_mm
     r_c = b.outer_radius(c)
@@ -390,7 +397,182 @@ def _build_bowl_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
     return ReservoirPartResult(part=part, features=features, cavity=cavity)
 
 
+# Petal Crown surface resolution (deterministic): grid points per petal
+# around, the vertical step below the reservoir top and the rows across the
+# crown. Fine enough for the veins (~10 points per vein) and the petal edges
+# (ramp PETAL_EDGE_MM). The grid is the pole net of a degree-1 B-spline
+# surface: each cell is a bilinear patch between two vertical columns, so its
+# slope never exceeds that of its columns (checked by derive_petal) — no
+# facet can tilt into an overhang, and the whole surface is ONE face.
+_PETAL_POINTS_PER_PETAL = 96
+_PETAL_Z_STEP_MM = 0.6
+_PETAL_CROWN_ROWS = 24
+_PETAL_SEW_TOLERANCE_MM = 1e-4
+# Inner wall of the Petal Crown: a RULED loft (cones between circles every
+# 1 mm), not a smooth spline — the cup narrows along the insert's funnel and
+# bends into the 40 deg interface cone, where an interpolating spline dips
+# inwards between sections (measured 0.22 mm insert gap at z 124.4 instead of
+# the derived >= 0.5). Between ruled sections the radius is interpolated
+# linearly, as is the insert envelope, so the gap never drops below the
+# sampled one.
+_PETAL_CAVITY_STEP_MM = 1.0
+
+
+def _bilinear_face(grid: np.ndarray) -> tuple[Any, Any]:
+    """(Geom surface, TopoDS face) of a degree-1 B-spline through a
+    (rows, columns, 3) grid, periodic in the columns (counter-clockwise
+    around Z); rows go up. The pole net IS the surface at the grid points."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+    from OCP.collections import Array1_double, Array1_int, Array2_gp_Pnt
+    from OCP.Geom import Geom_BSplineSurface
+    from OCP.gp import gp_Pnt
+
+    rows, cols, _ = grid.shape
+    poles = Array2_gp_Pnt(1, cols, 1, rows)
+    for i in range(cols):
+        for j in range(rows):
+            poles.SetValue(i + 1, j + 1, gp_Pnt(*(float(v) for v in grid[j, i])))
+    u_knots, u_mult = Array1_double(1, cols + 1), Array1_int(1, cols + 1)
+    for i in range(cols + 1):
+        u_knots.SetValue(i + 1, float(i))
+        u_mult.SetValue(i + 1, 1)
+    v_knots, v_mult = Array1_double(1, rows), Array1_int(1, rows)
+    for j in range(rows):
+        v_knots.SetValue(j + 1, float(j))
+        v_mult.SetValue(j + 1, 2 if j in (0, rows - 1) else 1)
+    surface = Geom_BSplineSurface(poles, u_knots, v_knots, u_mult, v_mult, 1, 1, True, False)
+    return surface, BRepBuilderAPI_MakeFace(surface, 1e-6).Face()
+
+
+def _horizontal_face(surface: Any, v: float, z: float, hole: Any = None) -> Any:
+    """Planar face at height z bounded by the v-iso curve of a grid surface
+    (the same curve as that surface's edge, so sewing joins them exactly),
+    optionally holed by a closed edge."""
+    from OCP.BRepBuilderAPI import (
+        BRepBuilderAPI_MakeEdge,
+        BRepBuilderAPI_MakeFace,
+        BRepBuilderAPI_MakeWire,
+    )
+    from OCP.gp import gp_Dir, gp_Pln, gp_Pnt
+    from OCP.ShapeFix import ShapeFix_Face
+
+    outer = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(surface.VIso(float(v))).Edge()).Wire()
+    mf = BRepBuilderAPI_MakeFace(gp_Pln(gp_Pnt(0.0, 0.0, z), gp_Dir(0.0, 0.0, 1.0)), outer, True)
+    if hole is not None:
+        mf.Add(BRepBuilderAPI_MakeWire(hole).Wire())
+    fix = ShapeFix_Face(mf.Face())
+    fix.FixOrientation()
+    fix.Perform()
+    return fix.Face()
+
+
+def _petal_cavity_shell(b: PetalDimensions, f: FunctionalDimensions) -> tuple[list[Face], Part, Edge]:
+    """Exact inner faces (wall loft + floor + insert interface, as for the
+    Organic Bowl), sewn, and the 45 deg seat's top circle (shared with the
+    top face)."""
+    wall_loft, interface = _bowl_cavity_solids(b, f, ruled_step_mm=_PETAL_CAVITY_STEP_MM)
+    z_if = b.interface_start_mm()
+    faces = [
+        *_faces_of(interface, GeomType.CYLINDER, GeomType.CONE),
+        *[fc for fc in wall_loft.faces() if fc.geom_type != GeomType.PLANE],
+        *_planar_faces_between(wall_loft, -1.0, z_if - 1e-3),
+    ]
+    sewn = Shell(faces)
+    h, r_seat = b.reservoir_height_mm, f.seat_radius_mm
+    seat = [e for e in sewn.edges()
+            if abs(e.center().Z - h) < 1e-6 and abs(e.radius - r_seat) < 1e-6]
+    if len(seat) != 1:
+        raise RuntimeError("Petal Crown: seat circle of the insert interface not found")
+    return list(sewn.faces()), as_part(wall_loft) + interface, seat[0]
+
+
+def petal_surface_grids(b: PetalDimensions, chamfer: float) -> dict[str, np.ndarray]:
+    """Grids (rows, columns, 3) of the Petal Crown's outer surfaces: the 45
+    deg chamfer ring, the petal surface (rows at fixed Z below the reservoir
+    top, then at fractions of the local rim height, so the last row IS the
+    scalloped rim), the rim strip and the crown's inner face (from the
+    reservoir top up to the rim)."""
+    h = b.reservoir_height_mm
+    n = b.petal_count * _PETAL_POINTS_PER_PETAL
+    th = 2 * math.pi * np.arange(n) / n
+    cos_t, sin_t = np.cos(th), np.sin(th)
+    rim = b.top_edge(th)
+
+    def ring(r: np.ndarray, z: np.ndarray | float) -> np.ndarray:
+        z_arr = np.broadcast_to(np.asarray(z, dtype=float), r.shape)
+        return np.stack([r * cos_t, r * sin_t, z_arr], axis=-1)
+
+    r0 = np.vectorize(b.outer_radius)
+    n_z = max(2, math.ceil((h - chamfer) / _PETAL_Z_STEP_MM))
+    zs = np.linspace(chamfer, h, n_z + 1)
+    s = np.arange(1, _PETAL_CROWN_ROWS + 1) / _PETAL_CROWN_ROWS
+    crown_z = [h + si * (rim - h) for si in s]
+    outer = np.stack([ring(r0(z) + b.relief(th, z), z) for z in [*zs, *crown_z]])
+    foot = ring(np.hypot(outer[0, :, 0], outer[0, :, 1]) - chamfer, 0.0)
+    inner = np.stack([ring(r0(z) - b.wall_thickness_mm, z) for z in [np.full(n, h), *crown_z]])
+    return {
+        "chamfer": np.stack([foot, outer[0]]),
+        "petals": outer,
+        "rim": np.stack([outer[-1], inner[-1]]),
+        "crown_inner": inner,
+    }
+
+
+def _build_petal_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
+    """Petal Crown: four degree-1 B-spline faces (chamfer, petals, rim strip,
+    crown inner face) + flat bottom and top faces + the exact inner wall and
+    insert interface of the Organic Bowl, sewn into one closed solid — no
+    booleans with the petal surface (a face-per-triangle mesh gave a 630 MB
+    STEP; this one is ~12 MB and builds in about a second)."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing
+    from OCP.ShapeFix import ShapeFix_Solid
+    from OCP.TopoDS import TopoDS
+
+    f, b = dims.functional, dims.bowl
+    assert isinstance(b, PetalDimensions)
+    c = p.EDGE_CHAMFER_MM
+    h = b.reservoir_height_mm
+    grids = petal_surface_grids(b, c)
+    surfaces = {k: _bilinear_face(g) for k, g in grids.items()}
+    cavity_faces, cavity, seat = _petal_cavity_shell(b, f)
+    bottom = _horizontal_face(surfaces["chamfer"][0], 0.0, 0.0)
+    top = _horizontal_face(surfaces["crown_inner"][0], 0.0, h, hole=seat.wrapped)
+    sewing = BRepBuilderAPI_Sewing(_PETAL_SEW_TOLERANCE_MM)
+    for face in [bottom, top, *(fc for _s, fc in surfaces.values()), *(fc.wrapped for fc in cavity_faces)]:
+        sewing.Add(face)
+    sewing.Perform()
+    if sewing.NbFreeEdges() or sewing.NbMultipleEdges():
+        raise RuntimeError(
+            f"Petal Crown: shell not closed ({sewing.NbFreeEdges()} free, "
+            f"{sewing.NbMultipleEdges()} multiple edges)")
+    fix = ShapeFix_Solid(BRepBuilderAPI_MakeSolid(TopoDS.Shell(sewing.SewedShape())).Solid())
+    fix.Perform()
+    part = as_part(Solid(fix.Solid()))
+    features = ReservoirFeatures(
+        outer_diameter_mm=2 * b.belly_radius_mm,
+        functional_wall_outer_diameter_mm=2 * f.wall_outer_radius_mm,
+        inner_diameter_mm=2 * f.reservoir_inner_radius_mm,
+        height_mm=h,
+        wall_thickness_mm=b.wall_thickness_mm,
+        floor_thickness_mm=p.FLOOR_THICKNESS_MM,
+        seat_chamfer_mm=f.seat_radius_mm - f.reservoir_inner_radius_mm,
+        edge_chamfer_mm=c,
+        pattern=dims.decor.texture,
+        pattern_band_height_mm=0.0,
+        pattern_helix_angle_deg=0.0,
+        label_text="",
+        form=dims.variant.form.type,
+        belly_diameter_mm=2 * b.belly_radius_mm,
+        petal_count=b.petal_count,
+        petal_rows=b.petal_rows,
+        crown_top_mm=b.crown_top_mm,
+    )
+    return ReservoirPartResult(part=part, features=features, cavity=cavity)
+
+
 def build_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
+    if isinstance(dims.bowl, PetalDimensions):
+        return _build_petal_reservoir(dims)
     if dims.bowl is not None:
         return _build_bowl_reservoir(dims)
     f, dec = dims.functional, dims.decor

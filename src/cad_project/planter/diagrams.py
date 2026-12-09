@@ -73,12 +73,42 @@ def _section_polygons(shape: Shape, angle_deg: float, sign: float, radius: float
     return loops
 
 
+def _petal_reservoir_section(result: PlanterResult, angle_deg: float, sign: float) -> list[np.ndarray]:
+    """Petal Crown reservoir half-section from the SAME functions the solid is
+    built from (outer surface r(θ, z), crown inner face, inner wall, seat) —
+    booleans of a section box with the degree-1 B-spline petal skin are
+    unreliable in OCCT (empty results), so the diagram does not cut it."""
+    from cad_project.planter.forms import PetalDimensions
+
+    b = result.dimensions.bowl
+    assert isinstance(b, PetalDimensions)
+    f = result.dimensions.functional
+    th = math.radians(angle_deg)
+    c, h = p.EDGE_CHAMFER_MM, b.reservoir_height_mm
+    rim = float(b.top_edge(th))
+    z_out = np.concatenate([np.arange(c, rim, 0.2), [rim]])
+    outer = [(float(b.surface_radius(th, z)), float(z)) for z in z_out]
+    crown = [(b.crown_inner_radius(float(z)), float(z)) for z in z_out[::-1] if z >= h]
+    z_seat = h - (f.seat_radius_mm - f.reservoir_inner_radius_mm)
+    z_in = np.concatenate([np.arange(z_seat, p.FLOOR_THICKNESS_MM, -0.2), [p.FLOOR_THICKNESS_MM]])
+    inner = [(f.seat_radius_mm, h), *[(b.inner_radius(float(z)), float(z)) for z in z_in]]
+    pts = [(0.0, 0.0), (outer[0][0] - c, 0.0), *outer, *crown, (b.crown_inner_radius(h), h),
+           *inner, (0.0, p.FLOOR_THICKNESS_MM)]
+    return [np.asarray([(sign * u, z) for u, z in pts])]
+
+
 def _left_half_angle(result: PlanterResult) -> float:
     """A funnel slot direction as close to 180 deg as possible."""
     from cad_project.planter.model import funnel_slot_layout
 
     slots = funnel_slot_layout(result.dimensions.functional) or [180.0]
     return min(slots, key=lambda a: abs(a - 180.0))
+
+
+def _is_petal(result: PlanterResult) -> bool:
+    from cad_project.planter.forms import PetalDimensions
+
+    return isinstance(result.dimensions.bowl, PetalDimensions)
 
 
 def render_section_diagram(result: PlanterResult, path: Path) -> RenderOutcome:
@@ -100,7 +130,7 @@ def _render(result: PlanterResult, path: Path) -> RenderOutcome:
     bowl = result.dimensions.bowl
     max_outer_r = bowl.belly_radius_mm if bowl is not None else f.outer_diameter_mm / 2
     big_r = max_outer_r + 2
-    z_max = f.height_mm
+    z_max = f.height_mm if not _is_petal(result) else result.reservoir.part.bounding_box().max.Z
     halves = ((0.0, 1.0), (_left_half_angle(result), -1.0))  # right = tube, left = slotted valley
 
     fig, ax = plt.subplots(figsize=(11, 9.5), dpi=150)
@@ -112,7 +142,10 @@ def _render(result: PlanterResult, path: Path) -> RenderOutcome:
     )
     for name, shape in layers:
         for angle, sign in halves:
-            loops = _section_polygons(shape, angle, sign, big_r, z_max)
+            if name == "reservoir" and _is_petal(result):
+                loops = _petal_reservoir_section(result, angle, sign)
+            else:
+                loops = _section_polygons(shape, angle, sign, big_r, z_max)
             if not loops:
                 continue
             verts, codes = [], []

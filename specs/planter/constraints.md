@@ -96,8 +96,24 @@
   walcowej (romby) albo pokrywające się walce obrotowe i skręcone
   psują operacje boolowskie, więc drugi zestaw żeberek nie ma rdzenia, a
   pasy cofają się 0.3 mm pod rdzeń reliefu.
+* **Petal Crown (v5.3.0)**: powierzchnia płatków to jedna ściana B-spline
+  stopnia 1 (siatka biegunów: krok 0.6 mm w pionie, 96 punktów na płatek;
+  każda komórka to płat dwuliniowy między pionowymi kolumnami, więc spadek
+  nie przekracza spadku kolumn). Bryła ma 10 ścian, budowa kilka sekund,
+  STEP ~12 MB (wersja „ściana na trójkąt” dawała 630 MB). Objętość
+  zbiornika w raporcie jest przybliżona (+~1.7%, domyślne całkowanie OCCT
+  na 480 przęsłach B-spline; dokładna ≈ 355 840 mm³).
+  Operacje boolowskie z tą skórą są w OCCT zawodne (cięcia pudełkiem
+  dają pusty wynik) albo trwają minuty — kontrole wnętrza liczone na
+  wnęce z analitycznym dowodem (jak misa), diagram przekroju rysowany z
+  tych samych funkcji co bryła; na renderze 3D przekroju złożenia
+  (`assembly-section.png`) zbiornik nie jest widoczny.
+  Nawis liczony na próbkach `r(θ, z)` przed budową (zewnątrz 39.8°,
+  wewnątrz 40.0°) i skanem bryły. Korona płatków wystaje 12 mm ponad
+  zbiornik; wkład wyjmuje się, chwytając rant między płatkami (lico
+  korony 4.8 mm od rantu). Bez wytłoczonego oznaczenia na dnie (jak misa).
 * Sprawdzenia, które z założenia nie dotyczą wariantu, raport wymienia w
   `not_applicable_checks` (z powodem) — np. `pattern_confined_to_decor_zone`
-  dla formy `organic_bowl`, która nie przyjmuje wzorów.
+  dla form `organic_bowl` i `petal_crown`, które nie przyjmują wzorów.
   `tools/check_requirements.py` pomija je w tym raporcie, ale sprawdzenie
   musi przejść w co najmniej jednym innym.

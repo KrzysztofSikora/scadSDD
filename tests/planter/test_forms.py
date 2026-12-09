@@ -10,16 +10,25 @@ from __future__ import annotations
 import json
 import math
 
+import numpy as np
 import pytest
 from build123d import Align, Box, Cylinder, Pos, import_step
 
 from cad_project.parameters import SpecificationError
 from cad_project.planter import parameters as p
-from cad_project.planter.forms import FORM_ORGANIC_BOWL, FormSpec, derive_bowl
+from cad_project.planter.forms import (
+    FORM_ORGANIC_BOWL,
+    FORM_PETAL_CROWN,
+    FormSpec,
+    PetalDimensions,
+    derive_bowl,
+    derive_petal,
+)
 from cad_project.planter.model import print_oriented
 from cad_project.planter.validation import (
     _floor_closed_check,
     _insert_clearance_check,
+    _interference_check,
     _radial_extent_mm,
     _rim_seat_check,
     max_overhang_angle_deg,
@@ -202,3 +211,103 @@ def test_bowl_floor_holds_the_wick_and_water(bowl_result):
     hit = bowl_result.reservoir.part & probe
     # only the embossed label touches the floor surface layer
     assert hit is None or hit.volume < 0.1 * probe.volume
+
+
+# --- Petal Crown (v5.3.0, REQ-029) -------------------------------------------
+
+PETAL = "petal-crown"
+
+
+def test_petal_crown_shape_matches_the_design(petal_result, built_result):
+    """REQ-029: a cup widening upwards, covered by staggered rows of
+    `petal_count` petals whose lower rows stand further out (every petal edge
+    faces upwards), ending above the reservoir in a scalloped crown of the
+    top row's petals — the insert and its seat are unchanged."""
+    b = petal_result.dimensions.bowl
+    assert isinstance(b, PetalDimensions)
+    f = petal_result.reservoir.features
+    assert f.form == FORM_PETAL_CROWN
+    assert f.petal_count == 5 and f.petal_rows == b.petal_rows
+    assert b.base_radius_mm < b.top_radius_mm  # cup widens upwards
+    # Rows: staggered by half a petal, lower rows stand further out.
+    pitch = 2 * math.pi / b.petal_count
+    tips = b.row_tips_mm()
+    assert tips[-1] == pytest.approx(b.crown_top_mm)
+    assert all(t1 < t2 for t1, t2 in zip(tips, tips[1:], strict=False))
+    centre = np.array([0.5 * pitch])  # row 0 petal centre (u = 0)
+    z_low = tips[0] - b.petal_bulge_fade_mm
+    assert b.relief(centre, np.array([z_low]))[0] > b.relief(centre + 0.5 * pitch,
+                                                               np.array([z_low]))[0] - 1e-9
+    # Crown: scalloped rim above the reservoir height, tips 5x around.
+    thetas = np.linspace(0, 2 * math.pi, 2000, endpoint=False)
+    rim = b.top_edge(thetas)
+    assert rim.min() > b.reservoir_height_mm and rim.max() == pytest.approx(b.crown_top_mm, abs=0.05)
+    peaks = np.sum((rim > np.roll(rim, 1)) & (rim >= np.roll(rim, -1)))
+    assert peaks == b.petal_count
+    # Solid matches the description: height to the crown tips, measured width.
+    bb = petal_result.reservoir.part.bounding_box()
+    assert pytest.approx(b.crown_top_mm, abs=0.05) == bb.max.Z
+    assert 2 * _radial_extent_mm(petal_result.reservoir.part) == pytest.approx(
+        2 * b.belly_radius_mm, abs=p.tolerance_for("outer_diameter_tolerance"))
+    # The crown's inner face is outside the insert rim: the insert can be lifted out.
+    fn = petal_result.dimensions.functional
+    assert b.crown_inner_radius(b.reservoir_height_mm) >= fn.wall_outer_radius_mm
+
+
+def test_petal_crown_keeps_the_insert_and_fits(petal_result, built_result):
+    """REQ-023 / REQ-029: identical insert, seat check, clearance, no overlap."""
+    assert petal_result.dimensions.functional == built_result.dimensions.functional
+    assert petal_result.insert.features == built_result.insert.features
+    assert petal_result.insert.part.volume == pytest.approx(built_result.insert.part.volume,
+                                                            abs=1e-6)
+    assert _rim_seat_check(petal_result).status == "passed"
+    assert _insert_clearance_check(petal_result).status == "passed"
+    # Overlap via region − cavity with the analytic skin proof (a boolean
+    # against the B-spline petal skin takes minutes).
+    assert _interference_check("reservoir", petal_result.reservoir.part, "insert",
+                               petal_result.insert.part, petal_result).status == "passed"
+
+
+def test_petal_crown_prints_without_supports_and_is_one_valid_solid(petal_result):
+    """REQ-024 / REQ-029: every face within the overhang limit, closed floor."""
+    b = petal_result.dimensions.bowl
+    assert b.max_outer_slope_deg <= p.MAX_OVERHANG_ANGLE_DEG
+    assert b.max_inner_slope_deg <= p.MAX_OVERHANG_ANGLE_DEG
+    oriented = print_oriented("reservoir", petal_result.reservoir.part)
+    angle, _z = max_overhang_angle_deg(oriented)
+    assert angle <= p.MAX_OVERHANG_ANGLE_DEG + 0.5
+    assert _floor_closed_check(petal_result).status == "passed"
+    part = petal_result.reservoir.part
+    assert len(part.solids()) == 1 and part.volume > 0
+    assert part.is_valid
+
+
+def _petal_form(**over: float) -> FormSpec:
+    base = dict(p.get_variant(PETAL).form.params)
+    base.update(over)
+    return FormSpec(type=FORM_PETAL_CROWN, params=tuple(base.items()))
+
+
+def _derive_petal(form: FormSpec):
+    return derive_petal(
+        form, p.check_engineering_preconditions(PETAL).functional, variant_id="t",
+        floor_thickness=p.FLOOR_THICKNESS_MM, fit_clearance=p.FIT_CLEARANCE_MM,
+        max_overhang_deg=p.MAX_OVERHANG_ANGLE_DEG, max_diameter=p.OUTER_DIAMETER_MAX_MM,
+        bed_size=p.PRINTER_BED_SIZE_MM,
+    )
+
+
+def test_petal_crown_rejects_infeasible_parameters():
+    """REQ-029: an infeasible petal crown is refused, never adjusted."""
+    assert _derive_petal(_petal_form()).petal_count == 5
+    assert _derive_petal(_petal_form(petal_count=7.0)).petal_count == 7
+    with pytest.raises(SpecificationError, match="wall_thickness"):
+        _derive_petal(_petal_form(wall_thickness=3.0))
+    with pytest.raises(SpecificationError, match="top_diameter too small"):
+        _derive_petal(_petal_form(top_diameter=140.0))
+    with pytest.raises(SpecificationError, match="overhang"):
+        _derive_petal(_petal_form(crown_flare=12.0))
+    with pytest.raises(SpecificationError, match="wide"):
+        _derive_petal(_petal_form(base_diameter=176.0, top_diameter=196.0))
+    with pytest.raises(SpecificationError, match="vein_depth"):
+        _derive_petal(_petal_form(vein_depth=3.0))

@@ -562,3 +562,60 @@ wersji na dnie wariantów cylindrycznych „v5.2.0”. Wydanie: `v5.2.0`.
 
 **Wartości do potwierdzenia przez użytkownika**: 48 żłobień × 0.8 mm,
 zaokrąglenie krawędzi R2, górna średnica Ø140 (z wpisu „v5.1.1”).
+
+## 2026-12-09 — v5.3.0 — Nowy wariant osłonki Petal Crown (forma petal_crown): płatki w 3 rzędach i korona wokół rantu wkładu
+
+**Wymagania**: REQ-029 (`requirements.yaml`)
+
+**Problem**: użytkownik przysłał zdjęcie różowej doniczki w kształcie
+kwiatu (kielich z zachodzących płatków) i poprosił o kolejny model doniczki
+na bazie istniejącego systemu: „wkładu nie modyfikuj, tylko osłonkę”.
+
+**Rozważone opcje** (skill `design-options`, szkic koncepcyjny przekrojów):
+
+* **A: płaski rant** — płatki tylko jako relief na ściance, otwór równy jak
+  w Organic Bowl. Prostsza geometria, łatwy dostęp do wkładu, mniej
+  „kwiatowa” góra.
+* **B: korona płatków** — górny rząd płatków wystaje ponad zbiornik i
+  otacza rant wkładu (jak na zdjęciu); wkład wyjmuje się za rant między
+  płatkami.
+* Liczba płatków w rzędzie: 5 (duże, jak na zdjęciu) albo 6 (drobniejsze).
+
+**Decyzja**: użytkownik: **„B: korona płatków”**, **„5 w rzędzie”**. Nowa
+forma `petal_crown` (moduł formy w `forms.py`, wariant `petal-crown`):
+
+* profil kielicha `R0(z) = R_top − (R_top − R_base)(1 − z/H_res)^n`
+  (Ø116 → Ø150, `n` = 5) — szeroki u góry, węższy u podstawy;
+* płatki: 3 rzędy po 5, przesunięte o pół płatka; łuk górnej krawędzi
+  płatka 22 mm, czubki rzędów na z = 62 / 100.5 / 139 mm; niższy rząd stoi
+  o `petal_relief` 1.6 mm dalej, więc każda krawędź płatka jest stopniem
+  w górę (bez nawisu); wybrzuszenie płatka 2 mm z 9 żyłkami głębokości
+  0.35 mm;
+* korona: nad zbiornikiem (z 127 mm) tylko górny rząd, 12 mm wysokości,
+  rozchylenie 5 mm; wcięcia między czubkami do z = 128 mm (1 mm nad
+  zbiornikiem) — dookoła rantu wkładu zawsze jest pełny pierścień;
+* wnętrze, gniazdo 45° i pas `R_in` identyczne jak w cylindrze; wkład
+  i `FunctionalDimensions` bez zmian (REQ-023).
+
+Bryła: powierzchnia płatków to **B-spline stopnia 1** przez siatkę próbek
+`r(θ, z)` (płaty dwuliniowe między pionowymi kolumnami), zszyta z płaskim
+dnem/górą i analitycznym interfejsem wkładu — bez booleanów ze skórą.
+10 ścian, budowa kilka sekund, STEP ~12 MB. Odrzucony pierwszy wariant
+implementacji: „jedna płaska ściana na trójkąt” (250 tys. ścian) — STEP
+630 MB, nie do archiwum wydań w repozytorium (LFS). Powierzchnia jest
+jednowartościowa `r(θ, z)`, więc nawis jest sprawdzany na próbkach przed
+budową (`derive_petal`) i na bryle.
+
+**Zmienione parametry / konsekwencje**: nowy wariant `petal-crown` (nowe
+pola formy `petal_crown`); istniejące warianty bez zmian (poza etykietą
+wersji „v5.3.0” na dnie wariantów cylindrycznych). Wynik: szerokość Ø160
+(czubki dolnego rzędu), wysokość 139 mm, nawis zewnątrz 39.8°, wewnątrz
+40.0° (limit 45°), luz do wkładu ≥ 0.5 mm, wewnętrzne lico korony r 73.3
+mm — 4.8 mm od lica rantu (r 68.5), dno wewnątrz r 56.9 mm; woda 119 ml,
+ziemia 1398 ml (jak w pozostałych wariantach — wspólny wkład).
+
+**Wartości do potwierdzenia przez użytkownika**: wszystkie liczby kształtu
+zaproponował Claude — Ø116/Ø150, `base_curve` 5, korona 12 mm / rozchylenie
+5 mm / wcięcie 1 mm nad zbiornikiem, rzędy od z = 62 mm, łuk 22 mm, relief
+1.6 mm, wybrzuszenie 2 mm, 9 żyłek × 0.35 mm, kolor różowy.
+

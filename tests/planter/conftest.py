@@ -16,3 +16,8 @@ def built_result():
 @pytest.fixture(scope="session")
 def bowl_result():
     return build_model("organic-bowl")
+
+
+@pytest.fixture(scope="session")
+def petal_result():
+    return build_model("petal-crown")
