@@ -7,6 +7,12 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`self-watering-planter-001` v5.4.0 — wariant `rose`**: osłonka jak
+  róża. Płatki zachodzą spiralnie: krawędź każdego płatka leży na
+  sąsiednim, a krawędzie biegną ukośnie. Płatki są wypukłe, z brzegiem
+  odchylonym na zewnątrz i subtelnymi prążkami od nasady. Szerokość Ø166,
+  korona do 141 mm, druk bez podpór (nawis maks. 44°). Wkład i pozostałe
+  warianty bez zmian (REQ-030).
 - **`self-watering-planter-001` v5.3.0 — wariant `petal-crown`**: nowa
   osłonka w kształcie kwiatu. Kielich ma 3 rzędy po 5 zachodzących płatków
   z żyłkami, rzędy są przesunięte o pół płatka. Górny rząd tworzy koronę

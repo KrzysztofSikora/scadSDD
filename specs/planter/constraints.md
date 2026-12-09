@@ -112,8 +112,14 @@
   wewnątrz 40.0°) i skanem bryły. Korona płatków wystaje 12 mm ponad
   zbiornik; wkład wyjmuje się, chwytając rant między płatkami (lico
   korony 4.8 mm od rantu). Bez wytłoczonego oznaczenia na dnie (jak misa).
+* **Rose (v5.4.0)**: ta sama budowa co Petal Crown, gęstsza siatka
+  (240 punktów na płatek, krok 0.5 mm; STEP ~36 MB, STL ~38 MB — dokładna
+  siatka 2 trójkąty na komórkę, `ensure_exact_mesh()`). Nawis zewnątrz 44.0° —
+  blisko limitu 45°; decydują rogi płatków (krawędź schodząca do
+  schowanego rogu). Prążki 0.2 mm co ~2.7 mm u czubka płatka — przy dyszy
+  0.4 mm i warstwie 0.2 mm będą widoczne, ale delikatne.
 * Sprawdzenia, które z założenia nie dotyczą wariantu, raport wymienia w
   `not_applicable_checks` (z powodem) — np. `pattern_confined_to_decor_zone`
-  dla form `organic_bowl` i `petal_crown`, które nie przyjmują wzorów.
+  dla form `organic_bowl`, `petal_crown` i `rose`, które nie przyjmują wzorów.
   `tools/check_requirements.py` pomija je w tym raporcie, ale sprawdzenie
   musi przejść w co najmniej jednym innym.

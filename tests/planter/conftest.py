@@ -21,3 +21,8 @@ def bowl_result():
 @pytest.fixture(scope="session")
 def petal_result():
     return build_model("petal-crown")
+
+
+@pytest.fixture(scope="session")
+def rose_result():
+    return build_model("rose")

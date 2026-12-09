@@ -30,6 +30,7 @@ from cad_project.parameters import SpecificationError
 from cad_project.planter.forms import (
     FORM_CYLINDER,
     FORM_PETAL_CROWN,
+    FORM_ROSE,
     BowlDimensions,
     FormSpec,
     PetalDimensions,
@@ -572,7 +573,7 @@ def derive_dimensions(variant: Variant) -> PlanterDimensions:
                 f"Variant '{variant.id}': decorative pattern modules apply to the cylinder form "
                 "only — the freeform forms carry their own surface (use texture smooth)."
             )
-        derive = derive_petal if variant.form.type == FORM_PETAL_CROWN else derive_bowl
+        derive = derive_petal if variant.form.type in (FORM_PETAL_CROWN, FORM_ROSE) else derive_bowl
         bowl = derive(
             variant.form,
             functional,

@@ -18,7 +18,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from build123d import Pos
+from build123d import Part, Pos
 
 from cad_project.exports import (
     ExportOutcome,
@@ -29,12 +29,14 @@ from cad_project.exports import (
 from cad_project.measurements import Measurements, measure
 from cad_project.planter import parameters as p
 from cad_project.planter.diagrams import render_section_diagram
+from cad_project.planter.forms import RoseDimensions
 from cad_project.planter.model import (
     INSERT,
     PART_NAMES,
     RESERVOIR,
     PlanterResult,
     build_model,
+    ensure_exact_mesh,
     half_section_keep_box,
     print_oriented,
 )
@@ -135,7 +137,15 @@ def _export(result: PlanterResult, paths: VariantPaths) -> dict[str, tuple[Expor
     outcomes = {}
     for name, part in result.parts().items():
         step = export_step_file(part, paths.step(name))
-        if name == RESERVOIR and result.dimensions.bowl is not None:
+        if name == RESERVOIR and isinstance(result.dimensions.bowl, RoseDimensions):
+            # Rose: the model attached exact grid meshes to the petal faces;
+            # the default (relative) STL path keeps them and meshes the other
+            # faces finely (an absolute-deflection mesh would re-mesh the grid
+            # faces: many minutes, ~60 triangles per flat cell).
+            oriented = print_oriented(name, part)
+            ensure_exact_mesh(oriented)
+            stl = export_stl_file(oriented, paths.stl(name))
+        elif name == RESERVOIR and result.dimensions.bowl is not None:
             # Lofted freeform skin: absolute deflection (build123d's is
             # relative to edge size — several mm on the bowl: faceted texture).
             stl = export_stl_file(print_oriented(name, part), paths.stl(name),
@@ -156,9 +166,18 @@ def _render(result: PlanterResult, paths: VariantPaths) -> tuple[dict[str, Rende
     annotated 2D section of the self-watering mechanism."""
     res_color = result.dimensions.variant.form.render_color or RESERVOIR_COLOR
     colors = {RESERVOIR: res_color, INSERT: INSERT_COLOR}
+
+    rose = isinstance(result.dimensions.bowl, RoseDimensions)
+
+    def meshed(part: Part) -> Part:
+        """The part, its Rose grid meshes re-attached (bounding_box() drops them)."""
+        if rose:
+            ensure_exact_mesh(part)
+        return part
+
     previews = {
         RESERVOIR: render_scene_png(
-            [(print_oriented(RESERVOIR, result.reservoir.part), res_color)],
+            [(meshed(print_oriented(RESERVOIR, result.reservoir.part)), res_color)],
             paths.preview(RESERVOIR),
         ),
         INSERT: render_scene_png(
@@ -171,12 +190,12 @@ def _render(result: PlanterResult, paths: VariantPaths) -> tuple[dict[str, Rende
     explode = result.dimensions.functional.height_mm * 0.75
     extra = {
         "assembly": render_scene_png(
-            [(result.reservoir.part, res_color), (result.insert.part, INSERT_COLOR)],
+            [(meshed(result.reservoir.part), res_color), (result.insert.part, INSERT_COLOR)],
             paths.extra_preview("assembly"),
         ),
         "assembly-exploded": render_scene_png(
             [
-                (result.reservoir.part, res_color),
+                (meshed(result.reservoir.part), res_color),
                 (Pos(0, 0, explode) * result.insert.part, INSERT_COLOR),
             ],
             paths.extra_preview("assembly-exploded"),

@@ -45,7 +45,8 @@ from cad_project.parameters import SpecificationError
 FORM_CYLINDER = "cylinder"
 FORM_ORGANIC_BOWL = "organic_bowl"
 FORM_PETAL_CROWN = "petal_crown"
-FORM_TYPES = (FORM_CYLINDER, FORM_ORGANIC_BOWL, FORM_PETAL_CROWN)
+FORM_ROSE = "rose"
+FORM_TYPES = (FORM_CYLINDER, FORM_ORGANIC_BOWL, FORM_PETAL_CROWN, FORM_ROSE)
 
 _BOWL_FIELDS = (
     "base_diameter",
@@ -78,6 +79,19 @@ _PETAL_FIELDS = (
     "petal_bulge_fade",
     "vein_count",
     "vein_depth",
+)
+
+# Rose (v5.4.0): the Petal Crown fields plus the rose-petal details.
+_ROSE_FIELDS = (
+    *(k for k in _PETAL_FIELDS if k not in ("vein_count", "vein_depth")),  # striations instead
+    "petal_lean",
+    "petal_edge_lip",
+    "petal_edge_width",
+    "petal_tuck_width",
+    "tip_flare",
+    "tip_flare_length",
+    "striation_count",
+    "striation_depth",
 )
 
 # Petal edges: the step from one row to the next is a smoothstep over this
@@ -145,7 +159,8 @@ def parse_form(raw: Any, source: str, variant_id: str) -> FormSpec:
     rgb = tuple(float(c) for c in color) if color is not None else None
     if raw["type"] == FORM_CYLINDER:
         return FormSpec(render_color=rgb)  # type: ignore[arg-type]
-    fields = _BOWL_FIELDS if raw["type"] == FORM_ORGANIC_BOWL else _PETAL_FIELDS
+    fields = {FORM_ORGANIC_BOWL: _BOWL_FIELDS, FORM_PETAL_CROWN: _PETAL_FIELDS,
+              FORM_ROSE: _ROSE_FIELDS}[raw["type"]]
     missing = [k for k in fields if k not in raw]
     if missing:
         raise SpecificationError(
@@ -622,6 +637,106 @@ class PetalDimensions(_InnerWall):
         return r0 + self.relief(theta, z)
 
 
+# Rose petal cross-profile: fuller towards the free (left, overlapping) edge —
+# c(u) ∝ ((1+u)/2)^a ((1-u)/2)^b, peak at u = (a-b)/(a+b), normalised to 1.
+_ROSE_FULL_A = 0.7
+_ROSE_FULL_B = 1.3
+# Striations fan out from a point this many row spacings below the petal tip
+# (lines converge downwards like the fibres of a real petal), and fade out
+# over this fraction of u at the side edges.
+_ROSE_FAN_SPACINGS = 3.0
+_ROSE_STRIATION_EDGE_U = 0.15
+
+
+@dataclass(frozen=True)
+class RoseDimensions(PetalDimensions):
+    """Rose (v5.4.0): the Petal Crown cup and rows with rose-like petals.
+
+    Within a row each petal's LEFT edge is a raised lip (the petal's own
+    thickness lying over its neighbour) and its RIGHT side tucks under the
+    next petal — spiral overlap. The petal boundaries lean (arc per mm of
+    height = ``petal_lean`` > 0, up to the reservoir top) so that, going up
+    at a fixed angle, every lip is crossed from high to low: the step faces
+    upwards, never an overhang. Petals are fuller towards the free edge,
+    flare outwards just below the top edge and carry fine striations fanning
+    out from the petal base.
+    """
+
+    petal_lean: float = 0.0
+    petal_edge_lip_mm: float = 0.0
+    petal_edge_width_mm: float = 0.0
+    petal_tuck_width: float = 0.0
+    tip_flare_mm: float = 0.0
+    tip_flare_length_mm: float = 0.0
+    striation_count: int = 0
+    striation_depth_mm: float = 0.0
+
+    def _u_at(self, k: int, theta: np.ndarray, z: np.ndarray) -> np.ndarray:
+        """u across the petal (-1 = left lip edge, +1 = tucked right edge) of
+        row k at (theta, z); boundaries lean with z up to the reservoir top."""
+        pitch = 2 * math.pi / self.petal_count
+        tip = self.row_tips_mm()[k]
+        zl = np.clip(z, 0.0, self.reservoir_height_mm)
+        shift = self.petal_lean * (zl - min(tip, self.reservoir_height_mm)) / self.top_radius_mm
+        a = np.mod((theta - shift) / pitch - 0.5 * (k % 2), 1.0)
+        return 2 * a - 1
+
+    def _arch(self, k: int) -> float:
+        return self.crown_height_mm - self.crown_dip_mm if k == self.petal_rows - 1 else self.petal_arch_mm
+
+    def _top_of(self, k: int, u: np.ndarray) -> np.ndarray:
+        """Asymmetric petal top: a round (circular) shoulder over the raised
+        left edge, a parabola down to the tucked right corner. The parabola's
+        finite slope (2·arch) is what keeps the leaning corner printable —
+        going up at a fixed angle u decreases, and the edge height must not
+        rise faster than z there (a circle's vertical end would re-enter the
+        petal from below: an overhang)."""
+        tip = self.row_tips_mm()[k]
+        left = 1 - np.sqrt(np.clip(1 - u * u, 0.0, 1.0))
+        return tip - self._arch(k) * np.where(u < 0, left, u * u)
+
+    def top_edge(self, theta: np.ndarray | float) -> np.ndarray:
+        """Crown rim z(θ) — above the reservoir the boundaries are vertical."""
+        k = self.petal_rows - 1
+        th = np.asarray(theta, dtype=float)
+        return self._top_of(k, self._u_at(k, th, np.full(th.shape, self.reservoir_height_mm)))
+
+    @staticmethod
+    def fullness(u: np.ndarray) -> np.ndarray:
+        a, b = _ROSE_FULL_A, _ROSE_FULL_B
+        norm = (a / (a + b)) ** a * (b / (a + b)) ** b
+        x = np.clip((1 + u) / 2, 0.0, 1.0)
+        return x**a * (1 - x) ** b / norm
+
+    def relief(self, theta: np.ndarray | float, z: np.ndarray | float) -> np.ndarray:
+        theta, z = np.broadcast_arrays(np.asarray(theta, float), np.asarray(z, float))
+        out = np.zeros(theta.shape)
+        tips = self.row_tips_mm()
+        spacing = tips[1] - tips[0]
+        arc = 2 * math.pi / self.petal_count * self.top_radius_mm  # petal width (mm)
+        for k in range(self.petal_rows):
+            u = self._u_at(k, theta, z)
+            zt = self._top_of(k, u)
+            below = zt - z
+            w = np.clip(below / self.petal_bulge_fade_mm, 0.0, 1.0)
+            lip = self.petal_edge_lip_mm * _smoothstep((u + 1) * arc / 2 / self.petal_edge_width_mm)
+            tuck = _smoothstep((1 - u) / self.petal_tuck_width)
+            # The tip rolls out most in the middle of the petal, not at the
+            # corners (where the steep round shoulder would make it overhang).
+            flare = (self.tip_flare_mm * (1 - u * u)
+                     * (1 - _smoothstep(below / self.tip_flare_length_mm)))
+            z_fan = tips[k] - _ROSE_FAN_SPACINGS * spacing
+            psi = u * (tips[k] - z_fan) / np.maximum(z - z_fan, 1.0)
+            groove = (1 - np.cos(math.pi * self.striation_count * psi)) / 2
+            edge_fade = _smoothstep((1 - np.abs(u)) / _ROSE_STRIATION_EDGE_U)
+            body = (lip + self.petal_bulge_mm * self.fullness(u) * w + flare) * tuck
+            stria = self.striation_depth_mm * groove * edge_fade * w * tuck
+            height = ((self.petal_rows - 1 - k) * self.petal_relief_mm
+                      + np.maximum(0.0, body - stria))
+            out = np.maximum(out, _smoothstep(below / PETAL_EDGE_MM) * height)
+        return out
+
+
 def derive_petal(
     form: FormSpec,
     functional: Any,
@@ -642,7 +757,21 @@ def derive_petal(
     get = form.get
     w = get("wall_thickness")
     vid = variant_id
-    dims = PetalDimensions(
+    rose_extra: dict[str, Any] = {}
+    if form.type == FORM_ROSE:
+        rose_extra = dict(
+            petal_lean=get("petal_lean"),
+            petal_edge_lip_mm=get("petal_edge_lip"),
+            petal_edge_width_mm=get("petal_edge_width"),
+            petal_tuck_width=get("petal_tuck_width"),
+            tip_flare_mm=get("tip_flare"),
+            tip_flare_length_mm=get("tip_flare_length"),
+            striation_count=int(get("striation_count")),
+            striation_depth_mm=get("striation_depth"),
+        )
+    cls: type[PetalDimensions] = RoseDimensions if form.type == FORM_ROSE else PetalDimensions
+    dims = cls(
+        **rose_extra,
         reservoir_height_mm=h,
         base_radius_mm=get("base_diameter") / 2,
         top_radius_mm=get("top_diameter") / 2,
@@ -659,8 +788,9 @@ def derive_petal(
         petal_relief_mm=get("petal_relief"),
         petal_bulge_mm=get("petal_bulge"),
         petal_bulge_fade_mm=get("petal_bulge_fade"),
-        vein_count=int(get("vein_count")),
-        vein_depth_mm=get("vein_depth"),
+        # Rose: striations replace the veins (no vein fields; neutral values).
+        vein_count=1 if form.type == FORM_ROSE else int(get("vein_count")),
+        vein_depth_mm=0.0 if form.type == FORM_ROSE else get("vein_depth"),
         floor_thickness_mm=floor_thickness,
         smooth_base_height_mm=floor_thickness + _SMOOTH_BASE_ABOVE_FLOOR_MM,
         seat_chamfer_mm=f.seat_radius_mm - f.reservoir_inner_radius_mm,
@@ -696,6 +826,9 @@ def derive_petal(
         raise SpecificationError(
             f"Variant '{vid}': petal_relief >= 0 and 0 <= vein_depth <= petal_bulge (relief never "
             "cuts into the wall).")
+
+    if isinstance(dims, RoseDimensions):
+        _check_rose(dims, vid)
 
     # Sampled surface: largest radius, FDM slope (outer face up to the crown
     # rim, inner wall, crown inner face).
@@ -749,7 +882,7 @@ def derive_petal(
     if floor_r <= f.wick_column_radius_mm + fit_clearance:
         raise SpecificationError(
             f"Variant '{vid}': the cup floor (inner radius {floor_r:.1f} mm) is narrower than the wick column.")
-    return PetalDimensions(**{
+    return cls(**{
         **dims.__dict__,
         "belly_radius_mm": r_max,
         "max_outer_slope_deg": math.degrees(math.atan(max(0.0, max(max_out, max_crown_in)))),
@@ -757,3 +890,27 @@ def derive_petal(
         "min_insert_clearance_mm": min_gap,
         "floor_inner_radius_mm": floor_r,
     })
+
+
+def _check_rose(d: RoseDimensions, vid: str) -> None:
+    """Rose-specific rules (before the sampled overhang check)."""
+    if d.petal_lean <= 0:
+        raise SpecificationError(
+            f"Variant '{vid}': rose petal_lean must be > 0 — the petal lips must lean so that "
+            "they face upwards when printed (a vertical or reversed lean is an overhang).")
+    if d.petal_edge_lip_mm < 0 or d.petal_edge_width_mm <= 0 or not 0 < d.petal_tuck_width <= 1:
+        raise SpecificationError(
+            f"Variant '{vid}': rose needs petal_edge_lip >= 0, petal_edge_width > 0 and "
+            "0 < petal_tuck_width <= 1.")
+    if d.petal_relief_mm <= d.petal_edge_lip_mm + d.petal_bulge_mm:
+        raise SpecificationError(
+            f"Variant '{vid}': rose petal_relief ({d.petal_relief_mm} mm) must exceed "
+            f"petal_edge_lip + petal_bulge ({d.petal_edge_lip_mm + d.petal_bulge_mm} mm) — "
+            "otherwise an inner row shows through the row below it.")
+    if d.tip_flare_mm < 0 or d.tip_flare_length_mm <= 0:
+        raise SpecificationError(
+            f"Variant '{vid}': rose needs tip_flare >= 0 and tip_flare_length > 0.")
+    if d.striation_count < 0 or not 0 <= d.striation_depth_mm <= d.petal_bulge_mm:
+        raise SpecificationError(
+            f"Variant '{vid}': rose needs striation_count >= 0 and "
+            "0 <= striation_depth <= petal_bulge (striations never cut into the wall).")

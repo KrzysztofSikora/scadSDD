@@ -30,7 +30,7 @@
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.3.0"
+  spec_version: "5.4.0"
   units: "mm"
 
 parameters:
@@ -484,3 +484,34 @@ variants:
       vein_count: 9
       vein_depth: 0.35
       render_color: [0.93, 0.55, 0.78]
+  - id: rose
+    description: "Rose — doniczka jak róża: 3 rzędy po 5 płatków zachodzących spiralnie (uniesiona krawędź płatka nad sąsiadem, ukośne krawędzie), płatki wypukłe, z brzegiem odchylonym na zewnątrz i subtelnymi prążkami rozchodzącymi się od nasady; górny rząd tworzy koronę wokół rantu wkładu; płaska podstawa."
+    outer_diameter: 140.0
+    height: 130.0
+    texture:
+      type: smooth
+    form:
+      type: rose
+      base_diameter: 116.0
+      top_diameter: 148.0
+      base_curve: 5.0
+      wall_thickness: 2.0
+      crown_height: 14.0
+      crown_flare: 4.0
+      crown_dip_height: 2.0
+      petal_count: 5
+      petal_rows: 3
+      petal_first_row_height: 58.0
+      petal_arch_height: 26.0
+      petal_relief: 3.4
+      petal_bulge: 2.2
+      petal_bulge_fade: 14.0
+      petal_lean: 0.35
+      petal_edge_lip: 0.9
+      petal_edge_width: 0.8
+      petal_tuck_width: 0.45
+      tip_flare: 2.0
+      tip_flare_length: 8.0
+      striation_count: 34
+      striation_depth: 0.2
+      render_color: [0.95, 0.52, 0.72]

@@ -238,3 +238,14 @@ requirements:
       - "check:insert_clearance_min"
       - "check:reservoir_printable_without_supports"
       - "check:reservoir_floor_closed"
+
+  - id: REQ-030
+    text: "Nowy wariant osłonki „Rose” — bardzo realistyczne, a zarazem subtelne płatki róży jak na zdjęciu referencyjnym: płatki zachodzące na siebie spiralnie (widoczna krawędź płatka leżąca na sąsiednim, ukośne krawędzie), wypukłe, z brzegiem odchylonym na zewnątrz i drobnymi prążkami rozchodzącymi się od nasady; górny rząd tworzy koronę wokół rantu wkładu; płaska podstawa; druk bez podpór; wkład bez zmian (tylko osłonka); wariant petal-crown bez zmian."
+    source: "użytkownik, 2026-12-09 (obraz referencyjny różowej doniczki-róży, „zrób kolejną wersję, zrób bardziej realistyczne płatki róż … bardzo realistyczne a zarazem subtelne … żeby to bardzo przypominało róże”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_forms.py::test_rose_petals_overlap_in_a_spiral"
+      - "check:rim_seat_matches_insert"
+      - "check:insert_clearance_min"
+      - "check:reservoir_printable_without_supports"
+      - "check:reservoir_floor_closed"

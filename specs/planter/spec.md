@@ -11,9 +11,16 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Self-Watering Planter             |
 | Identyfikator modelu  | `self-watering-planter-001`       |
-| Wersja specyfikacji   | `5.3.0`                           |
+| Wersja specyfikacji   | `5.4.0`                           |
 | Jednostki             | milimetry (mm)                    |
 | Materiał / proces     | PETG, FDM, dysza 0.4 mm, stół 220×220 mm, bez podpór |
+
+**v5.4.0** (polecenie użytkownika): nowa **forma osłonki** „Rose”
+(wariant `rose`) — realistyczne, subtelne płatki róży: zachodzące
+spiralnie (uniesiona krawędź płatka na sąsiednim, ukośne krawędzie),
+wypukłe, z brzegiem odchylonym na zewnątrz i drobnymi prążkami. Wkład i
+istniejące warianty bez zmian (poza etykietą wersji na dnie). Patrz
+„Formy zbiornika” i `decisions.md` („v5.4.0”).
 
 **v5.3.0** (polecenie użytkownika): nowa **forma osłonki** „Petal Crown”
 (wariant `petal-crown`) — kielich kwiatu z 3 rzędów po 5 zachodzących
@@ -136,6 +143,7 @@ Maszynowym źródłem prawdy jest [`specs/planter/parameters.yaml`](parameters.y
 | `medium-diamonds` | 140.0 mm | 130.0 mm | `diamonds`: głębokość 1.0 mm, 16 + 16 żeberek, skręt ±50° |
 | `organic-bowl` | 140.0 mm (interfejs wkładu); brzusiec 180.0 mm | 130.0 mm | forma `organic_bowl` — patrz niżej |
 | `petal-crown` | 140.0 mm (interfejs wkładu); kielich Ø116 → Ø150, płatki do Ø160 | 130.0 mm; korona płatków do 139 mm | forma `petal_crown` — patrz niżej |
+| `rose` | 140.0 mm (interfejs wkładu); kielich Ø116 → Ø148, płatki do Ø166 | 130.0 mm; korona płatków do 141 mm | forma `rose` — patrz niżej |
 
 Cały zakres średnic 80–200 mm działa: kolumna knotowa skaluje się z
 doniczką, `Ø = min(50, D − 44)` (np. Ø36 dla D = 80 mm) — REQ-017.
@@ -153,7 +161,7 @@ Blok poniżej musi być identyczny z `parameters.yaml` (sprawdza to
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.3.0"
+  spec_version: "5.4.0"
   units: "mm"
 
 parameters:
@@ -607,9 +615,40 @@ variants:
       vein_count: 9
       vein_depth: 0.35
       render_color: [0.93, 0.55, 0.78]
+  - id: rose
+    description: "Rose — doniczka jak róża: 3 rzędy po 5 płatków zachodzących spiralnie (uniesiona krawędź płatka nad sąsiadem, ukośne krawędzie), płatki wypukłe, z brzegiem odchylonym na zewnątrz i subtelnymi prążkami rozchodzącymi się od nasady; górny rząd tworzy koronę wokół rantu wkładu; płaska podstawa."
+    outer_diameter: 140.0
+    height: 130.0
+    texture:
+      type: smooth
+    form:
+      type: rose
+      base_diameter: 116.0
+      top_diameter: 148.0
+      base_curve: 5.0
+      wall_thickness: 2.0
+      crown_height: 14.0
+      crown_flare: 4.0
+      crown_dip_height: 2.0
+      petal_count: 5
+      petal_rows: 3
+      petal_first_row_height: 58.0
+      petal_arch_height: 26.0
+      petal_relief: 3.4
+      petal_bulge: 2.2
+      petal_bulge_fade: 14.0
+      petal_lean: 0.35
+      petal_edge_lip: 0.9
+      petal_edge_width: 0.8
+      petal_tuck_width: 0.45
+      tip_flare: 2.0
+      tip_flare_length: 8.0
+      striation_count: 34
+      striation_depth: 0.2
+      render_color: [0.95, 0.52, 0.72]
 ```
 
-## Formy zbiornika (v5.1.0, v5.3.0)
+## Formy zbiornika (v5.1.0, v5.3.0, v5.4.0)
 
 Wariant może mieć pole `form` (domyślnie `cylinder` — zbiornik jak dotąd).
 Forma zmienia wyłącznie sylwetkę zewnętrznej osłonki; `outer_diameter`
@@ -706,6 +745,38 @@ faktury), `groove_twist_deg`, `groove_fade_height`,
   lico korony) `≤ max_overhang_angle_deg`; szerokość ≤ `outer_diameter_max`
   i stół; luz do obwiedni wkładu `≥ fit_clearance`; dno szersze niż
   kolumna; wzory dekoracyjne (`texture`) tylko `smooth`.
+
+**`rose`** (v5.4.0) — pola `petal_crown` bez `vein_count`/`vein_depth`,
+plus `petal_lean`, `petal_edge_lip`, `petal_edge_width`, `petal_tuck_width`,
+`tip_flare`, `tip_flare_length`, `striation_count`, `striation_depth`.
+Kielich, rzędy, korona, wnętrze, interfejs wkładu i budowa bryły jak w
+`petal_crown`; inna rzeźba płatka (rząd `k`, `u ∈ [−1, 1]` w poprzek płatka):
+
+* granice płatków pochylone: `θ_b(z) = θ_0 + petal_lean·(min(z, H_res) −
+  tip_k)/R_top` — idąc w górę przy stałym kącie `u` maleje, więc każdy
+  uskok krawędzi przechodzi się z wysokiego na niski (stopień skierowany w
+  górę); nad zbiornikiem granice pionowe;
+* górna krawędź: `tip − arch·(1 − √(1 − u²))` dla `u < 0` (okrągłe ramię
+  nad uniesioną krawędzią), `tip − arch·u²` dla `u ≥ 0` (parabola do
+  schowanego rogu — skończone nachylenie, bez ponownego wejścia w płatek od
+  spodu);
+* wysokość płatka = `(rows − 1 − k)·petal_relief + max(0, (lip + bulge·c(u)·w
+  + flare)·tuck − prążki)`:
+  * `lip = petal_edge_lip·smoothstep((u + 1)·łuk/2 / petal_edge_width)` —
+    widoczna krawędź płatka leżąca na sąsiednim;
+  * `tuck = smoothstep((1 − u)/petal_tuck_width)` — prawa strona chowa się
+    pod następny płatek;
+  * `c(u) ∝ ((1+u)/2)^0.7·((1−u)/2)^1.3` (szczyt 1 przy `u = −0.3`);
+    `w` jak w `petal_crown`;
+  * `flare = tip_flare·(1 − u²)·(1 − smoothstep((z_top − z)/tip_flare_length))`
+    — brzeg odchylony na zewnątrz, najmocniej w środku płatka;
+  * prążki: `striation_depth·(1 − cos(π·N·ψ))/2`, `ψ = u·(tip − z_f)/(z −
+    z_f)`, `z_f` = 3 odstępy rzędów pod czubkiem (wachlarz), wygaszone przy
+    bokach (`|u| > 0.85`) i razem z `w`.
+* Warunki dodatkowe: `petal_lean > 0`, `petal_relief > petal_edge_lip +
+  petal_bulge`, `0 ≤ striation_depth ≤ petal_bulge`, `0 < petal_tuck_width
+  ≤ 1`, `petal_edge_width > 0`, `tip_flare_length > 0`; nawis próbkowany
+  jak w `petal_crown`. Siatka bryły: 240 punktów na płatek, krok 0.5 mm.
 
 ## Geometria
 

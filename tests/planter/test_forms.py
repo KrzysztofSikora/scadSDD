@@ -19,8 +19,10 @@ from cad_project.planter import parameters as p
 from cad_project.planter.forms import (
     FORM_ORGANIC_BOWL,
     FORM_PETAL_CROWN,
+    FORM_ROSE,
     FormSpec,
     PetalDimensions,
+    RoseDimensions,
     derive_bowl,
     derive_petal,
 )
@@ -311,3 +313,108 @@ def test_petal_crown_rejects_infeasible_parameters():
         _derive_petal(_petal_form(base_diameter=176.0, top_diameter=196.0))
     with pytest.raises(SpecificationError, match="vein_depth"):
         _derive_petal(_petal_form(vein_depth=3.0))
+
+
+# --- Rose (v5.4.0, REQ-030) --------------------------------------------------
+
+ROSE = "rose"
+
+
+def test_rose_petals_overlap_in_a_spiral(rose_result, built_result):
+    """REQ-030: rose petals — in every row each petal's raised left edge lies
+    on its neighbour's tucked right side (a step at every boundary, all in
+    the same direction: spiral overlap), the boundaries lean, the petal is
+    fuller towards its free edge, the tip rolls outwards and fine striations
+    run across the petal; the insert, its seat and fit are unchanged."""
+    b = rose_result.dimensions.bowl
+    assert isinstance(b, RoseDimensions)
+    f = rose_result.reservoir.features
+    assert f.form == FORM_ROSE and f.petal_count == 5
+    pitch = 2 * math.pi / b.petal_count
+    k = 0
+    z = b.row_tips_mm()[0] - 20.0  # well inside the bottom row
+    shift = b.petal_lean * (z - b.row_tips_mm()[0]) / b.top_radius_mm
+    eps = 2 * b.petal_edge_width_mm / b.top_radius_mm  # past the lip ramp
+    for j in range(b.petal_count):
+        edge = shift + j * pitch  # left edge of petal j (u = -1)
+        left_of = float(b.relief(edge - 1e-4, z))   # neighbour's tucked side
+        right_of = float(b.relief(edge + eps, z))   # petal j's raised edge
+        assert right_of - left_of >= 0.8 * b.petal_edge_lip_mm
+    # Boundaries lean (spiral) and the step faces upwards when printed:
+    # going up at the boundary angle, the surface steps inwards, not out.
+    assert b.petal_lean > 0
+    th = shift + eps
+    assert float(b.relief(th, z + 3.0)) < float(b.relief(th, z))
+    # Fuller towards the free edge; tip flares out below the top edge.
+    us = np.linspace(-1, 1, 2001)
+    assert us[np.argmax(b.fullness(us))] < -0.1
+    tip_th = np.array(shift + 0.5 * pitch + (k % 2) * 0.5 * pitch)
+    z_top = float(b._top_of(k, b._u_at(k, tip_th, np.array(b.row_tips_mm()[0]))))
+    assert float(b.relief(tip_th, z_top - 1.0)) > float(b.relief(tip_th, z_top - 12.0))
+    # Striations: the relief across the petal middle ripples ~striation_count times.
+    ths = shift + pitch * np.linspace(0.3, 0.7, 4000)
+    rel = b.relief(ths, np.full(ths.shape, z))
+    ripples = int(np.sum(np.diff(np.sign(np.diff(rel))) < 0))
+    assert 0.3 * b.striation_count <= ripples <= b.striation_count
+    # Solid: one valid solid up to the crown tips; insert unchanged and fits.
+    part = rose_result.reservoir.part
+    assert len(part.solids()) == 1 and part.is_valid
+    assert pytest.approx(b.crown_top_mm, abs=0.05) == part.bounding_box().max.Z
+    assert rose_result.dimensions.functional == built_result.dimensions.functional
+    assert rose_result.insert.features == built_result.insert.features
+    assert _rim_seat_check(rose_result).status == "passed"
+    assert _insert_clearance_check(rose_result).status == "passed"
+    assert _interference_check("reservoir", part, "insert", rose_result.insert.part,
+                               rose_result).status == "passed"
+    assert _floor_closed_check(rose_result).status == "passed"
+    assert b.max_outer_slope_deg <= p.MAX_OVERHANG_ANGLE_DEG
+
+
+def _rose_form(**over: float) -> FormSpec:
+    base = dict(p.get_variant(ROSE).form.params)
+    base.update(over)
+    return FormSpec(type=FORM_ROSE, params=tuple(base.items()))
+
+
+def test_rose_rejects_infeasible_parameters():
+    """REQ-030: an infeasible rose is refused, never adjusted — reversed or
+    no lean (lips would overhang), rows too close for the petal relief,
+    striations deeper than the bulge, steep tip flare."""
+    assert isinstance(_derive_petal(_rose_form()), RoseDimensions)
+    with pytest.raises(SpecificationError, match="petal_lean"):
+        _derive_petal(_rose_form(petal_lean=0.0))
+    with pytest.raises(SpecificationError, match="petal_lean"):
+        _derive_petal(_rose_form(petal_lean=-0.35))
+    with pytest.raises(SpecificationError, match="petal_relief"):
+        _derive_petal(_rose_form(petal_relief=3.0))
+    with pytest.raises(SpecificationError, match="striation_depth"):
+        _derive_petal(_rose_form(striation_depth=3.0))
+    with pytest.raises(SpecificationError, match="overhang"):
+        _derive_petal(_rose_form(tip_flare=6.0, tip_flare_length=3.0))
+
+
+def test_rose_stl_is_the_exact_grid_mesh_and_watertight(rose_result, tmp_path):
+    """REQ-030: the Rose STL is the grid's own mesh (two triangles per cell,
+    re-attached after any bounding_box()), written in seconds, closed
+    (every edge shared by exactly two triangles) and of the solid's volume."""
+    import time
+
+    from cad_project.exports import export_stl_file
+    from cad_project.planter.model import ensure_exact_mesh
+    from cad_project.stl_mesh import measure_mesh, read_stl
+
+    part = print_oriented("reservoir", rose_result.reservoir.part)
+    t0 = time.monotonic()
+    ensure_exact_mesh(part)
+    out = export_stl_file(part, tmp_path / "rose.stl")
+    assert out.status == "passed" and time.monotonic() - t0 < 60
+    tri = read_stl(tmp_path / "rose.stl")
+    _, inv = np.unique(np.round(tri.reshape(-1, 3), 4), axis=0, return_inverse=True)
+    idx = inv.reshape(-1, 3)
+    edges = np.sort(np.concatenate([idx[:, [0, 1]], idx[:, [1, 2]], idx[:, [2, 0]]]), axis=1)
+    _, counts = np.unique(edges, axis=0, return_counts=True)
+    assert np.all(counts == 2)
+    b = rose_result.dimensions.bowl
+    grid_cells = b.petal_count * 240 * 1  # columns of the petal grid (>= 2 triangles each per row)
+    assert measure_mesh(tri).triangles > 2 * grid_cells * 200
+    assert measure_mesh(tri).volume_mm3 == pytest.approx(part.volume, rel=0.01)

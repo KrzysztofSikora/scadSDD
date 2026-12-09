@@ -619,3 +619,72 @@ zaproponował Claude — Ø116/Ø150, `base_curve` 5, korona 12 mm / rozchylenie
 5 mm / wcięcie 1 mm nad zbiornikiem, rzędy od z = 62 mm, łuk 22 mm, relief
 1.6 mm, wybrzuszenie 2 mm, 9 żyłek × 0.35 mm, kolor różowy.
 
+
+## 2026-12-09 — v5.4.0 — Nowy wariant osłonki Rose (forma rose): realistyczne płatki róży zachodzące spiralnie, z odchylonym brzegiem i prążkami
+
+**Wymagania**: REQ-030 (`requirements.yaml`)
+
+**Problem**: użytkownik przysłał zdjęcie doniczki-róży i poprosił o kolejną
+wersję z „bardziej realistycznymi płatkami róż … bardzo realistyczne, a
+zarazem subtelne”. Petal Crown (v5.3.0) ma płatki ułożone symetrycznie w
+rzędach, bez zachodzenia w rzędzie. Na zdjęciu widać za to:
+
+* płatki zachodzące spiralnie, z ukośnymi krawędziami;
+* brzegi odchylone na zewnątrz;
+* wybrzuszenie pełniejsze przy wolnej krawędzi;
+* drobne prążki rozchodzące się od nasady płatka.
+
+**Rozważone opcje**: zmiana wariantu `petal-crown` (wydany jako v5.3.0,
+niezmienny) albo **nowy wariant obok** — wybrany nowy wariant `rose` (nowa
+forma `rose`), bez zmiany istniejących wariantów; to nowy wariant w
+istniejącym systemie (skill `design-options` go nie wymaga).
+
+**Decyzja**: forma `rose` = kielich, rzędy, wnętrze i interfejs wkładu jak
+w `petal_crown` (ten sam kod budowy i kontroli), inna rzeźba płatka:
+
+* **spiralne zachodzenie** — w rzędzie lewa krawędź każdego płatka jest
+  uniesiona o `petal_edge_lip` 0.9 mm (rampa `petal_edge_width` 0.8 mm),
+  prawa chowa się pod sąsiada (do zera na `petal_tuck_width` 0.45 szerokości).
+  Granice płatków są pochylone: `petal_lean` 0.35 mm łuku na 1 mm wysokości,
+  aż do górnej krawędzi zbiornika. Pochylenie jest skierowane tak, że idąc
+  w górę przy stałym kącie każdy uskok przechodzi się z wysokiego na niski
+  (stopień do góry, bez nawisu);
+* **górna krawędź asymetryczna** — nad uniesioną krawędzią okrągłe
+  ramię, do schowanego rogu parabola. Okrągły łuk z pochyłymi granicami
+  dawał w tym rogu nawis 82°, bo ponowne wejście w płatek od spodu;
+* **wybrzuszenie** `petal_bulge` 2.2 mm, profil pełniejszy przy wolnej
+  krawędzi (`c(u)`, wykładniki 0.7/1.3, szczyt przy u = −0.3);
+* **odchylony brzeg** — `tip_flare` 2.0 mm w ostatnich `tip_flare_length`
+  8 mm pod krawędzią, najmocniej w środku płatka, zanika w rogach (`1 − u²`);
+* **prążki** — `striation_count` 34 na płatek, głębokość `striation_depth`
+  0.2 mm (subtelne), wachlarz zbiegający się 3 odstępy rzędów pod czubkiem.
+  Prążki wygasają przy bokach i pod krawędzią i nigdy nie wcinają się
+  w ściankę;
+* rzędy co `petal_relief` 3.4 mm (> uniesienie + wybrzuszenie = 3.1 mm,
+  inaczej rząd wewnętrzny przebijałby przez zewnętrzny); kielich Ø116 →
+  Ø148, korona 14 mm, wcięcia 2 mm nad zbiornikiem.
+
+**Zmienione parametry / konsekwencje**: nowy wariant `rose` (nowe pola formy
+`rose`); istniejące warianty bez zmian (poza etykietą wersji „v5.4.0” na dnie
+wariantów cylindrycznych). Wynik:
+
+* szerokość Ø165.9, wysokość 141 mm;
+* nawis zewnątrz 44.0°, wewnątrz 40.0° (limit 45°);
+* luz do wkładu 0.5 mm, lico korony r 72 mm (3.5 mm od rantu);
+* siatka B-spline 240 punktów na płatek, krok 0.5 mm — STEP ~36 MB.
+* STL: OCCT `BRepMesh` dzielił każdą komórkę siatki na ~60 trójkątów
+  (eksport >10 min). Ściany płatków są więc blokami po 48 kolumn z dołączoną
+  dokładną triangulacją (2 trójkąty na komórkę, `Poly_Triangulation` +
+  wielokąty krawędzi) — STL odwzorowuje siatkę 1:1, jest szczelny, eksport
+  ~6 s, plik ~38 MB. `BoundBox` w build123d czyści siatki
+  (`BRepTools.Clean`), więc `ensure_exact_mesh()` dołącza je tuż przed
+  eksportem STL i renderem.
+
+Wcześniejsza próba z podstawą Ø112 / krzywizną 4 kolidowała z wkładem
+(odrzucona przez `derive_petal`) — kielich jak w Petal Crown.
+
+**Wartości do potwierdzenia przez użytkownika**: wszystkie liczby rzeźby
+zaproponował Claude — `petal_lean` 0.35, uniesienie krawędzi 0.9 mm,
+schowanie 0.45, wybrzuszenie 2.2 mm, odchylenie 2.0 mm / 8 mm, 34 prążki ×
+0.2 mm, rzędy co 3.4 mm, łuk 26 mm, korona 14 mm, kolor różowy.
+

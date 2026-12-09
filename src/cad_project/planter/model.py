@@ -48,6 +48,7 @@ from build123d import (
     Polygon,
     Pos,
     Rot,
+    Shape,
     Shell,
     Solid,
     Text,
@@ -60,7 +61,7 @@ from build123d.geometry import VectorLike
 from cad_project.geom_utils import as_part, revolve_profile
 from cad_project.parameters import SpecificationError
 from cad_project.planter import parameters as p
-from cad_project.planter.forms import BowlDimensions, PetalDimensions
+from cad_project.planter.forms import BowlDimensions, PetalDimensions, RoseDimensions
 from cad_project.planter.parameters import FunctionalDimensions, PlanterDimensions
 from cad_project.planter.patterns import PATTERNS, TextureSpec
 
@@ -406,6 +407,15 @@ def _build_bowl_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
 # facet can tilt into an overhang, and the whole surface is ONE face.
 _PETAL_POINTS_PER_PETAL = 96
 _PETAL_Z_STEP_MM = 0.6
+# Rose: finer grid for the striations (~6 points per striation) and the lips.
+_ROSE_POINTS_PER_PETAL = 240
+_ROSE_Z_STEP_MM = 0.5
+# Rose grid faces: blocks of this many columns (each with its attached mesh).
+_ROSE_MESH_BLOCK_COLUMNS = 48
+# Mesh of the Rose's other faces (relative deflection / angle, as build123d's
+# default STL export).
+_ROSE_OTHER_FACES_DEFLECTION = 0.001
+_ROSE_OTHER_FACES_ANGLE_RAD = 0.1
 _PETAL_CROWN_ROWS = 24
 _PETAL_SEW_TOLERANCE_MM = 1e-4
 # Inner wall of the Petal Crown: a RULED loft (cones between circles every
@@ -418,36 +428,146 @@ _PETAL_SEW_TOLERANCE_MM = 1e-4
 _PETAL_CAVITY_STEP_MM = 1.0
 
 
-def _bilinear_face(grid: np.ndarray) -> tuple[Any, Any]:
-    """(Geom surface, TopoDS face) of a degree-1 B-spline through a
-    (rows, columns, 3) grid, periodic in the columns (counter-clockwise
-    around Z); rows go up. The pole net IS the surface at the grid points."""
+def _bilinear_faces(grid: np.ndarray, block: int | None) -> list[tuple[Any, Any]]:
+    """(Geom surface, TopoDS face) pairs of degree-1 B-splines through a
+    (rows, columns, 3) grid periodic in the columns (counter-clockwise around
+    Z; rows go up). The pole net IS the surface at the grid points.
+
+    ``block`` None: one periodic face (Petal Crown, as released in v5.3.0).
+    Otherwise blocks of ``block`` columns sharing their boundary columns
+    (Rose): each block later gets the grid's own triangulation attached
+    (:func:`_attach_grid_meshes`)."""
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
     from OCP.collections import Array1_double, Array1_int, Array2_gp_Pnt
     from OCP.Geom import Geom_BSplineSurface
     from OCP.gp import gp_Pnt
 
     rows, cols, _ = grid.shape
-    poles = Array2_gp_Pnt(1, cols, 1, rows)
-    for i in range(cols):
-        for j in range(rows):
-            poles.SetValue(i + 1, j + 1, gp_Pnt(*(float(v) for v in grid[j, i])))
-    u_knots, u_mult = Array1_double(1, cols + 1), Array1_int(1, cols + 1)
-    for i in range(cols + 1):
-        u_knots.SetValue(i + 1, float(i))
-        u_mult.SetValue(i + 1, 1)
-    v_knots, v_mult = Array1_double(1, rows), Array1_int(1, rows)
-    for j in range(rows):
-        v_knots.SetValue(j + 1, float(j))
-        v_mult.SetValue(j + 1, 2 if j in (0, rows - 1) else 1)
-    surface = Geom_BSplineSurface(poles, u_knots, v_knots, u_mult, v_mult, 1, 1, True, False)
-    return surface, BRepBuilderAPI_MakeFace(surface, 1e-6).Face()
+
+    def knots(n: int) -> tuple[Any, Any]:
+        k, m = Array1_double(1, n), Array1_int(1, n)
+        for i in range(n):
+            k.SetValue(i + 1, float(i))
+            m.SetValue(i + 1, 2 if i in (0, n - 1) else 1)
+        return k, m
+
+    out = []
+    v_knots, v_mult = knots(rows)
+    if block is None:
+        poles = Array2_gp_Pnt(1, cols, 1, rows)
+        for i in range(cols):
+            for j in range(rows):
+                poles.SetValue(i + 1, j + 1, gp_Pnt(*(float(v) for v in grid[j, i])))
+        u_knots, u_mult = Array1_double(1, cols + 1), Array1_int(1, cols + 1)
+        for i in range(cols + 1):
+            u_knots.SetValue(i + 1, float(i))
+            u_mult.SetValue(i + 1, 1)
+        surface = Geom_BSplineSurface(poles, u_knots, v_knots, u_mult, v_mult, 1, 1, True, False)
+        return [(surface, BRepBuilderAPI_MakeFace(surface, 1e-6).Face())]
+    for start in range(0, cols, block):
+        idx = [i % cols for i in range(start, min(start + block, cols) + 1)]
+        poles = Array2_gp_Pnt(1, len(idx), 1, rows)
+        for a, i in enumerate(idx):
+            for j in range(rows):
+                poles.SetValue(a + 1, j + 1, gp_Pnt(*(float(v) for v in grid[j, i])))
+        u_knots, u_mult = knots(len(idx))
+        surface = Geom_BSplineSurface(poles, u_knots, v_knots, u_mult, v_mult, 1, 1, False, False)
+        out.append((surface, BRepBuilderAPI_MakeFace(surface, 1e-6).Face()))
+    return out
 
 
-def _horizontal_face(surface: Any, v: float, z: float, hole: Any = None) -> Any:
-    """Planar face at height z bounded by the v-iso curve of a grid surface
-    (the same curve as that surface's edge, so sewing joins them exactly),
-    optionally holed by a closed edge."""
+def ensure_exact_mesh(shape: Shape) -> None:
+    """(Re)attach the exact grid meshes of a Rose reservoir and mesh its other
+    faces onto the same edge nodes — call right before anything meshes the
+    part (STL export, renders).
+
+    Needed again after every ``bounding_box()``: build123d's BoundBox runs
+    ``BRepTools.Clean`` on the shape (drops all meshes), and OCCT's own mesher
+    needs many minutes for the Rose grid faces. A no-op on shapes without
+    degree-1 B-spline grid faces."""
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+
+    if _attach_grid_meshes(shape):
+        BRepMesh_IncrementalMesh(shape.wrapped, _ROSE_OTHER_FACES_DEFLECTION, True,
+                                 _ROSE_OTHER_FACES_ANGLE_RAD, True)
+
+
+def _attach_grid_meshes(solid: Shape) -> int:
+    """Give every degree-1 B-spline grid face its exact triangulation — two
+    triangles per grid cell through the poles, which ARE the surface's grid
+    points — plus the matching node chains on its edges.
+
+    OCCT's own mesher needs ~200 s and ~60 triangles per (nearly flat) cell
+    of the Rose grid at the STL tolerance; with this mesh attached (deflection
+    0, so every mesh request accepts it) STL export and renders reuse it, and
+    the neighbouring planar faces are meshed onto the same edge nodes — a
+    watertight STL in well under a second. Returns the number of grid faces."""
+    from OCP.BRep import BRep_Builder, BRep_Tool
+    from OCP.BRepAdaptor import BRepAdaptor_Curve2d
+    from OCP.collections import Array1_double, Array1_int
+    from OCP.GeomAbs import GeomAbs_BSplineSurface
+    from OCP.GeomAdaptor import GeomAdaptor_Surface
+    from OCP.gp import gp_Pnt2d
+    from OCP.Poly import Poly_PolygonOnTriangulation, Poly_Triangle, Poly_Triangulation
+    from OCP.TopLoc import TopLoc_Location
+
+    builder = BRep_Builder()
+    attached = 0
+    for face in solid.faces():
+        adaptor = GeomAdaptor_Surface(BRep_Tool.Surface_s(face.wrapped))
+        if adaptor.GetType() != GeomAbs_BSplineSurface:
+            continue
+        bs = adaptor.BSpline()
+        if bs.UDegree() != 1 or bs.VDegree() != 1 or bs.IsUPeriodic():
+            continue  # only the Rose's (non-periodic) grid blocks
+        nu, nv = bs.NbUPoles(), bs.NbVPoles()
+
+        def nid(i: int, j: int, nu: int = nu) -> int:
+            return j * nu + i + 1
+
+        tri = Poly_Triangulation(nu * nv, 2 * (nu - 1) * (nv - 1), True)
+        for j in range(nv):
+            for i in range(nu):
+                tri.SetNode(nid(i, j), bs.Pole(i + 1, j + 1))
+                tri.SetUVNode(nid(i, j), gp_Pnt2d(bs.UKnot(i + 1), bs.VKnot(j + 1)))
+        k = 1
+        for j in range(nv - 1):
+            for i in range(nu - 1):
+                a, b, c, d = nid(i, j), nid(i + 1, j), nid(i + 1, j + 1), nid(i, j + 1)
+                tri.SetTriangle(k, Poly_Triangle(a, b, c))
+                tri.SetTriangle(k + 1, Poly_Triangle(a, c, d))
+                k += 2
+        tri.Deflection(0.0)
+        builder.UpdateFace(face.wrapped, tri)
+        attached += 1
+        for edge in face.edges():
+            pc = BRepAdaptor_Curve2d(edge.wrapped, face.wrapped)
+            t0, t1 = pc.FirstParameter(), pc.LastParameter()
+            p0, p1 = pc.Value(t0), pc.Value(t1)
+            if abs(p0.X() - p1.X()) < 1e-6:  # u = const: runs along v
+                i = round(p0.X())
+                nodes = [(nid(i, j), float(j)) for j in range(nv)]
+                s0, s1 = p0.Y(), p1.Y()
+            else:
+                j = round(p0.Y())
+                nodes = [(nid(i, j), float(i)) for i in range(nu)]
+                s0, s1 = p0.X(), p1.X()
+            if s1 < s0:
+                nodes.reverse()
+            ids, params = Array1_int(1, len(nodes)), Array1_double(1, len(nodes))
+            for q, (node, sv) in enumerate(nodes):
+                ids.SetValue(q + 1, node)
+                params.SetValue(q + 1, t0 + (t1 - t0) * (sv - s0) / (s1 - s0))
+            poly = Poly_PolygonOnTriangulation(ids, params)
+            poly.Deflection(0.0)
+            builder.UpdateEdge(edge.wrapped, poly, tri, TopLoc_Location())
+    return attached
+
+
+def _horizontal_face(surfaces: list[Any], v: float, z: float, hole: Any = None) -> Any:
+    """Planar face at height z bounded by the v-iso curves of a ring of grid
+    surface blocks (the same curves as their edges, so sewing joins them
+    exactly), optionally holed by a closed edge."""
     from OCP.BRepBuilderAPI import (
         BRepBuilderAPI_MakeEdge,
         BRepBuilderAPI_MakeFace,
@@ -456,7 +576,10 @@ def _horizontal_face(surface: Any, v: float, z: float, hole: Any = None) -> Any:
     from OCP.gp import gp_Dir, gp_Pln, gp_Pnt
     from OCP.ShapeFix import ShapeFix_Face
 
-    outer = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(surface.VIso(float(v))).Edge()).Wire()
+    mw = BRepBuilderAPI_MakeWire()
+    for surface in surfaces:
+        mw.Add(BRepBuilderAPI_MakeEdge(surface.VIso(float(v))).Edge())
+    outer = mw.Wire()
     mf = BRepBuilderAPI_MakeFace(gp_Pln(gp_Pnt(0.0, 0.0, z), gp_Dir(0.0, 0.0, 1.0)), outer, True)
     if hole is not None:
         mf.Add(BRepBuilderAPI_MakeWire(hole).Wire())
@@ -493,7 +616,8 @@ def petal_surface_grids(b: PetalDimensions, chamfer: float) -> dict[str, np.ndar
     scalloped rim), the rim strip and the crown's inner face (from the
     reservoir top up to the rim)."""
     h = b.reservoir_height_mm
-    n = b.petal_count * _PETAL_POINTS_PER_PETAL
+    rose = isinstance(b, RoseDimensions)
+    n = b.petal_count * (_ROSE_POINTS_PER_PETAL if rose else _PETAL_POINTS_PER_PETAL)
     th = 2 * math.pi * np.arange(n) / n
     cos_t, sin_t = np.cos(th), np.sin(th)
     rim = b.top_edge(th)
@@ -503,7 +627,7 @@ def petal_surface_grids(b: PetalDimensions, chamfer: float) -> dict[str, np.ndar
         return np.stack([r * cos_t, r * sin_t, z_arr], axis=-1)
 
     r0 = np.vectorize(b.outer_radius)
-    n_z = max(2, math.ceil((h - chamfer) / _PETAL_Z_STEP_MM))
+    n_z = max(2, math.ceil((h - chamfer) / (_ROSE_Z_STEP_MM if rose else _PETAL_Z_STEP_MM)))
     zs = np.linspace(chamfer, h, n_z + 1)
     s = np.arange(1, _PETAL_CROWN_ROWS + 1) / _PETAL_CROWN_ROWS
     crown_z = [h + si * (rim - h) for si in s]
@@ -519,7 +643,7 @@ def petal_surface_grids(b: PetalDimensions, chamfer: float) -> dict[str, np.ndar
 
 
 def _build_petal_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
-    """Petal Crown: four degree-1 B-spline faces (chamfer, petals, rim strip,
+    """Petal Crown: degree-1 B-spline faces in column blocks (chamfer, petals, rim strip,
     crown inner face) + flat bottom and top faces + the exact inner wall and
     insert interface of the Organic Bowl, sewn into one closed solid — no
     booleans with the petal surface (a face-per-triangle mesh gave a 630 MB
@@ -533,12 +657,15 @@ def _build_petal_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
     c = p.EDGE_CHAMFER_MM
     h = b.reservoir_height_mm
     grids = petal_surface_grids(b, c)
-    surfaces = {k: _bilinear_face(g) for k, g in grids.items()}
+    rose = isinstance(b, RoseDimensions)
+    block = _ROSE_MESH_BLOCK_COLUMNS if rose else None
+    surfaces = {k: _bilinear_faces(g, block) for k, g in grids.items()}
     cavity_faces, cavity, seat = _petal_cavity_shell(b, f)
-    bottom = _horizontal_face(surfaces["chamfer"][0], 0.0, 0.0)
-    top = _horizontal_face(surfaces["crown_inner"][0], 0.0, h, hole=seat.wrapped)
+    bottom = _horizontal_face([sf for sf, _fc in surfaces["chamfer"]], 0.0, 0.0)
+    top = _horizontal_face([sf for sf, _fc in surfaces["crown_inner"]], 0.0, h, hole=seat.wrapped)
     sewing = BRepBuilderAPI_Sewing(_PETAL_SEW_TOLERANCE_MM)
-    for face in [bottom, top, *(fc for _s, fc in surfaces.values()), *(fc.wrapped for fc in cavity_faces)]:
+    grid_faces = [fc for blocks in surfaces.values() for _sf, fc in blocks]
+    for face in [bottom, top, *grid_faces, *(fc.wrapped for fc in cavity_faces)]:
         sewing.Add(face)
     sewing.Perform()
     if sewing.NbFreeEdges() or sewing.NbMultipleEdges():
@@ -547,7 +674,10 @@ def _build_petal_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
             f"{sewing.NbMultipleEdges()} multiple edges)")
     fix = ShapeFix_Solid(BRepBuilderAPI_MakeSolid(TopoDS.Shell(sewing.SewedShape())).Solid())
     fix.Perform()
-    part = as_part(Solid(fix.Solid()))
+    solid = Solid(fix.Solid())
+    if rose:
+        ensure_exact_mesh(solid)
+    part = as_part(solid)
     features = ReservoirFeatures(
         outer_diameter_mm=2 * b.belly_radius_mm,
         functional_wall_outer_diameter_mm=2 * f.wall_outer_radius_mm,
@@ -833,7 +963,10 @@ def print_oriented(name: str, part: Part) -> Part:
     """``part`` as printed: upright, resting on Z=0 (the insert stands on its
     wick columns). ``name`` is kept for API symmetry with other models."""
     del name
-    return Pos(0, 0, -part.bounding_box().min.Z) * part
+    dz = -part.bounding_box().min.Z
+    # Sub-micron offsets are numerical noise: keep the part itself (a moved
+    # copy loses the exact meshes the Rose attaches to its faces).
+    return part if abs(dz) < 1e-6 else Pos(0, 0, dz) * part
 
 
 def assembly(result: PlanterResult, *, explode_mm: float = 0.0) -> Compound:
