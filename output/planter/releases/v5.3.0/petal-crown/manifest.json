@@ -1,0 +1,57 @@
+{
+  "model_id": "self-watering-planter-001",
+  "spec_version": "5.3.0",
+  "variant": "petal-crown",
+  "released_at": "2026-12-09T18:33:25.227683+00:00",
+  "git": {
+    "commit": "9eb73a6b63bcf3e059fc5735442baff4cd8e63a1",
+    "dirty": false
+  },
+  "validation_status": "passed",
+  "files": {
+    "previews/assembly-exploded.png": {
+      "sha256": "340c710427ad11cf6abb96bc8530420e9cb1b37d61ffa1bf6c0edef046c4953f",
+      "size_bytes": 630393
+    },
+    "previews/assembly-section.png": {
+      "sha256": "9904dfc0cc9c4d7a9e501d4284bbd4129ffdce5b6a4a31de0006458d3631ec10",
+      "size_bytes": 705544
+    },
+    "previews/assembly.png": {
+      "sha256": "85e919d25c1b7817a1f7202431160265f0259a9a0622bb84f44ab9428c620fbc",
+      "size_bytes": 810604
+    },
+    "previews/insert.png": {
+      "sha256": "968d4818a4a758e8c51917ef84c85e784c5f39498173e9e6189b5c1b5719021f",
+      "size_bytes": 549369
+    },
+    "previews/reservoir.png": {
+      "sha256": "4971a8a113efac9422b201cd8e9fe01f043b2c13d21bcb6d0ffa49905a951e26",
+      "size_bytes": 736992
+    },
+    "previews/section-diagram.png": {
+      "sha256": "d85516e6f63dc0d205b8a7c9a750c755dc6a3f677d8871407c301c55b2aed5ad",
+      "size_bytes": 190353
+    },
+    "reports/validation-report.json": {
+      "sha256": "147426517bbd3c76ee89c59a4ad007dd3a87da771faeb507647af9c0368d03f0",
+      "size_bytes": 15277
+    },
+    "step/insert.step": {
+      "sha256": "67664e4f0bf36e370b8a1692fab45aaf744b44fb38d3ada459773e106af13968",
+      "size_bytes": 879144
+    },
+    "step/reservoir.step": {
+      "sha256": "de0fb6e14745a28107173c91bffd6b4b30c6369b4bc573faa6a1fd24cc02e3ae",
+      "size_bytes": 12495408
+    },
+    "stl/insert.stl": {
+      "sha256": "08e395558dcb6aaf18b96ccdf6033c97d8cd48822973f87d48f2ab1fccf9e0e6",
+      "size_bytes": 364084
+    },
+    "stl/reservoir.stl": {
+      "sha256": "ce004a113ab6d188e246d75a31a7b6d8c6706e3ea0fd1742854334eb8d0769ed",
+      "size_bytes": 37622334
+    }
+  }
+}
