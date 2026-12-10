@@ -102,6 +102,10 @@ _TUCK_BLEND_MM = 1.0
 _ROWS_PER_MM = 0.4
 _MIN_ROWS = 16
 _CHECK_ROW_FACTOR = 4
+_TEXTURE_ROOT_FADE_MM = 8.0
+_TEXTURE_SIDE_FADE_U = 0.15
+_TEXTURE_EDGE_FADE_MM = 3.0
+_TEXTURE_LIFT_FADE_MM = 2.0
 
 
 @dataclass(frozen=True)
@@ -291,6 +295,33 @@ def _smoothstep(x: np.ndarray) -> np.ndarray:
     return x * x * (3 - 2 * x)
 
 
+def petal_columns(spec: BloomSpec) -> int:
+    """Grid columns across a petal: ``surface_resolution``, or enough for
+    ``texture_resolution`` columns per vein when the texture is on."""
+    tex = spec.texture
+    if not tex.enabled:
+        return spec.surface_resolution
+    return max(spec.surface_resolution, math.ceil(tex.frequency * tex.resolution) + 1)
+
+
+def texture_displacement(petal: PetalModule, texture: BloomTexture, u: np.ndarray,
+                         v: np.ndarray) -> np.ndarray:
+    """Outward height of the veins on the outer face (>= 0, mm).
+
+    ``texture_frequency`` ridges across the petal along the lines of
+    constant u (they fan out with the petal's width), raised-cosine
+    profile of height ``texture_amplitude``; faded out at the root (inside
+    and just above the cup), towards the side edges and over the last
+    ``_TEXTURE_EDGE_FADE_MM`` below the free edge (``petal_grids`` also
+    fades it where the sheet lies on the cup)."""
+    ridge = (1 - np.cos(math.pi * texture.frequency * (u + 1))) / 2
+    rise = v * petal.height_mm
+    fade = (_smoothstep((rise - ROOT_HEIGHT_MM) / _TEXTURE_ROOT_FADE_MM)
+            * _smoothstep((1 - np.abs(u)) / _TEXTURE_SIDE_FADE_U)
+            * _smoothstep((1 - v) * petal.height_mm / _TEXTURE_EDGE_FADE_MM))
+    return texture.amplitude_mm * ridge * fade
+
+
 def petal_rows(petal: PetalModule) -> int:
     return max(_MIN_ROWS, math.ceil(petal.height_mm * _ROWS_PER_MM) + 1)
 
@@ -326,7 +357,8 @@ def _petal_points(cup_radius: Any, placed: PlacedPetal, u: np.ndarray, v: np.nda
 
 
 def petal_grids(cup_radius: Any, placed: PlacedPetal, columns: int,
-                rows: int | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+                rows: int | None = None, *, texture: BloomTexture | None = None
+                ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(outer, inner, normals) of one petal, each (rows, columns, 3).
 
     ``cup_radius(z)`` is the cup profile R0 (vectorised, constant above the
@@ -359,6 +391,15 @@ def petal_grids(cup_radius: Any, placed: PlacedPetal, columns: int,
     root = _smoothstep(v * H / ROOT_HEIGHT_MM)
     thickness = m.root_thickness_mm + (m.thickness_mm - m.root_thickness_mm) * root
     inner = outer - thickness[..., None] * n
+    if texture is not None and texture.enabled:
+        # Veins on the outer face only, outwards: the sheet never gets thinner.
+        # Faded where the sheet still lies on the cup (the tucked parts, under
+        # the neighbouring petals): there the layers are a fraction of a
+        # millimetre apart and wavy faces would graze each other.
+        lift = (np.hypot(outer[..., 0], outer[..., 1]) - cup_radius(outer[..., 2])
+                - m.radial_offset_mm)
+        d = texture_displacement(m, texture, ue, v) * _smoothstep(lift / _TEXTURE_LIFT_FADE_MM)
+        outer = outer + d[..., None] * n
     return outer, inner, n
 
 
@@ -472,7 +513,8 @@ class RoseBloomDimensions:
 
     def petal_grids(self, placed: PlacedPetal,
                     rows: int | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        return petal_grids(self.cup_radius, placed, self.spec.surface_resolution, rows)
+        return petal_grids(self.cup_radius, placed, petal_columns(self.spec), rows,
+                           texture=self.spec.texture)
 
 
 def derive_rose_bloom(
@@ -507,10 +549,14 @@ def derive_rose_bloom(
         spec=spec,
         petals=placed_petals(spec),
     )
-    if spec.texture.enabled:
-        raise SpecificationError(
-            f"Variant '{vid}': rose_bloom texture_enabled — the petal texture is added only "
-            "after the petal shape is accepted (spec v5.5.0); keep texture_enabled: false.")
+    tex = spec.texture
+    if tex.enabled:
+        thinnest = min(lay.petal.thickness_mm for lay in spec.layers)
+        if not 0 < tex.amplitude_mm <= thinnest / 4 or tex.frequency < 1 or tex.resolution < 4:
+            raise SpecificationError(
+                f"Variant '{vid}': rose_bloom texture needs 0 < texture_amplitude <= "
+                f"petal_thickness/4 ({thinnest / 4} mm), texture_frequency >= 1 and "
+                "texture_resolution >= 4 (grid columns per vein).")
     if abs(w - (f.wall_outer_radius_mm - f.reservoir_inner_radius_mm)) > 1e-9:
         raise SpecificationError(
             f"Variant '{vid}': rose_bloom wall_thickness ({w} mm) must equal the system "

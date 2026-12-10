@@ -1,0 +1,93 @@
+{
+  "model_id": "self-watering-planter-001",
+  "spec_version": "5.5.0",
+  "variant": "rose-bloom",
+  "released_at": "2026-12-10T12:04:24.957952+00:00",
+  "git": {
+    "commit": "f6bbd90aeefa5985d395d9fcb475faebf0d1bffe",
+    "dirty": false
+  },
+  "validation_status": "passed",
+  "files": {
+    "previews/assembly-exploded.png": {
+      "sha256": "ece4b229cbd5a66e4820ce00550a35299ba57fcf5dd74918720aa8264a7fb421",
+      "size_bytes": 608439
+    },
+    "previews/assembly-section.png": {
+      "sha256": "da70ccba4b0f7d009bf75a82fec56f8b2535a6e7d487ca1a6890f4eb48bfc42e",
+      "size_bytes": 744547
+    },
+    "previews/assembly.png": {
+      "sha256": "2d82736fce56d900d0b192144bc7a603f0912a7c124d5ae0b8101e43ac81940b",
+      "size_bytes": 665073
+    },
+    "previews/insert.png": {
+      "sha256": "968d4818a4a758e8c51917ef84c85e784c5f39498173e9e6189b5c1b5719021f",
+      "size_bytes": 549369
+    },
+    "previews/petal-front.png": {
+      "sha256": "ceed63168c494575b0e0204ef9d8640957439fe9f8b660cd96f568f1b5437197",
+      "size_bytes": 275335
+    },
+    "previews/petal-iso.png": {
+      "sha256": "ed5038a107423a9cd45834cc8f72c505aff1ffcfb94c860a851a36fef4d8c4c4",
+      "size_bytes": 276650
+    },
+    "previews/petal-side.png": {
+      "sha256": "add3658276fab6e4bf6f1033804c057d5b2762e6f4373198ca94e2f957129d1c",
+      "size_bytes": 167616
+    },
+    "previews/petal-top.png": {
+      "sha256": "c744913f15d222572d3c431cf1b44a616f17f24c1958fa4fb2c7e0626419f7dc",
+      "size_bytes": 216757
+    },
+    "previews/reservoir-back.png": {
+      "sha256": "a453788649603fe7c80a127f55e15002b1d9405c670d69f1bb1ed51459b7d2dd",
+      "size_bytes": 480543
+    },
+    "previews/reservoir-front.png": {
+      "sha256": "b8400aea61c1c432a364fb114f8bd3a84dd394ac951ad52545dd1498653d936e",
+      "size_bytes": 480111
+    },
+    "previews/reservoir-iso.png": {
+      "sha256": "8ffacfcb14be9fdaf1bb488ddf441cee273d959dc530441bad2501f2e1d054e2",
+      "size_bytes": 597442
+    },
+    "previews/reservoir-side.png": {
+      "sha256": "4406177c35119fb9a8bf6d85dc451721c4f4a780cd86e415fc253d1e000983db",
+      "size_bytes": 487402
+    },
+    "previews/reservoir-top.png": {
+      "sha256": "ddbd1040bfcaffab517322cf37343357d2a90d1a4f3e407275e4bbacbdf2e318",
+      "size_bytes": 734192
+    },
+    "previews/reservoir.png": {
+      "sha256": "321e99f23394d714b0d8fe610dfd09ab300a92e41c405c06e730b67e4a1623b8",
+      "size_bytes": 597749
+    },
+    "previews/section-diagram.png": {
+      "sha256": "baf2d7226aba048393799a2813bf95aa61cf06a5d3fb944e8e6cb0ef0f3c9ebf",
+      "size_bytes": 210605
+    },
+    "reports/validation-report.json": {
+      "sha256": "945bf23a54fcd1a68eedf3b145f94266455e32aef50ae0eb46d46291ff9c089b",
+      "size_bytes": 16916
+    },
+    "step/insert.step": {
+      "sha256": "67664e4f0bf36e370b8a1692fab45aaf744b44fb38d3ada459773e106af13968",
+      "size_bytes": 879144
+    },
+    "step/reservoir.step": {
+      "sha256": "30a3eb2bb76e9fdb6d62a89ea09180e2774e1e1e3fddc3e3dc80816b65994e52",
+      "size_bytes": 21884940
+    },
+    "stl/insert.stl": {
+      "sha256": "08e395558dcb6aaf18b96ccdf6033c97d8cd48822973f87d48f2ab1fccf9e0e6",
+      "size_bytes": 364084
+    },
+    "stl/reservoir.stl": {
+      "sha256": "9d6d2ffd1659a6b3afbaebd38aea5f44b614db6a0ef6e18dc077fc3d15a6a265",
+      "size_bytes": 6872484
+    }
+  }
+}

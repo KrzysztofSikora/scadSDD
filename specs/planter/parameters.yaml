@@ -583,8 +583,8 @@ variants:
         flare: 0.08
         curvature: 0.1
       texture:
-        texture_enabled: false
-        texture_amplitude: 0.12
+        texture_enabled: true
+        texture_amplitude: 0.2
         texture_frequency: 40.0
-        texture_resolution: 4.0
+        texture_resolution: 6.0
       render_color: [0.95, 0.42, 0.68]

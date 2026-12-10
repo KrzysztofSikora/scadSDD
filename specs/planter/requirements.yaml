@@ -263,3 +263,12 @@ requirements:
       - "check:reservoir_printable_without_supports"
       - "check:reservoir_floor_closed"
       - "check:reservoir_solid_count"
+
+  - id: REQ-032
+    text: "Rose Bloom z teksturą płatków (kształt zaakceptowany): delikatne żyłki na zewnętrznej powierzchni każdego płatka, biegnące od nasady do brzegu (wachlarzowo), sterowane parametrami texture_amplitude / texture_frequency / texture_resolution; tekstura tylko dokłada materiału (płatek nie cieńszy), wygasa przy nasadzie, bocznych brzegach i górnej krawędzi; druk nadal bez podpór; zbiornik pod wkład, wkład i pozostałe warianty bez zmian."
+    source: "użytkownik, 2026-12-10 („merguj chce to zobaczyć”, następnie „dodaj teksture”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_rose_bloom.py::test_petal_texture_veins_only_add_material"
+      - "check:reservoir_printable_without_supports"
+      - "check:reservoir_solid_count"
