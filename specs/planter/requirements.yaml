@@ -249,3 +249,17 @@ requirements:
       - "check:insert_clearance_min"
       - "check:reservoir_printable_without_supports"
       - "check:reservoir_floor_closed"
+
+  - id: REQ-031
+    text: "Nowy wariant osłonki „Rose Bloom” (specyfikacja „Rose Planter – parametryczna osłonka w kształcie róży” + grafika koncepcyjna): wyraźne płatki jak na grafice — każdy płatek to prawdziwy zakrzywiony arkusz 3D o realnej grubości (nie deformacja walca, nie wyciągnięty profil 2D), generator płatka w pełni parametryczny (wysokość, szerokości, grubość, krzywizny, odchylenie, wygięcie, falowanie brzegu, skręt, asymetria, zaokrąglenie, zachodzenie, rozdzielczość); 3 warstwy po 5 płatków (B obrócona o pół podziałki, wysokości A < B < C, C ponad rantem), subtelna deterministyczna asymetria (seed); zbiornik pod istniejący wkład: otwór idealnie okrągły, gładka ścianka wewnętrzna, płaskie zamknięte dno, bez otworów, płatki nie wchodzą w przestrzeń wkładu i nie zwężają otworu; jedna bryła (kubek + płatki) bez zamkniętych kieszeni, płaska podstawa, druk bez podpór (P1S, dysza 0.4, Silk PLA+); tekstura parametryczna, ale włączana dopiero po akceptacji kształtu; wkład i pozostałe warianty bez zmian."
+    source: "użytkownik, 2026-12-10 (grafika koncepcyjna + arkusz wymiarów płatka + specyfikacja „Rose Planter”, „zrób pod insert który już wcześniej jest zaprojektowany w poprzednich modelach”)"
+    status: active
+    verified_by:
+      - "test:tests/planter/test_rose_bloom.py::test_rose_bloom_spec_derives"
+      - "test:tests/planter/test_rose_bloom.py::test_petals_are_real_sheets"
+      - "test:tests/planter/test_rose_bloom.py::test_rose_bloom_reservoir_is_one_solid_without_pockets"
+      - "check:rim_seat_matches_insert"
+      - "check:insert_clearance_min"
+      - "check:reservoir_printable_without_supports"
+      - "check:reservoir_floor_closed"
+      - "check:reservoir_solid_count"

@@ -7,6 +7,15 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`self-watering-planter-001` v5.5.0 — wariant `rose-bloom`**: osłonka
+  jak rozwijająca się róża wg grafiki koncepcyjnej. Gładki kubek pod
+  istniejący wkład (okrągły otwór, płaskie zamknięte dno) otaczają 3
+  warstwy po 5 prawdziwych płatków 3D o grubości 2 mm. Płatki pochodzą z
+  jednego parametrycznego generatora, a subtelne różnice między nimi
+  wyznacza stały seed. Całość to jedna bryła bez zamkniętych kieszeni.
+  Wymiary Ø193 × 152 mm, druk bez podpór (nawis maks. 45°). Tekstura jest
+  przygotowana, ale wyłączona do akceptacji kształtu. Wkład i pozostałe
+  warianty bez zmian (REQ-031).
 - **`self-watering-planter-001` v5.4.0 — wariant `rose`**: osłonka jak
   róża. Płatki zachodzą spiralnie: krawędź każdego płatka leży na
   sąsiednim, a krawędzie biegną ukośnie. Płatki są wypukłe, z brzegiem

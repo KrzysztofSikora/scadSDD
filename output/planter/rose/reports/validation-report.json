@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "spec_version": "5.4.0",
+  "spec_version": "5.5.0",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "rose",
@@ -14,7 +14,7 @@
       "twist_deg": 0.0
     }
   },
-  "generated_at": "2026-12-10T09:51:37.409440+00:00",
+  "generated_at": "2026-12-10T11:34:30.196075+00:00",
   "volumes": {
     "nominal_water_level_z_mm": 14.0,
     "water_capacity_ml": 117.40812089955877,

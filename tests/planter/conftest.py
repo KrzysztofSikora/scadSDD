@@ -26,3 +26,8 @@ def petal_result():
 @pytest.fixture(scope="session")
 def rose_result():
     return build_model("rose")
+
+
+@pytest.fixture(scope="session")
+def rose_bloom_result():
+    return build_model("rose-bloom")

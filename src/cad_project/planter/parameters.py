@@ -31,6 +31,7 @@ from cad_project.planter.forms import (
     FORM_CYLINDER,
     FORM_PETAL_CROWN,
     FORM_ROSE,
+    FORM_ROSE_BLOOM,
     BowlDimensions,
     FormSpec,
     PetalDimensions,
@@ -39,6 +40,7 @@ from cad_project.planter.forms import (
     parse_form,
 )
 from cad_project.planter.patterns import PATTERNS, TextureSpec
+from cad_project.planter.rose_bloom import RoseBloomDimensions, derive_rose_bloom
 
 TEXTURE_SMOOTH = "smooth"
 TEXTURE_SPIRAL_RIBS = "spiral_ribs"
@@ -396,7 +398,7 @@ class PlanterDimensions:
     variant: Variant
     functional: FunctionalDimensions
     decor: DecorDimensions
-    bowl: BowlDimensions | PetalDimensions | None = None
+    bowl: BowlDimensions | PetalDimensions | RoseBloomDimensions | None = None
     """Set for the freeform reservoir forms ``organic_bowl`` / ``petal_crown`` (see forms.py)."""
 
 
@@ -573,7 +575,8 @@ def derive_dimensions(variant: Variant) -> PlanterDimensions:
                 f"Variant '{variant.id}': decorative pattern modules apply to the cylinder form "
                 "only — the freeform forms carry their own surface (use texture smooth)."
             )
-        derive = derive_petal if variant.form.type in (FORM_PETAL_CROWN, FORM_ROSE) else derive_bowl
+        derive: Any = (derive_petal if variant.form.type in (FORM_PETAL_CROWN, FORM_ROSE)
+                       else derive_rose_bloom if variant.form.type == FORM_ROSE_BLOOM else derive_bowl)
         bowl = derive(
             variant.form,
             functional,

@@ -11,9 +11,17 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Self-Watering Planter             |
 | Identyfikator modelu  | `self-watering-planter-001`       |
-| Wersja specyfikacji   | `5.4.0`                           |
+| Wersja specyfikacji   | `5.5.0`                           |
 | Jednostki             | milimetry (mm)                    |
 | Materiał / proces     | PETG, FDM, dysza 0.4 mm, stół 220×220 mm, bez podpór |
+
+**v5.5.0** (polecenie użytkownika): nowa **forma osłonki** „Rose Bloom”
+(wariant `rose-bloom`) — gładki kubek funkcjonalny pod istniejący wkład
+(okrągły otwór, gładka ścianka, płaskie zamknięte dno) otoczony 3
+warstwami po 5 prawdziwych płatków-arkuszy 3D o realnej grubości z jednego
+parametrycznego modułu płatka; jedna bryła. Wkład i istniejące warianty bez
+zmian (poza etykietą wersji na dnie). Patrz „Formy zbiornika” i
+`decisions.md` („v5.5.0”).
 
 **v5.4.0** (polecenie użytkownika): nowa **forma osłonki** „Rose”
 (wariant `rose`) — realistyczne, subtelne płatki róży: zachodzące
@@ -144,6 +152,7 @@ Maszynowym źródłem prawdy jest [`specs/planter/parameters.yaml`](parameters.y
 | `organic-bowl` | 140.0 mm (interfejs wkładu); brzusiec 180.0 mm | 130.0 mm | forma `organic_bowl` — patrz niżej |
 | `petal-crown` | 140.0 mm (interfejs wkładu); kielich Ø116 → Ø150, płatki do Ø160 | 130.0 mm; korona płatków do 139 mm | forma `petal_crown` — patrz niżej |
 | `rose` | 140.0 mm (interfejs wkładu); kielich Ø116 → Ø148, płatki do Ø166 | 130.0 mm; korona płatków do 141 mm | forma `rose` — patrz niżej |
+| `rose-bloom` | 140.0 mm (interfejs wkładu); kubek Ø116 → Ø148, płatki do Ø~193 | 130.0 mm; płatki warstwy C do ~152 mm | forma `rose_bloom` — patrz niżej |
 
 Cały zakres średnic 80–200 mm działa: kolumna knotowa skaluje się z
 doniczką, `Ø = min(50, D − 44)` (np. Ø36 dla D = 80 mm) — REQ-017.
@@ -161,7 +170,7 @@ Blok poniżej musi być identyczny z `parameters.yaml` (sprawdza to
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.4.0"
+  spec_version: "5.5.0"
   units: "mm"
 
 parameters:
@@ -646,6 +655,79 @@ variants:
       striation_count: 34
       striation_depth: 0.2
       render_color: [0.95, 0.52, 0.72]
+  - id: rose-bloom
+    description: "Rose Bloom — osłonka jak rozwijająca się róża: gładki korpus funkcjonalny z okrągłym rantem pod wkład, otoczony 3 warstwami po 5 prawdziwych płatków (cienkie, zakrzywione arkusze o rzeczywistej grubości, z jednego parametrycznego modułu płatka), warstwy obrócone o pół podziałki, płatki zachodzą na siebie, górna warstwa wystaje ponad rant; subtelne, deterministyczne różnice między płatkami (seed); płaska podstawa."
+    outer_diameter: 140.0
+    height: 130.0
+    texture:
+      type: smooth
+    form:
+      type: rose_bloom
+      base_diameter: 116.0
+      top_diameter: 148.0
+      base_curve: 5.0
+      wall_thickness: 2.0
+      surface_resolution: 25
+      petal:
+        petal_thickness: 2.0
+        petal_root_thickness: 1.2
+        vertical_curvature: 3.5
+        horizontal_curvature: 9.0
+        radial_offset: 1.0
+        width_profile_exponent: 1.6
+        rim_wave_amplitude: 2.0
+        rim_wave_frequency: 1.0
+        rim_wave_phase: 0.0
+        petal_twist: 2.0
+        petal_asymmetry: 0.1
+        edge_rounding: 10.0
+        edge_curl: 1.5
+        overlap_ratio: 0.05
+      layers:
+        - name: A
+          count: 5
+          angle_offset: 0.0
+          base_height: 0.0
+          radial_offset: 1.0
+          petal_height: 70.0
+          petal_width: 125.0
+          petal_base_width: 50.0
+          flare_angle: 21.0
+          rim_arch_depth: 28.0
+        - name: B
+          count: 5
+          angle_offset: 36.0
+          base_height: 10.0
+          radial_offset: 0.85
+          petal_height: 106.0
+          petal_width: 128.0
+          petal_base_width: 56.0
+          flare_angle: 20.0
+          rim_arch_depth: 32.0
+        - name: C
+          count: 5
+          angle_offset: 0.0
+          base_height: 22.0
+          radial_offset: 0.7
+          petal_height: 126.0
+          petal_width: 130.0
+          petal_base_width: 60.0
+          flare_angle: 17.0
+          rim_arch_depth: 34.0
+      variation:
+        seed: 7
+        height: 0.04
+        width: 0.04
+        wave_phase: 25.0
+        twist: 1.0
+        flare: 0.08
+        curvature: 0.1
+      texture:
+        texture_enabled: false
+        texture_amplitude: 0.12
+        texture_frequency: 40.0
+        texture_resolution: 4.0
+      render_color: [0.95, 0.42, 0.68]
 ```
 
 ## Formy zbiornika (v5.1.0, v5.3.0, v5.4.0)
@@ -777,6 +859,45 @@ Kielich, rzędy, korona, wnętrze, interfejs wkładu i budowa bryły jak w
   petal_bulge`, `0 ≤ striation_depth ≤ petal_bulge`, `0 < petal_tuck_width
   ≤ 1`, `petal_edge_width > 0`, `tip_flare_length > 0`; nawis próbkowany
   jak w `petal_crown`. Siatka bryły: 240 punktów na płatek, krok 0.5 mm.
+
+**`rose_bloom`** (v5.5.0) — kubek: `base_diameter`, `top_diameter`,
+`base_curve`, `wall_thickness` (= ścianka systemu), `surface_resolution`
+(kolumny siatki płatka, ≥ 9). Profil zewnętrzny kubka R0(z) jak w
+`petal_crown` (bez rzeźby), stały nad `H_res`; płaski okrągły rant od R0(H_res)
+do gniazda; wnętrze, gniazdo, luz i dno jak w `petal_crown` (wspólne
+sprawdzenie dopasowania do wkładu). Płatki: `petal` (wartości domyślne) +
+`layers` (`name`, `count`, `angle_offset`, `base_height` i dowolne pola
+płatka nadpisane per warstwa), `variation` (seed + amplitudy), `texture`.
+Płatek (`u ∈ [−1, 1]` w poprzek, `v ∈ [0, 1]` od nasady do brzegu):
+
+* `a = u − petal_asymmetry·(1 − u²)`; górna krawędź `top(u) = petal_height −
+  rim_arch_depth·a² − rim_wave_amplitude·(1 − cos(2π·rim_wave_frequency·u +
+  rim_wave_phase))/2`; `z = base_height + v·top`;
+* połowa szerokości `(petal_base_width + (petal_width − petal_base_width)·
+  v^width_profile_exponent)/2`, łuk po okręgu o promieniu linii środkowej;
+* odsunięcie od kubka: od −0.3 mm (nasada wtopiona) do `radial_offset` na
+  pierwszych 10 mm (smoothstep), grubość wzdłuż normalnej od
+  `petal_root_thickness` do `petal_thickness`;
+* wygięcie `bend = D·s^k + horizontal_curvature·(1 − u²)·s − u·half·
+  tan(petal_twist)·s + edge_curl·c(|u|)·s³`, `s` = wysokość nad nasadą /
+  `petal_height`, `D = tan(flare_angle)·petal_height/k`,
+  `k = vertical_curvature`; `r = R0(z) + odsunięcie + soft⁺(bend)` —
+  podwinięty brzeg leży na kubku, nie wnika w niego;
+* narożniki zaokrąglone `edge_rounding` (przycięcie po `u`).
+* Warunki: `count ≥ 3`, `petal_base_width < petal_width`, `petal_height >
+  10`, `petal_root_thickness ≤ petal_thickness`, `vertical_curvature ≥ 1`,
+  `0 ≤ flare_angle < 90`, `0 ≤ petal_asymmetry < 0.5`, łuk + fala <
+  `petal_height − 10`, `0 ≤ base_height < H_res`; czubki warstw rosnące,
+  ostatnia ponad `H_res`; zachodzenie sąsiednich płatków ≥ `overlap_ratio`;
+  nawis (obie ściany i brzegi, siatka 4× gęstsza) ≤
+  `max_overhang_angle_deg`; szerokość ≤ `outer_diameter_max` i stół;
+  ścianka pod nasadą płatków ≥ 0.4 mm; płatki nie wchodzą w otwór nad
+  rantem; `texture_enabled` = `false` (włączenie dopiero po akceptacji
+  kształtu — inaczej `SpecificationError`).
+* Bryła: kubek (dokładne ściany szyte) ∪ płatki (B-spline st. 3,
+  izoparametrycznie, + 4 paski linijkowe), złączenie warstwa po warstwie
+  (tolerancja 1e-3 mm), zamknięte kieszenie wypełnione (jedna powłoka);
+  płatek stojący na stole przycięty dokładną płaszczyzną z = 0.
 
 ## Geometria
 

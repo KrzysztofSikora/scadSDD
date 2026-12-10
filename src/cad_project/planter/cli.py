@@ -26,6 +26,7 @@ from cad_project.exports import (
     export_step_file,
     export_stl_file,
 )
+from cad_project.geom_utils import as_part
 from cad_project.measurements import Measurements, measure
 from cad_project.planter import parameters as p
 from cad_project.planter.diagrams import render_section_diagram
@@ -38,8 +39,10 @@ from cad_project.planter.model import (
     build_model,
     ensure_exact_mesh,
     half_section_keep_box,
+    petal_solid,
     print_oriented,
 )
+from cad_project.planter.rose_bloom import PlacedPetal, RoseBloomDimensions
 from cad_project.planter.validation import (
     OUTPUT_ROOT,
     build_report,
@@ -55,6 +58,14 @@ logger = logging.getLogger("cad_project.planter")
 
 # Presentation renders besides one per part (see _render).
 EXTRA_PREVIEWS = ("assembly", "assembly-exploded", "assembly-section", "section-diagram")
+# Rose Bloom: the reservoir alone from five sides and the petal module alone.
+# (name, elevation, azimuth); the camera's azimuth -90 looks at the front.
+BLOOM_RESERVOIR_VIEWS = (("front", 4.0, -90.0), ("side", 4.0, 0.0), ("back", 4.0, 90.0),
+                         ("top", 89.0, -90.0), ("iso", 28.0, -60.0))
+BLOOM_PETAL_VIEWS = (("front", 2.0, -90.0), ("side", 2.0, 0.0), ("top", 89.0, -90.0),
+                     ("iso", 25.0, -55.0))
+BLOOM_PREVIEWS = (*(f"reservoir-{n}" for n, _e, _a in BLOOM_RESERVOIR_VIEWS),
+                  *(f"petal-{n}" for n, _e, _a in BLOOM_PETAL_VIEWS))
 
 RESERVOIR_COLOR = (0.86, 0.83, 0.78)
 # Organic Bowl STL: ABSOLUTE chordal deflection / angular deflection — smooth
@@ -90,6 +101,9 @@ class VariantPaths:
             files[f"previews/{name}.png"] = self.preview(name)
         for name in EXTRA_PREVIEWS:
             files[f"previews/{name}.png"] = self.extra_preview(name)
+        for name in BLOOM_PREVIEWS:  # Rose Bloom only (absent elsewhere)
+            if self.extra_preview(name).exists():
+                files[f"previews/{name}.png"] = self.extra_preview(name)
         files["reports/validation-report.json"] = self.report
         return files
 
@@ -208,12 +222,40 @@ def _render(result: PlanterResult, paths: VariantPaths) -> tuple[dict[str, Rende
         ),
         "section-diagram": render_section_diagram(result, paths.extra_preview("section-diagram")),
     }
+    if isinstance(result.dimensions.bowl, RoseBloomDimensions):
+        extra.update(_bloom_renders(result, paths, res_color))
     for o in (*previews.values(), *extra.values()):
         if o.status == "passed":
             logger.info("Preview rendered: %s", o.path)
         else:
             logger.warning("Preview failed (does not block STEP/STL): %s", o.error)
     return previews, extra
+
+
+def _bloom_renders(result: PlanterResult, paths: VariantPaths,
+                   color: tuple[float, float, float]) -> dict[str, RenderOutcome]:
+    """Rose Bloom control renders: the reservoir from the front, side, back,
+    top and in isometry, and ONE petal module (the top layer's, without the
+    per-petal variation) from the front, side, top and in isometry."""
+    b = result.dimensions.bowl
+    assert isinstance(b, RoseBloomDimensions)
+    out = {}
+    for name, el, az in BLOOM_RESERVOIR_VIEWS:
+        key = f"reservoir-{name}"
+        out[key] = render_scene_png([(result.reservoir.part, color)], paths.extra_preview(key),
+                                    elevation_deg=el, azimuth_deg=az)
+    top = len(b.spec.layers) - 1
+    layer = b.spec.layers[top]
+    try:
+        petal = as_part(petal_solid(b, PlacedPetal(top, 0, -90.0, layer.base_height_mm, layer.petal)))
+    except Exception as exc:  # noqa: BLE001 - a render never blocks the exports
+        return {**out, **{f"petal-{n}": RenderOutcome(status="failed", path=str(paths.extra_preview(f"petal-{n}")),
+                                                      error=str(exc)) for n, _e, _a in BLOOM_PETAL_VIEWS}}
+    for name, el, az in BLOOM_PETAL_VIEWS:
+        key = f"petal-{name}"
+        out[key] = render_scene_png([(petal, color)], paths.extra_preview(key),
+                                    elevation_deg=el, azimuth_deg=az)
+    return out
 
 
 def _write_report(report: dict, path: Path) -> None:

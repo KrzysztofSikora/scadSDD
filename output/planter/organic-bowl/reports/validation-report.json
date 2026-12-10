@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "spec_version": "5.4.0",
+  "spec_version": "5.5.0",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "organic-bowl",
@@ -14,7 +14,7 @@
       "twist_deg": 0.0
     }
   },
-  "generated_at": "2026-12-09T21:49:40.187395+00:00",
+  "generated_at": "2026-12-10T11:29:22.677158+00:00",
   "volumes": {
     "nominal_water_level_z_mm": 14.0,
     "water_capacity_ml": 204.77472270307203,

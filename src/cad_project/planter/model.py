@@ -34,6 +34,7 @@ from typing import Any
 import numpy as np
 from build123d import (
     Align,
+    Axis,
     Box,
     BuildPart,
     BuildSketch,
@@ -64,6 +65,7 @@ from cad_project.planter import parameters as p
 from cad_project.planter.forms import BowlDimensions, PetalDimensions, RoseDimensions
 from cad_project.planter.parameters import FunctionalDimensions, PlanterDimensions
 from cad_project.planter.patterns import PATTERNS, TextureSpec
+from cad_project.planter.rose_bloom import PlacedPetal, RoseBloomDimensions
 
 _BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
 _CENTER = (Align.CENTER, Align.CENTER, Align.CENTER)
@@ -289,7 +291,8 @@ def _bowl_section(b: BowlDimensions, z: float) -> Wire:
     return Wire([Edge.make_spline(pts, periodic=True)])
 
 
-def _bowl_cavity_solids(b: BowlDimensions | PetalDimensions, f: FunctionalDimensions,
+def _bowl_cavity_solids(b: BowlDimensions | PetalDimensions | RoseBloomDimensions,
+                        f: FunctionalDimensions,
                         *, ruled_step_mm: float | None = None) -> tuple[Solid, Part]:
     """Inner space of the bowl as (wall loft, interface revolve).
 
@@ -589,7 +592,7 @@ def _horizontal_face(surfaces: list[Any], v: float, z: float, hole: Any = None) 
     return fix.Face()
 
 
-def _petal_cavity_shell(b: PetalDimensions, f: FunctionalDimensions) -> tuple[list[Face], Part, Edge]:
+def _petal_cavity_shell(b: PetalDimensions | RoseBloomDimensions, f: FunctionalDimensions) -> tuple[list[Face], Part, Edge]:
     """Exact inner faces (wall loft + floor + insert interface, as for the
     Organic Bowl), sewn, and the 45 deg seat's top circle (shared with the
     top face)."""
@@ -700,7 +703,195 @@ def _build_petal_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
     return ReservoirPartResult(part=part, features=features, cavity=cavity)
 
 
+# Rose Bloom: smooth (degree-3) B-spline approximation of each petal face
+# through its sample grid — a few dozen poles per face, so the OCCT fuse of
+# 15 petals with the cup stays robust (the degree-1 grid skins of the Rose
+# made booleans fail).
+_BLOOM_FIT_TOLERANCE_MM = 0.02
+_BLOOM_SEW_TOLERANCE_MM = 1e-3
+_BLOOM_FUSE_FUZZY_MM = 1e-3
+_BLOOM_PROFILE_POINTS = 60
+_BLOOM_BED_EXTENSION_MM = 1.0
+
+
+def _fit_surface(grid: np.ndarray) -> Any:
+    """Degree-3 B-spline surface through a (rows, columns, 3) grid (U across)."""
+    from OCP.Approx import Approx_IsoParametric
+    from OCP.collections import Array2_gp_Pnt
+    from OCP.GeomAbs import GeomAbs_C2
+    from OCP.GeomAPI import GeomAPI_PointsToBSplineSurface
+    from OCP.gp import gp_Pnt
+
+    rows, cols, _ = grid.shape
+    pts = Array2_gp_Pnt(1, cols, 1, rows)
+    for i in range(cols):
+        for j in range(rows):
+            pts.SetValue(i + 1, j + 1, gp_Pnt(*(float(c) for c in grid[j, i])))
+    # Iso-parametric: grid index (i, j) <-> parameter (i, j) on EVERY fitted
+    # face, so the ruled edge strips join each outer point to its own inner
+    # point (chord-length parameters differ between the outer and inner
+    # faces and skew the strips).
+    fit = GeomAPI_PointsToBSplineSurface()
+    fit.Init(pts, Approx_IsoParametric, 3, 3, GeomAbs_C2, _BLOOM_FIT_TOLERANCE_MM)
+    if not fit.IsDone():
+        raise RuntimeError("Rose Bloom: fitting a petal surface failed")
+    return fit.Surface()
+
+
+def _sew_solid(faces: list[Any], what: str) -> Solid:
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing
+    from OCP.ShapeFix import ShapeFix_Solid
+    from OCP.TopAbs import TopAbs_SHELL
+    from OCP.TopoDS import TopoDS
+
+    sewing = BRepBuilderAPI_Sewing(_BLOOM_SEW_TOLERANCE_MM)
+    for face in faces:
+        sewing.Add(face)
+    sewing.Perform()
+    sewn = sewing.SewedShape()
+    if sewn.ShapeType() != TopAbs_SHELL or sewing.NbFreeEdges() or sewing.NbMultipleEdges():
+        raise RuntimeError(f"Rose Bloom: {what} did not sew into one closed shell "
+                           f"({sewing.NbFreeEdges()} free, {sewing.NbMultipleEdges()} multiple edges)")
+    fix = ShapeFix_Solid(BRepBuilderAPI_MakeSolid(TopoDS.Shell(sewn)).Solid())
+    fix.Perform()
+    solid = Solid(fix.Solid())
+    if not (solid.is_valid and solid.volume > 0):
+        raise RuntimeError(f"Rose Bloom: {what} is not a valid solid")
+    return solid
+
+
+def petal_solid(b: RoseBloomDimensions, placed: PlacedPetal) -> Solid:
+    """One petal sheet as a closed solid: outer and inner B-spline faces and
+    the four ruled strips between their boundaries (root, top edge, sides)."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace
+    from OCP.BRepFill import BRepFill
+
+    outer, inner, _n = b.petal_grids(placed)
+    on_bed = placed.base_height_mm <= p.EDGE_CHAMFER_MM
+    if on_bed:
+        # A petal standing on the bed: extend the root straight down and cut
+        # it with the exact bed plane below — its foot is then exactly
+        # coplanar with the cup's flat bottom (a fitted near-planar root
+        # strip leaves slivers against the foot chamfer in the fuse).
+        drop = np.array([0.0, 0.0, placed.base_height_mm + _BLOOM_BED_EXTENSION_MM])
+        outer = np.concatenate([outer[:1] - drop, outer])
+        inner = np.concatenate([inner[:1] - drop, inner])
+    s_out, s_in = _fit_surface(outer), _fit_surface(inner)
+    faces = [BRepBuilderAPI_MakeFace(s_out, 1e-6).Face(), BRepBuilderAPI_MakeFace(s_in, 1e-6).Face()]
+    for iso in ("U1", "U2", "V1", "V2"):
+        edges = []
+        for srf in (s_out, s_in):
+            u1, u2, v1, v2 = srf.Bounds()
+            par = {"U1": u1, "U2": u2, "V1": v1, "V2": v2}[iso]
+            curve = srf.UIso(par) if iso[0] == "U" else srf.VIso(par)
+            edges.append(BRepBuilderAPI_MakeEdge(curve).Edge())
+        faces.append(BRepFill.Face_s(edges[0], edges[1]))
+    solid = _sew_solid(faces, f"petal {placed.layer}/{placed.index}")
+    if not on_bed:
+        return solid
+    size = 4 * (b.belly_radius_mm + b.top_z_mm)
+    above_bed = Pos(-size / 2, -size / 2, 0) * Solid.make_box(size, size, size)
+    cut = Compound(solid.intersect(above_bed)).solids()
+    if len(cut) != 1 or not cut[0].is_valid:
+        raise RuntimeError(f"Rose Bloom: trimming petal {placed.layer}/{placed.index} at the bed failed")
+    return cut[0]
+
+
+def _bloom_cup(b: RoseBloomDimensions, f: FunctionalDimensions) -> tuple[Solid, Part]:
+    """The functional cup, sewn from exact faces: flat bottom, 45 deg foot
+    chamfer, the smooth revolved outer profile, the flat round rim at the
+    reservoir top (outer circle -> seat) and the insert cavity."""
+    c = p.EDGE_CHAMFER_MM
+    h = b.reservoir_height_mm
+    r_c = b.outer_radius(c)
+    zs = np.linspace(c, h, _BLOOM_PROFILE_POINTS)
+    profile = Edge.make_spline([Vector(b.outer_radius(float(z)), 0, float(z)) for z in zs])
+    side = Face.revolve(profile, 360, Axis.Z)
+    foot = Face.revolve(Edge.make_line((r_c - c, 0, 0), (r_c, 0, c)), 360, Axis.Z)
+    bottom = Face(Wire.make_circle(r_c - c))
+    cavity_faces, cavity, seat = _petal_cavity_shell(b, f)
+    rim = Face(Wire.make_circle(b.outer_radius(h), Plane.XY.offset(h)), [Wire([seat])])
+    faces = [bottom.wrapped, foot.wrapped, side.wrapped, rim.wrapped, *(fc.wrapped for fc in cavity_faces)]
+    return _sew_solid(faces, "cup"), cavity
+
+
+def _fill_enclosed_voids(solid: Solid) -> Solid:
+    """The solid bounded by its outer shell only: closed pockets trapped
+    where neighbouring petal roots overlap against the cup (inner shells,
+    unreachable from outside) become material."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid
+    from OCP.BRepClass3d import BRepClass3d
+    from OCP.TopoDS import TopoDS
+
+    if len(solid.shells()) == 1:
+        return solid
+    outer = BRepClass3d.OuterShell_s(TopoDS.Solid(solid.wrapped))
+    filled = Solid(BRepBuilderAPI_MakeSolid(outer).Solid())
+    if not filled.is_valid or len(filled.shells()) != 1 or filled.volume < solid.volume:
+        raise RuntimeError("Rose Bloom: filling the enclosed pockets failed")
+    return filled
+
+
+def _build_rose_bloom_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
+    """Rose Bloom: the functional cup fused with every petal sheet in ONE
+    OCCT general fuse (smooth faces, fuzzy value against near-tangent roots)."""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse
+    from OCP.collections import List_TopoDS_Shape
+
+    f, b = dims.functional, dims.bowl
+    assert isinstance(b, RoseBloomDimensions)
+    cup, cavity = _bloom_cup(b, f)
+    # One general fuse per petal layer (A, then B, then C): near-tangent
+    # contacts between the tucked edge of one layer and the face of the next
+    # are resolved layer by layer, which keeps the shell orientable.
+    shape = cup.wrapped
+    for li, layer in enumerate(b.spec.layers):
+        tools = List_TopoDS_Shape()
+        for placed in b.petals:
+            if placed.layer == li:
+                tools.Append(petal_solid(b, placed).wrapped)
+        args = List_TopoDS_Shape()
+        args.Append(shape)
+        fuse = BRepAlgoAPI_Fuse()
+        fuse.SetArguments(args)
+        fuse.SetTools(tools)
+        fuse.SetRunParallel(True)
+        fuse.SetFuzzyValue(_BLOOM_FUSE_FUZZY_MM)
+        fuse.Build()
+        if not fuse.IsDone():
+            raise RuntimeError(f"Rose Bloom: fusing petal layer {layer.name} with the cup failed")
+        shape = fuse.Shape()
+    solids = Compound(shape).solids()
+    if len(solids) != 1 or not solids[0].is_valid:
+        raise RuntimeError(f"Rose Bloom: the fuse gave {len(solids)} solid(s) — expected one valid solid")
+    solid = _fill_enclosed_voids(solids[0])
+    part = as_part(solid)
+    h = b.reservoir_height_mm
+    features = ReservoirFeatures(
+        outer_diameter_mm=2 * b.belly_radius_mm,
+        functional_wall_outer_diameter_mm=2 * f.wall_outer_radius_mm,
+        inner_diameter_mm=2 * f.reservoir_inner_radius_mm,
+        height_mm=h,
+        wall_thickness_mm=b.wall_thickness_mm,
+        floor_thickness_mm=p.FLOOR_THICKNESS_MM,
+        seat_chamfer_mm=f.seat_radius_mm - f.reservoir_inner_radius_mm,
+        edge_chamfer_mm=p.EDGE_CHAMFER_MM,
+        pattern=dims.decor.texture,
+        pattern_band_height_mm=0.0,
+        pattern_helix_angle_deg=0.0,
+        label_text="",
+        form=dims.variant.form.type,
+        belly_diameter_mm=2 * b.belly_radius_mm,
+        petal_count=len(b.petals),
+        petal_rows=len(b.spec.layers),
+        crown_top_mm=b.top_z_mm,
+    )
+    return ReservoirPartResult(part=part, features=features, cavity=cavity)
+
+
 def build_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
+    if isinstance(dims.bowl, RoseBloomDimensions):
+        return _build_rose_bloom_reservoir(dims)
     if isinstance(dims.bowl, PetalDimensions):
         return _build_petal_reservoir(dims)
     if dims.bowl is not None:

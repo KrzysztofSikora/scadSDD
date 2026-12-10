@@ -35,6 +35,7 @@ from cad_project.planter.model import (
     print_oriented,
     reservoir_functional_shell,
 )
+from cad_project.planter.rose_bloom import RoseBloomDimensions
 from cad_project.printability import max_overhang_angle_deg, overhang_faces
 from cad_project.rendering import RenderOutcome
 
@@ -178,7 +179,8 @@ def _skin_margin_mm(result: PlanterResult, r_of: Callable[[float], float], z_lo:
     values. Below the edge chamfer the 45 deg foot cone; up to the reservoir
     top the profile minus the groove depth (the petal relief only adds
     material, so the cup profile is a lower bound); above it the Petal
-    Crown's inner face (no material above the top of other forms)."""
+    Crown's inner face, the Rose Bloom's petals (no material above the top
+    of other forms)."""
     b = result.dimensions.bowl
     assert b is not None
     c = p.EDGE_CHAMFER_MM
@@ -190,6 +192,12 @@ def _skin_margin_mm(result: PlanterResult, r_of: Callable[[float], float], z_lo:
     if isinstance(b, PetalDimensions) and z_hi > h:
         margins += [b.crown_inner_radius(z) - r_of(z)
                     for z in np.arange(h, min(z_hi, b.crown_top_mm) + 0.05, 0.05)]
+    if isinstance(b, RoseBloomDimensions) and z_hi > h:
+        # Above the round rim only petals: none comes inside this radius
+        # (sampled by derive_rose_bloom; 0.5 mm kept for the surface between
+        # the samples).
+        r_petals = result.dimensions.functional.wall_outer_radius_mm + b.min_opening_clearance_mm - 0.5
+        margins += [r_petals - r_of(z) for z in np.arange(h, min(z_hi, b.top_z_mm) + 0.05, 0.05)]
     return float(min(margins))
 
 

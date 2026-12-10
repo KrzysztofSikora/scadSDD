@@ -688,3 +688,77 @@ zaproponował Claude — `petal_lean` 0.35, uniesienie krawędzi 0.9 mm,
 schowanie 0.45, wybrzuszenie 2.2 mm, odchylenie 2.0 mm / 8 mm, 34 prążki ×
 0.2 mm, rzędy co 3.4 mm, łuk 26 mm, korona 14 mm, kolor różowy.
 
+
+## 2026-12-10 — v5.5.0 — Nowy wariant rose-bloom: kubek pod istniejący wkład + 3 warstwy x 5 prawdziwych płatków 3D (forma rose_bloom)
+
+**Wymagania**: REQ-031 (`requirements.yaml`)
+
+**Problem**: Użytkownik przysłał grafikę koncepcyjną, arkusz wymiarów płatka
+i specyfikację „Rose Planter”: wyraźne płatki jak na grafice, każdy płatek
+jako prawdziwy zakrzywiony arkusz 3D o realnej grubości (wprost: nie
+deformacja promieniowa walca, nie wyciągnięty profil 2D — a tak działały
+formy `petal_crown` i `rose`), 3 warstwy po 5 płatków, deterministyczna
+asymetria, tekstura dopiero po akceptacji kształtu — i „pod insert, który
+już wcześniej jest zaprojektowany”.
+
+**Rozważone opcje**:
+
+* A — przebudować wariant `rose` (v5.4.0, wydany) na nową technikę:
+  zmienia wydaną geometrię wariantu, który użytkownik zaakceptował.
+* B — **nowy wariant `rose-bloom` z nową formą `rose_bloom`** (wybrany):
+  wydane warianty bez zmian, nowa technika w osobnym module.
+* C — płatki jako osobne części do sklejenia: łamie „dokładnie dwie
+  części” systemu i „jedna bryła” ze specyfikacji użytkownika.
+
+Wybór B przez Claude (użytkownik nie wskazał wprost, czy zastąpić `rose`)
+— **do potwierdzenia**; zamiana na A to tylko zmiana `form` wariantu `rose`.
+
+**Decyzja**:
+
+* Bryła = gładki kubek funkcjonalny (dokładne ściany szyte: płaskie dno,
+  stopka 45°, obrotowy profil R0(z), płaski okrągły rant → gniazdo, wnęka
+  wkładu jak w `petal_crown`) + 15 płatków-arkuszy, złączone w JEDNĄ bryłę
+  (OCCT general fuse warstwa po warstwie A→B→C, tolerancja 1e-3 mm).
+  Wnętrze, gniazdo, luz 0.5 mm i dno — wspólna kontrola
+  `check_cup_insert_fit` z formą `petal_crown`; wkład bajtowo identyczny.
+* Płatek: powierzchnia (u, v) — szerokość od `petal_base_width` do
+  `petal_width` (wykładnik), łuk górnej krawędzi (`rim_arch_depth`) + fala
+  (`rim_wave_*`), wygięcie na zewnątrz `flare_angle` z krzywizną pionową,
+  miseczkowanie w poprzek, skręt, asymetria, zawinięcie brzegu, zaokrąglone
+  narożniki (przycięcie po u), nasada wtopiona 0.3 mm w kubek i wyrastająca
+  na 10 mm; grubość wzdłuż normalnej (nasada 1.2 → 2.0 mm). Ściany
+  zewnętrzna/wewnętrzna = B-spline st. 3 dopasowane izoparametrycznie,
+  4 paski linijkowe na brzegach. Podwinięty brzeg opiera się na kubku
+  (miękkie ograniczenie), nigdy w niego nie wnika.
+* Warstwy mają różne `radial_offset` (A 1.0, B 0.85, C 0.7 mm): przy tym
+  samym odsunięciu podwinięte brzegi A i C leżały na tej samej powierzchni
+  i złączenie dawało krawędzie nierozmaitościowe.
+* Płatek stojący na stole jest przedłużony 1 mm w dół i przycięty dokładną
+  płaszczyzną z = 0 (stopa współpłaszczyznowa z dnem kubka).
+* Zamknięte kieszenie (2 × ~2.9 mm³ między zachodzącymi nasadami płatków C
+  a kubkiem) są wypełniane — bryła ma jedną powłokę (spec: „brak
+  zamkniętych kieszeni”).
+* `overlap_ratio` = minimalne zachodzenie sąsiednich płatków w warstwie
+  (szerokość na rancie / podziałka − 1), sprawdzane w `derive`.
+* Tekstura: parametry w YAML, `texture_enabled: true` jest odrzucane
+  (`SpecificationError`) do czasu akceptacji kształtu.
+* Kontrola nawisów w `derive` na siatce 4× gęstszej niż dopasowanie, z
+  normalnymi obu ścian i obu brzegów skręconych pasków; ostateczną jest
+  kontrola na bryle (`reservoir_printable_without_supports`).
+
+**Zmienione parametry / konsekwencje**: nowy wariant `rose-bloom` (forma
+`rose_bloom`) w `parameters.yaml`; pozostałe warianty bez zmian geometrii
+(tylko etykieta wersji). Wymiary: Ø~193 × 152.5 mm (referencja użytkownika
+Ø150 × 120 była „orientacyjna”; pierwszeństwo ma wnęka wkładu Ø133 + ścianka +
+płatki). Złączenie ~35 s, pełny pipeline ~5 min. Druk: najgorszy nawis
+45.0° (próbkowanie bryły), bez podpór wg analizy — do potwierdzenia
+wydrukiem (brzegi płatków 2 mm, Silk PLA+).
+
+**Wartości do potwierdzenia przez użytkownika**: wszystkie liczby płatków
+zaproponował Claude — wysokości 70/106/126, szerokości 125/128/130 (nasada
+50/56/60), wygięcie 21/20/17°, łuk 28/32/34, grubość 2.0 (nasada 1.2),
+krzywizna pionowa 3.5, miseczkowanie 9, skręt 2°, asymetria 0.1, zawinięcie
+1.5, zaokrąglenie 10, fala 2.0, odsunięcia 1.0/0.85/0.7, warstwy B +36° /
++10 mm, C +22 mm, rozrzut (seed 7): wysokość/szerokość ±4 %, faza ±25°,
+skręt ±1°, wygięcie ±8 %, krzywizna ±10 %; podstawa Ø116, góra Ø148,
+krzywizna 5; kolor różowy; wybór „nowy wariant zamiast zastąpienia rose”.

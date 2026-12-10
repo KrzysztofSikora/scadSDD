@@ -30,7 +30,7 @@
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.4.0"
+  spec_version: "5.5.0"
   units: "mm"
 
 parameters:
@@ -515,3 +515,76 @@ variants:
       striation_count: 34
       striation_depth: 0.2
       render_color: [0.95, 0.52, 0.72]
+  - id: rose-bloom
+    description: "Rose Bloom — osłonka jak rozwijająca się róża: gładki korpus funkcjonalny z okrągłym rantem pod wkład, otoczony 3 warstwami po 5 prawdziwych płatków (cienkie, zakrzywione arkusze o rzeczywistej grubości, z jednego parametrycznego modułu płatka), warstwy obrócone o pół podziałki, płatki zachodzą na siebie, górna warstwa wystaje ponad rant; subtelne, deterministyczne różnice między płatkami (seed); płaska podstawa."
+    outer_diameter: 140.0
+    height: 130.0
+    texture:
+      type: smooth
+    form:
+      type: rose_bloom
+      base_diameter: 116.0
+      top_diameter: 148.0
+      base_curve: 5.0
+      wall_thickness: 2.0
+      surface_resolution: 25
+      petal:
+        petal_thickness: 2.0
+        petal_root_thickness: 1.2
+        vertical_curvature: 3.5
+        horizontal_curvature: 9.0
+        radial_offset: 1.0
+        width_profile_exponent: 1.6
+        rim_wave_amplitude: 2.0
+        rim_wave_frequency: 1.0
+        rim_wave_phase: 0.0
+        petal_twist: 2.0
+        petal_asymmetry: 0.1
+        edge_rounding: 10.0
+        edge_curl: 1.5
+        overlap_ratio: 0.05
+      layers:
+        - name: A
+          count: 5
+          angle_offset: 0.0
+          base_height: 0.0
+          radial_offset: 1.0
+          petal_height: 70.0
+          petal_width: 125.0
+          petal_base_width: 50.0
+          flare_angle: 21.0
+          rim_arch_depth: 28.0
+        - name: B
+          count: 5
+          angle_offset: 36.0
+          base_height: 10.0
+          radial_offset: 0.85
+          petal_height: 106.0
+          petal_width: 128.0
+          petal_base_width: 56.0
+          flare_angle: 20.0
+          rim_arch_depth: 32.0
+        - name: C
+          count: 5
+          angle_offset: 0.0
+          base_height: 22.0
+          radial_offset: 0.7
+          petal_height: 126.0
+          petal_width: 130.0
+          petal_base_width: 60.0
+          flare_angle: 17.0
+          rim_arch_depth: 34.0
+      variation:
+        seed: 7
+        height: 0.04
+        width: 0.04
+        wave_phase: 25.0
+        twist: 1.0
+        flare: 0.08
+        curvature: 0.1
+      texture:
+        texture_enabled: false
+        texture_amplitude: 0.12
+        texture_frequency: 40.0
+        texture_resolution: 4.0
+      render_color: [0.95, 0.42, 0.68]

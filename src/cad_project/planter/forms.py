@@ -46,7 +46,8 @@ FORM_CYLINDER = "cylinder"
 FORM_ORGANIC_BOWL = "organic_bowl"
 FORM_PETAL_CROWN = "petal_crown"
 FORM_ROSE = "rose"
-FORM_TYPES = (FORM_CYLINDER, FORM_ORGANIC_BOWL, FORM_PETAL_CROWN, FORM_ROSE)
+FORM_ROSE_BLOOM = "rose_bloom"
+FORM_TYPES = (FORM_CYLINDER, FORM_ORGANIC_BOWL, FORM_PETAL_CROWN, FORM_ROSE, FORM_ROSE_BLOOM)
 
 _BOWL_FIELDS = (
     "base_diameter",
@@ -142,6 +143,9 @@ class FormSpec:
     type: str = FORM_CYLINDER
     params: tuple[tuple[str, float], ...] = field(default_factory=tuple)
     render_color: tuple[float, float, float] | None = None
+    bloom: Any = field(default=None, compare=False)
+    """Rose Bloom only: the parsed petal module, layers, variation and texture
+    (:class:`cad_project.planter.rose_bloom.BloomSpec`)."""
 
     def get(self, key: str) -> float:
         return dict(self.params)[key]
@@ -159,6 +163,21 @@ def parse_form(raw: Any, source: str, variant_id: str) -> FormSpec:
     rgb = tuple(float(c) for c in color) if color is not None else None
     if raw["type"] == FORM_CYLINDER:
         return FormSpec(render_color=rgb)  # type: ignore[arg-type]
+    if raw["type"] == FORM_ROSE_BLOOM:
+        from cad_project.planter.rose_bloom import BODY_FIELDS, parse_bloom
+
+        missing = [k for k in BODY_FIELDS if k not in raw]
+        if missing:
+            raise SpecificationError(
+                f"{source}: variant '{variant_id}' form 'rose_bloom' is missing field(s) "
+                f"{missing}. Refusing to guess shape values."
+            )
+        return FormSpec(
+            type=FORM_ROSE_BLOOM,
+            params=tuple((k, float(raw[k])) for k in BODY_FIELDS),
+            render_color=rgb,  # type: ignore[arg-type]
+            bloom=parse_bloom(raw, source, variant_id),
+        )
     fields = {FORM_ORGANIC_BOWL: _BOWL_FIELDS, FORM_PETAL_CROWN: _PETAL_FIELDS,
               FORM_ROSE: _ROSE_FIELDS}[raw["type"]]
     missing = [k for k in fields if k not in raw]
@@ -859,6 +878,26 @@ def derive_petal(
             f"Variant '{vid}': petal_crown is {2 * r_max:.1f} mm wide (> outer_diameter_max / "
             f"printer bed {min(max_diameter, bed_size)} mm).")
 
+    rim_gap = dims.crown_inner_radius(h) - f.insert_outer_radius_mm
+    min_gap, floor_r = check_cup_insert_fit(dims, f, zw, vid=vid, floor_thickness=floor_thickness,
+                                            fit_clearance=fit_clearance, extra_gaps=(rim_gap,))
+    return cls(**{
+        **dims.__dict__,
+        "belly_radius_mm": r_max,
+        "max_outer_slope_deg": math.degrees(math.atan(max(0.0, max(max_out, max_crown_in)))),
+        "max_inner_slope_deg": math.degrees(math.atan(max(0.0, max_in))),
+        "min_insert_clearance_mm": min_gap,
+        "floor_inner_radius_mm": floor_r,
+    })
+
+
+def check_cup_insert_fit(dims: Any, f: Any, zw: np.ndarray, *, vid: str, floor_thickness: float,
+                         fit_clearance: float, extra_gaps: tuple[float, ...] = ()) -> tuple[float, float]:
+    """Cup forms (Petal Crown, Rose, Rose Bloom): the inner wall against the
+    unchanged insert — interface band below the seat, no thinning, the
+    clearance at every height ``zw`` and a floor wider than the wick column.
+    Returns (smallest gap, floor inner radius); raises SpecificationError."""
+    h = dims.reservoir_height_mm
     z_if = dims.interface_start_mm()
     if z_if > h - dims.seat_chamfer_mm - _INTERFACE_BAND_MM + 0.01:
         raise SpecificationError(
@@ -872,8 +911,7 @@ def derive_petal(
             "near the insert — widen the cup.")
     gaps = [dims.inner_radius(float(z)) - _insert_envelope_radius(float(z), f) for z in zw if z < z_if]
     band_gap = dims.interface_radius_mm - f.insert_outer_radius_mm
-    rim_gap = dims.crown_inner_radius(h) - f.insert_outer_radius_mm
-    min_gap = min([*gaps, band_gap, rim_gap])
+    min_gap = min([*gaps, band_gap, *extra_gaps])
     if min_gap < fit_clearance - 1e-6:
         raise SpecificationError(
             f"Variant '{vid}': the cup comes within {min_gap:.2f} mm of the insert "
@@ -882,14 +920,7 @@ def derive_petal(
     if floor_r <= f.wick_column_radius_mm + fit_clearance:
         raise SpecificationError(
             f"Variant '{vid}': the cup floor (inner radius {floor_r:.1f} mm) is narrower than the wick column.")
-    return cls(**{
-        **dims.__dict__,
-        "belly_radius_mm": r_max,
-        "max_outer_slope_deg": math.degrees(math.atan(max(0.0, max(max_out, max_crown_in)))),
-        "max_inner_slope_deg": math.degrees(math.atan(max(0.0, max_in))),
-        "min_insert_clearance_mm": min_gap,
-        "floor_inner_radius_mm": floor_r,
-    })
+    return min_gap, floor_r
 
 
 def _check_rose(d: RoseDimensions, vid: str) -> None:

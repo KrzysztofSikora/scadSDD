@@ -118,8 +118,20 @@
   blisko limitu 45°; decydują rogi płatków (krawędź schodząca do
   schowanego rogu). Prążki 0.2 mm co ~2.7 mm u czubka płatka — przy dyszy
   0.4 mm i warstwie 0.2 mm będą widoczne, ale delikatne.
+* **Rose Bloom (v5.5.0)**: kubek (dokładne ściany) złączony z 15 płatkami
+  B-spline w OCCT general fuse, warstwa po warstwie (~35 s; pełny pipeline
+  ~5 min). Złączenie jednym wywołaniem dawało powłokę nieorientowalną przy
+  prawie stycznych kontaktach brzegu B z licem C — stąd warstwy kolejno i
+  tolerancja 1e-3 mm. Kontrola nawisu w `derive` jest próbkowana (siatka
+  4× gęstsza); dopasowana powierzchnia przy zaokrąglonym narożniku może
+  odbiegać o ~0.4°, więc rozstrzyga kontrola na bryle (wynik 45.0°, blisko
+  limitu — decydują boczne paski podwiniętych brzegów płatków A).
+  Zamknięte kieszenie po złączeniu są wypełniane (bryła = powłoka
+  zewnętrzna). Brzegi płatków 2 mm (5 obrysów 0.4 mm), nasada 1.2 mm.
+  Bez wytłoczonego oznaczenia na dnie (jak misa). Tekstura płatków
+  zdefiniowana parametrami, ale wyłączona do akceptacji kształtu.
 * Sprawdzenia, które z założenia nie dotyczą wariantu, raport wymienia w
   `not_applicable_checks` (z powodem) — np. `pattern_confined_to_decor_zone`
-  dla form `organic_bowl`, `petal_crown` i `rose`, które nie przyjmują wzorów.
+  dla form `organic_bowl`, `petal_crown`, `rose` i `rose_bloom`, które nie przyjmują wzorów.
   `tools/check_requirements.py` pomija je w tym raporcie, ale sprawdzenie
   musi przejść w co najmniej jednym innym.

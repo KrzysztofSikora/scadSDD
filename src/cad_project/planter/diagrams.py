@@ -130,7 +130,7 @@ def _render(result: PlanterResult, path: Path) -> RenderOutcome:
     bowl = result.dimensions.bowl
     max_outer_r = bowl.belly_radius_mm if bowl is not None else f.outer_diameter_mm / 2
     big_r = max_outer_r + 2
-    z_max = f.height_mm if not _is_petal(result) else result.reservoir.part.bounding_box().max.Z
+    z_max = max(f.height_mm, result.reservoir.part.bounding_box().max.Z)
     halves = ((0.0, 1.0), (_left_half_angle(result), -1.0))  # right = tube, left = slotted valley
 
     fig, ax = plt.subplots(figsize=(11, 9.5), dpi=150)
