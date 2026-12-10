@@ -1,0 +1,267 @@
+{
+  "status": "passed",
+  "model_id": "flower-wave-vase-001",
+  "spec_version": "0.1.0",
+  "generated_at": "2026-12-10T18:17:31.619506+00:00",
+  "derived": {
+    "water_capacity_ml_to_rim_valley": 2171.9,
+    "predicted_overhang_deg": 43.72,
+    "surface_grid": {
+      "rows": 56,
+      "columns": 128
+    },
+    "wave_turn_base_to_rim_deg": 60.0
+  },
+  "parts": {
+    "vase": {
+      "volume_mm3": 296890.5,
+      "surface_area_mm2": 213200.4,
+      "mass_pla_g": 368.1,
+      "bounding_box_mm": {
+        "x": 155.545,
+        "y": 155.545,
+        "z": 220.0
+      },
+      "print_count": 1
+    }
+  },
+  "features": {
+    "waves": 8,
+    "rows": 56,
+    "columns": 128,
+    "predicted_overhang_deg": 43.71961079859348
+  },
+  "checks": [
+    {
+      "id": "single_solid",
+      "description": "Jedna poprawna, zamknięta bryła (REQ-001).",
+      "expected": {
+        "solids": 1,
+        "valid": true
+      },
+      "actual": {
+        "solids": 1,
+        "valid": true
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "height",
+      "description": "Wysokość do szczytów krawędzi (REQ-002).",
+      "expected": 220.0,
+      "actual": 220.0,
+      "tolerance": 0.2,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "top_diameter",
+      "description": "Średnica maks. = po szczytach fal krawędzi (REQ-002).",
+      "expected": 160.0,
+      "actual": 160.001,
+      "tolerance": 0.5,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "base_diameter",
+      "description": "Średnica podstawy po szczytach fal (rzut od spodu, REQ-002).",
+      "expected": 110.0,
+      "actual": 110.012,
+      "tolerance": 0.5,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "profile_matches_graphic",
+      "description": "Sylwetka z grafiki: brzusiec i szyjka (średnice po szczytach fal na zadanych wysokościach, REQ-001).",
+      "expected": {
+        "belly": 154.0,
+        "neck": 106.0
+      },
+      "actual": {
+        "belly": 154.01,
+        "neck": 106.0
+      },
+      "tolerance": 0.5,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "wave_count",
+      "description": "Liczba fal na obwodzie w każdym przekroju (REQ-004).",
+      "expected": 8,
+      "actual": {
+        "base": 8,
+        "lower": 8,
+        "belly": 8,
+        "middle": 8,
+        "neck": 8,
+        "upper": 8
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "waves_twist",
+      "description": "Fale biegną spiralnie w kształt S: kąt szczytów w przekrojach = skręt + wygięcie S (REQ-004).",
+      "expected": {
+        "turn_lower_to_upper_deg": 43.87
+      },
+      "actual": {
+        "lower": {
+          "z": 20.0,
+          "measured_deg": 8.75,
+          "expected_deg": 8.7
+        },
+        "middle": {
+          "z": 110.0,
+          "measured_deg": 29.94,
+          "expected_deg": 30.0
+        },
+        "upper": {
+          "z": 203.0,
+          "measured_deg": 7.5,
+          "expected_deg": 7.56
+        }
+      },
+      "tolerance": 1.0,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "rim_wave",
+      "description": "Falująca krawędź: głębokość fali krawędzi i jeden szczyt krawędzi na falę (przekrój w połowie głębokości fali, REQ-004).",
+      "expected": {
+        "rim_wave_depth": 12.0,
+        "rim_crests": 8
+      },
+      "actual": {
+        "rim_wave_depth": 11.999,
+        "rim_crests": 8
+      },
+      "tolerance": 0.2,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "wall_thickness",
+      "description": "Stała grubość ścianki po normalnej (przekrój A–A; odległość ścianki wewnętrznej od zewnętrznej w 768 punktach, REQ-003).",
+      "expected": 2.8,
+      "actual": {
+        "min": 2.726,
+        "max": 2.844,
+        "mean": 2.799
+      },
+      "tolerance": 0.15,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "closed_floor",
+      "description": "Pełne dno: sonda wzdłuż osi przechodzi przez materiał tylko od stołu do grubości dna, wyżej pusto (wazon trzyma wodę, REQ-006).",
+      "expected": 3.0,
+      "actual": {
+        "probe_pieces": 1,
+        "floor_mm": 3.0
+      },
+      "tolerance": 0.1,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "flat_base",
+      "description": "Płaska podstawa: cały obrys dna leży na stole (pole styku = pole przekroju tuż nad stołem, bez otworu, REQ-006).",
+      "expected": {
+        "contact_equals_section": true
+      },
+      "actual": {
+        "bed_contact_mm2": 7977.0,
+        "section_area_mm2": 8010.6,
+        "section_loops": 1
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "fits_printer",
+      "description": "Mieści się w polu roboczym Bambu Lab P1S (REQ-007).",
+      "expected": 256.0,
+      "actual": {
+        "x": 155.55,
+        "y": 155.55,
+        "z": 220.0
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "max_overhang",
+      "description": "Druk podstawą do stołu bez podpór: nawisy ≤ limit, brak poziomych sufitów (REQ-007).",
+      "expected": 45.0,
+      "actual": {
+        "max_overhang_deg": 42.16,
+        "worst_z_mm": 215.3,
+        "horizontal_ceilings": [],
+        "problems": []
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    }
+  ],
+  "exports": {
+    "vase_stl": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/flower-wave-vase/stl/flower-wave-vase.stl",
+      "error": null
+    },
+    "vase_step": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/flower-wave-vase/step/flower-wave-vase.step",
+      "error": null
+    }
+  },
+  "previews": {
+    "front": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/flower-wave-vase/previews/front.png",
+      "error": null
+    },
+    "side": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/flower-wave-vase/previews/side.png",
+      "error": null
+    },
+    "back": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/flower-wave-vase/previews/back.png",
+      "error": null
+    },
+    "isometric": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/flower-wave-vase/previews/isometric.png",
+      "error": null
+    },
+    "top": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/flower-wave-vase/previews/top.png",
+      "error": null
+    },
+    "bottom": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/flower-wave-vase/previews/bottom.png",
+      "error": null
+    },
+    "section": {
+      "status": "passed",
+      "path": "/home/user/scadSDD/output/flower-wave-vase/previews/section.png",
+      "error": null
+    }
+  }
+}

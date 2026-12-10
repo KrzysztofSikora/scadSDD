@@ -2,7 +2,7 @@
   "status": "passed",
   "model_id": "flower-wave-vase-001",
   "spec_version": "0.1.0",
-  "generated_at": "2026-12-10T16:44:39.466416+00:00",
+  "generated_at": "2026-12-10T18:17:31.619506+00:00",
   "derived": {
     "water_capacity_ml_to_rim_valley": 2171.9,
     "predicted_overhang_deg": 43.72,

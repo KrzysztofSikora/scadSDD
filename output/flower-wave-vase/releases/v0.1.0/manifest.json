@@ -1,0 +1,53 @@
+{
+  "model_id": "flower-wave-vase-001",
+  "spec_version": "0.1.0",
+  "variant": null,
+  "released_at": "2026-12-10T18:17:33.132528+00:00",
+  "git": {
+    "commit": "a8d2fbf41476d6bea3a2601b273b2fbb83274902",
+    "dirty": false
+  },
+  "validation_status": "passed",
+  "files": {
+    "previews/back.png": {
+      "sha256": "34d7854e310a36e156cf1ae653629763d09d8706c1f47b208578d75b3512c6f2",
+      "size_bytes": 745614
+    },
+    "previews/bottom.png": {
+      "sha256": "052fb42179670ebea51dc0fbd84245a19328ab04137989d594a832726637560f",
+      "size_bytes": 404129
+    },
+    "previews/front.png": {
+      "sha256": "1ddbc429f50c01e09baebd98bcf27adfa54f351b85889795f92d6a5d10deefff",
+      "size_bytes": 746624
+    },
+    "previews/isometric.png": {
+      "sha256": "e2d2d50bff1bdd2b4548be4e0c89d1594b3b745d1eef07b01c016d54de9a5f89",
+      "size_bytes": 843636
+    },
+    "previews/section.png": {
+      "sha256": "759ce00f410c8f2b35429505ba6f68d3ac0b4dd32fde30ff9a78ade69cad1789",
+      "size_bytes": 978897
+    },
+    "previews/side.png": {
+      "sha256": "e16b74f955774b682344acde9423b69036c659c7617db5b4ff6511b7c878628e",
+      "size_bytes": 741414
+    },
+    "previews/top.png": {
+      "sha256": "f4e21f2ce939d301779a5950b05ed2232180963dad0227b5e3ec9a01f5dea97f",
+      "size_bytes": 536905
+    },
+    "reports/validation-report.json": {
+      "sha256": "d91c072f2c493901d949d36520a179c51c9c07377b447ecd238a0bb0a79ac1a6",
+      "size_bytes": 6938
+    },
+    "step/flower-wave-vase.step": {
+      "sha256": "0c972f44880254a5f0151f9faf613a0db39c997ad96c629bbc7149243bcc2a72",
+      "size_bytes": 1448470
+    },
+    "stl/flower-wave-vase.stl": {
+      "sha256": "92ff97fc3af4e0d474a8b45f9ccab49e7f78d22dac4f3bab5f0c47a66817dd56",
+      "size_bytes": 13184484
+    }
+  }
+}
