@@ -7,6 +7,13 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **`self-watering-planter-001` v5.6.0 — `rose-bloom` z teksturą**:
+  delikatne żyłki 0,2 mm, po 40 na płatek, biegną od nasady do brzegu na
+  zewnętrznej stronie płatków. Tekstura tylko dokłada materiału i wygasa
+  przy nasadzie, brzegach oraz tam, gdzie płatek przykrywa sąsiedni.
+  STL do druku jest łączony na siatce (manifold3d, szczelny, 1 bryła),
+  a STEP pozostaje gładki. Kształt, wkład i pozostałe warianty bez zmian
+  (REQ-032).
 - **`self-watering-planter-001` v5.5.0 — wariant `rose-bloom`**: osłonka
   jak rozwijająca się róża wg grafiki koncepcyjnej. Gładki kubek pod
   istniejący wkład (okrągły otwór, płaskie zamknięte dno) otaczają 3

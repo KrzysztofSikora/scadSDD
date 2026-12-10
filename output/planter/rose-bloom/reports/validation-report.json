@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "spec_version": "5.5.0",
+  "spec_version": "5.6.0",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "rose-bloom",
@@ -14,7 +14,7 @@
       "twist_deg": 0.0
     }
   },
-  "generated_at": "2026-12-10T11:39:37.721030+00:00",
+  "generated_at": "2026-12-10T13:03:25.850082+00:00",
   "volumes": {
     "nominal_water_level_z_mm": 14.0,
     "water_capacity_ml": 117.40812089955877,
@@ -46,7 +46,7 @@
         "mass_kg": 0.45265213186416164
       },
       "features": {
-        "outer_diameter_mm": 192.93453761114523,
+        "outer_diameter_mm": 192.93765744147294,
         "functional_wall_outer_diameter_mm": 137.0,
         "inner_diameter_mm": 133.0,
         "height_mm": 127.0,
@@ -64,7 +64,7 @@
         "pattern_helix_angle_deg": 0.0,
         "label_text": "",
         "form": "rose_bloom",
-        "belly_diameter_mm": 192.93453761114523,
+        "belly_diameter_mm": 192.93765744147294,
         "groove_count": null,
         "groove_depth_mm": null,
         "petal_count": 15,
@@ -169,7 +169,7 @@
     {
       "id": "outer_diameter",
       "description": "Zmierzona \u015brednica zewn\u0119trzna zbiornika (z wzorem / brzu\u015bca misy) zgodna z wariantem.",
-      "expected": 192.93453761114523,
+      "expected": 192.93765744147294,
       "actual": 192.94530400603242,
       "tolerance": 0.3,
       "status": "passed",
@@ -375,6 +375,55 @@
       "actual": {
         "funnel_underside_area_mm2": 11520.7,
         "other_overhangs": []
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "reservoir_print_mesh_watertight",
+      "description": "Siatka STL zbiornika (z tekstur\u0105) to jedna zamkni\u0119ta, sp\u00f3jnie zorientowana bry\u0142a bez zdegenerowanych tr\u00f3jk\u0105t\u00f3w i zamkni\u0119tych kieszeni.",
+      "expected": true,
+      "actual": {
+        "components": 1,
+        "open_or_shared_edges": 0,
+        "inconsistent_edges": 0,
+        "degenerate": 0,
+        "triangles": 821388
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "reservoir_print_mesh_printable",
+      "description": "Siatka STL zbiornika: tr\u00f3jk\u0105ty skierowane w d\u00f3\u0142 bardziej stromo ni\u017c 45.0 + 3.0 deg (fasetowanie siatki) poza sto\u0142em zajmuj\u0105 <= 1.0 mm^2.",
+      "expected": "<= 1.0 mm^2",
+      "actual": {
+        "steep_area_mm2": 0.099,
+        "worst_triangle_deg": 53.6
+      },
+      "tolerance": null,
+      "status": "passed",
+      "message": ""
+    },
+    {
+      "id": "reservoir_print_mesh_matches_model",
+      "description": "Siatka STL zbiornika = zmierzony model + tekstura: obrys w granicach modelu powi\u0119kszonego o wysoko\u015b\u0107 tekstury, obj\u0119to\u015b\u0107 od 99.5 % do 110 % modelu.",
+      "expected": true,
+      "actual": {
+        "mesh_volume_mm3": 366274.2,
+        "model_volume_mm3": 356419.0,
+        "bbox_min": [
+          -94.04,
+          -91.79,
+          0.0
+        ],
+        "bbox_max": [
+          94.09,
+          91.95,
+          152.48
+        ]
       },
       "tolerance": null,
       "status": "passed",

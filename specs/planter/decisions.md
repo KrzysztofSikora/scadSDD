@@ -762,3 +762,61 @@ krzywizna pionowa 3.5, miseczkowanie 9, skręt 2°, asymetria 0.1, zawinięcie
 +10 mm, C +22 mm, rozrzut (seed 7): wysokość/szerokość ±4 %, faza ±25°,
 skręt ±1°, wygięcie ±8 %, krzywizna ±10 %; podstawa Ø116, góra Ø148,
 krzywizna 5; kolor różowy; wybór „nowy wariant zamiast zastąpienia rose”.
+
+## 2026-12-10 — v5.6.0 — Rose Bloom: tekstura płatków — żyłki od nasady do brzegu na zewnętrznej powierzchni (kształt zaakceptowany)
+
+**Wymagania**: REQ-032 (`requirements.yaml`)
+
+**Problem**: Użytkownik obejrzał kształt Rose Bloom v5.5.0 (wydany) i
+poprosił o teksturę („dodaj teksture”) — w v5.5.0 przygotowaną w
+parametrach, ale wyłączoną do akceptacji kształtu.
+
+**Rozważone opcje**: bez osobnego wyboru — specyfikacja użytkownika
+określiła parametry (`texture_amplitude`, `texture_frequency`,
+`texture_resolution`); rodzaj tekstury dobrany do róży (żyłki płatka) jak
+prążki zaakceptowane w wariancie `rose`.
+
+**Decyzja**:
+
+* Żyłki na zewnętrznej ścianie płatka, wzdłuż linii stałego `u` (od nasady
+  do brzegu, wachlarzowo z szerokością płatka), profil podniesionego
+  kosinusa: `d = A·(1 − cos(π·f·(u + 1)))/2`, tylko na zewnątrz wzdłuż
+  normalnej (płatek nigdy nie jest cieńszy); ściana wewnętrzna gładka.
+* Wygaszanie: 8 mm nad nasadą, przy bocznych brzegach (`|u| > 0.85`), 3 mm
+  pod górną krawędzią oraz tam, gdzie płatek leży na kubku (podniesienie
+  od 0 do 2 mm) — te strefy przykrywa sąsiedni płatek.
+* `texture_resolution` = kolumny siatki na żyłkę (≥ 4); kolumny =
+  max(`surface_resolution`, ⌈f·res⌉ + 1). Warunek `0 < A ≤ thickness/4`.
+* **Budowa (wybór użytkownika, opcja „STL z teksturą”)**: złączanie
+  teksturowanych płatków w OCCT okazało się niewiarygodne — w kolejnych
+  próbach: krawędzie nierozmaitościowe, ściana płatka nie do zsiatkowania
+  (maleńkie otwory po płytkim przecięciu falistych ścian), zgubiona główna
+  bryła (wynik = same kieszenie), 2–9 brył przy złączeniu „wszystko naraz”
+  / „płatek po płatku”. Rozważone: (1) STL z teksturą łączony na siatce
+  (manifold3d), model B-rep/STEP gładki — **wybrane**; (2) bez tekstury w
+  modelu (faktura w slicerze); (3) dalsze strojenie OCCT. Model
+  dokładny (`part`, STEP, wszystkie pomiary i kontrole B-rep) = kubek ∪
+  gładkie płatki (stabilne złączenie v5.5.0); siatka do druku
+  (`print_mesh`, STL, rendery zbiornika) = kubek i płatki z żyłkami, każdy
+  zsiatkowany osobno (0.05 mm / 0.15 rad) i złączone w manifold3d
+  (gwarantowana rozmaitość), kieszenie usunięte. Nowe kontrole raportu:
+  `reservoir_print_mesh_watertight`, `reservoir_print_mesh_printable`
+  (trójkąty bardziej strome niż 45° + 3° fasetowania ≤ 1 mm² — wynik ~0,1
+  mm²; dokładna kontrola nawisu tekstury: próbkowana siatka płatków w
+  `derive`, 44.4°), `reservoir_print_mesh_matches_model`.
+* Nowe zależności: `manifold3d` (Apache-2.0), `scipy` (była już używana
+  przez `geom_utils`, teraz jawnie). Nowy moduł generyczny
+  `src/cad_project/mesh_union.py`; `render_scene_png` przyjmuje też gotową
+  siatkę trójkątów.
+
+**Zmienione parametry / konsekwencje**: `texture_enabled` false → true,
+`texture_amplitude` 0.12 → 0.2 mm, `texture_resolution` 4 → 6
+(`texture_frequency` 40 bez zmian); siatka płatka 241 kolumn. STL
+zbiornika `rose-bloom` ma żyłki, STEP jest gładki (świadomie: STEP do
+edycji CAD, STL do druku). Budowa ~2–3 min (płatki z teksturą ~65 s).
+Wkład, pozostałe warianty i kształt płatków bez zmian.
+
+**Wartości do potwierdzenia przez użytkownika**: amplituda 0.2 mm,
+40 żyłek na płatek, 6 kolumn na żyłkę, wygaszanie 8 / 3 / 2 mm i 0.15
+szerokości przy brzegach, tolerancja siatki 0.05 mm / 0.15 rad, naddatek
+3° i 1 mm² w kontroli nawisu siatki — zaproponował Claude.

@@ -270,5 +270,8 @@ requirements:
     status: active
     verified_by:
       - "test:tests/planter/test_rose_bloom.py::test_petal_texture_veins_only_add_material"
+      - "test:tests/planter/test_rose_bloom.py::test_rose_bloom_print_mesh_is_one_closed_textured_body"
+      - "check:reservoir_print_mesh_watertight"
+      - "check:reservoir_print_mesh_printable"
       - "check:reservoir_printable_without_supports"
       - "check:reservoir_solid_count"

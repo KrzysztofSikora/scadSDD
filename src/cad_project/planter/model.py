@@ -60,6 +60,7 @@ from build123d import (
 from build123d.geometry import VectorLike
 
 from cad_project.geom_utils import as_part, revolve_profile
+from cad_project.mesh_union import TriangleMesh, check_mesh, solid_mesh, union_meshes
 from cad_project.parameters import SpecificationError
 from cad_project.planter import parameters as p
 from cad_project.planter.forms import BowlDimensions, PetalDimensions, RoseDimensions
@@ -130,6 +131,9 @@ class ReservoirPartResult:
     cavity: Part
     """The reservoir's inner space minus the embossed label (for the water
     volume). Never exported."""
+    print_mesh: TriangleMesh | None = None
+    """When set, the STL to print (a textured skin the exact ``part`` leaves
+    out — Rose Bloom petal veins); ``part`` stays the measured model."""
 
 
 @dataclass(frozen=True)
@@ -712,6 +716,8 @@ _BLOOM_SEW_TOLERANCE_MM = 1e-3
 _BLOOM_FUSE_FUZZY_MM = 1e-3
 _BLOOM_PROFILE_POINTS = 60
 _BLOOM_BED_EXTENSION_MM = 1.0
+_BLOOM_MESH_TOLERANCE_MM = 0.05  # as BOWL_STL_TOLERANCE_MM: smooth veins in the slicer
+_BLOOM_MESH_ANGLE_RAD = 0.15
 
 
 def _fit_surface(grid: np.ndarray) -> Any:
@@ -833,13 +839,17 @@ def _fill_enclosed_voids(solid: Solid) -> Solid:
 
 
 def _build_rose_bloom_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
-    """Rose Bloom: the functional cup fused with every petal sheet in ONE
-    OCCT general fuse (smooth faces, fuzzy value against near-tangent roots)."""
+    """Rose Bloom: the functional cup fused with every (smooth) petal sheet
+    in OCCT general fuses — the exact model, measured and exported as STEP.
+    With the petal texture on, the STL to print is the cup and the textured
+    petals united on the mesh (``print_mesh``): OCCT booleans of many wavy
+    B-spline faces are unreliable (lost bodies, unmeshable faces)."""
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse
     from OCP.collections import List_TopoDS_Shape
 
-    f, b = dims.functional, dims.bowl
-    assert isinstance(b, RoseBloomDimensions)
+    f, textured = dims.functional, dims.bowl
+    assert isinstance(textured, RoseBloomDimensions)
+    b = textured.smooth()
     cup, cavity = _bloom_cup(b, f)
     # One general fuse per petal layer (A, then B, then C): near-tangent
     # contacts between the tucked edge of one layer and the face of the next
@@ -886,7 +896,20 @@ def _build_rose_bloom_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:
         petal_rows=len(b.spec.layers),
         crown_top_mm=b.top_z_mm,
     )
-    return ReservoirPartResult(part=part, features=features, cavity=cavity)
+    print_mesh = _bloom_print_mesh(textured, cup) if textured.spec.texture.enabled else None
+    return ReservoirPartResult(part=part, features=features, cavity=cavity, print_mesh=print_mesh)
+
+
+def _bloom_print_mesh(b: RoseBloomDimensions, cup: Solid) -> TriangleMesh:
+    """Cup + textured petals, each meshed alone and united on the mesh."""
+    meshes = [solid_mesh(cup, _BLOOM_MESH_TOLERANCE_MM, _BLOOM_MESH_ANGLE_RAD)]
+    meshes += [solid_mesh(petal_solid(b, placed), _BLOOM_MESH_TOLERANCE_MM, _BLOOM_MESH_ANGLE_RAD)
+               for placed in b.petals]
+    mesh = union_meshes(meshes, fill_voids=True)
+    check = check_mesh(mesh)
+    if not check.watertight:
+        raise RuntimeError(f"Rose Bloom: the print mesh is not one closed body: {check}")
+    return mesh
 
 
 def build_reservoir(dims: PlanterDimensions) -> ReservoirPartResult:

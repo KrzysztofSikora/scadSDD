@@ -18,6 +18,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 from build123d import Part, Pos
 
 from cad_project.exports import (
@@ -28,6 +29,7 @@ from cad_project.exports import (
 )
 from cad_project.geom_utils import as_part
 from cad_project.measurements import Measurements, measure
+from cad_project.mesh_union import TriangleMesh, write_stl
 from cad_project.planter import parameters as p
 from cad_project.planter.diagrams import render_section_diagram
 from cad_project.planter.forms import RoseDimensions
@@ -145,13 +147,27 @@ def _build(variant_id: str) -> PlanterResult:
     return result
 
 
+def _write_print_mesh(mesh: TriangleMesh, path: Path) -> ExportOutcome:
+    """Binary STL of a print mesh (already in the print orientation: the
+    reservoir is built standing on Z=0)."""
+    try:
+        write_stl(mesh, path)
+    except Exception as exc:  # reported, never raised (like export_stl_file)
+        return ExportOutcome(status="failed", path=str(path), error=str(exc))
+    return ExportOutcome(status="passed", path=str(path), error=None)
+
+
 def _export(result: PlanterResult, paths: VariantPaths) -> dict[str, tuple[ExportOutcome, ExportOutcome]]:
     """STEP in the assembled position (open all three together = assembly),
     STL in the print orientation (ready for the slicer, no supports)."""
     outcomes = {}
     for name, part in result.parts().items():
         step = export_step_file(part, paths.step(name))
-        if name == RESERVOIR and isinstance(result.dimensions.bowl, RoseDimensions):
+        if name == RESERVOIR and result.reservoir.print_mesh is not None:
+            # Rose Bloom with texture: the print mesh (cup + textured petals
+            # united on the mesh) — STEP stays the exact, untextured model.
+            stl = _write_print_mesh(result.reservoir.print_mesh, paths.stl(name))
+        elif name == RESERVOIR and isinstance(result.dimensions.bowl, RoseDimensions):
             # Rose: the model attached exact grid meshes to the petal faces;
             # the default (relative) STL path keeps them and meshes the other
             # faces finely (an absolute-deflection mesh would re-mesh the grid
@@ -240,9 +256,12 @@ def _bloom_renders(result: PlanterResult, paths: VariantPaths,
     b = result.dimensions.bowl
     assert isinstance(b, RoseBloomDimensions)
     out = {}
+    # The textured print mesh when there is one (the exact model is smooth).
+    pm = result.reservoir.print_mesh
+    shown: Part | np.ndarray = result.reservoir.part if pm is None else pm.vertices[pm.faces]
     for name, el, az in BLOOM_RESERVOIR_VIEWS:
         key = f"reservoir-{name}"
-        out[key] = render_scene_png([(result.reservoir.part, color)], paths.extra_preview(key),
+        out[key] = render_scene_png([(shown, color)], paths.extra_preview(key),
                                     elevation_deg=el, azimuth_deg=az)
     top = len(b.spec.layers) - 1
     layer = b.spec.layers[top]

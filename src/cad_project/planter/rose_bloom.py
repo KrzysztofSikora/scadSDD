@@ -394,8 +394,7 @@ def petal_grids(cup_radius: Any, placed: PlacedPetal, columns: int,
     if texture is not None and texture.enabled:
         # Veins on the outer face only, outwards: the sheet never gets thinner.
         # Faded where the sheet still lies on the cup (the tucked parts, under
-        # the neighbouring petals): there the layers are a fraction of a
-        # millimetre apart and wavy faces would graze each other.
+        # the neighbouring petals, out of sight).
         lift = (np.hypot(outer[..., 0], outer[..., 1]) - cup_radius(outer[..., 2])
                 - m.radial_offset_mm)
         d = texture_displacement(m, texture, ue, v) * _smoothstep(lift / _TEXTURE_LIFT_FADE_MM)
@@ -515,6 +514,13 @@ class RoseBloomDimensions:
                     rows: int | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         return petal_grids(self.cup_radius, placed, petal_columns(self.spec), rows,
                            texture=self.spec.texture)
+
+    def smooth(self) -> RoseBloomDimensions:
+        """The same reservoir with the petal texture switched off (the exact
+        B-rep model; the texture lives on the print mesh only)."""
+        if not self.spec.texture.enabled:
+            return self
+        return replace(self, spec=replace(self.spec, texture=replace(self.spec.texture, enabled=False)))
 
 
 def derive_rose_bloom(

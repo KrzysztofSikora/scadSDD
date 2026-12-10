@@ -11,9 +11,14 @@
 |------------------------|-----------------------------------|
 | Nazwa projektu        | Self-Watering Planter             |
 | Identyfikator modelu  | `self-watering-planter-001`       |
-| Wersja specyfikacji   | `5.5.0`                           |
+| Wersja specyfikacji   | `5.6.0`                           |
 | Jednostki             | milimetry (mm)                    |
 | Materiał / proces     | PETG, FDM, dysza 0.4 mm, stół 220×220 mm, bez podpór |
+
+**v5.6.0** (polecenie użytkownika): Rose Bloom z **teksturą płatków** —
+delikatne żyłki od nasady do brzegu na zewnętrznej ścianie płatka (tylko
+dokładają materiału); STL do druku z teksturą łączony na siatce, STEP
+gładki. Patrz „Formy zbiornika” i `decisions.md` („v5.6.0”).
 
 **v5.5.0** (polecenie użytkownika): nowa **forma osłonki** „Rose Bloom”
 (wariant `rose-bloom`) — gładki kubek funkcjonalny pod istniejący wkład
@@ -170,7 +175,7 @@ Blok poniżej musi być identyczny z `parameters.yaml` (sprawdza to
 project:
   name: "Self-Watering Planter"
   model_id: "self-watering-planter-001"
-  spec_version: "5.5.0"
+  spec_version: "5.6.0"
   units: "mm"
 
 parameters:
@@ -723,10 +728,10 @@ variants:
         flare: 0.08
         curvature: 0.1
       texture:
-        texture_enabled: false
-        texture_amplitude: 0.12
+        texture_enabled: true
+        texture_amplitude: 0.2
         texture_frequency: 40.0
-        texture_resolution: 4.0
+        texture_resolution: 6.0
       render_color: [0.95, 0.42, 0.68]
 ```
 
@@ -892,8 +897,18 @@ Płatek (`u ∈ [−1, 1]` w poprzek, `v ∈ [0, 1]` od nasady do brzegu):
   nawis (obie ściany i brzegi, siatka 4× gęstsza) ≤
   `max_overhang_angle_deg`; szerokość ≤ `outer_diameter_max` i stół;
   ścianka pod nasadą płatków ≥ 0.4 mm; płatki nie wchodzą w otwór nad
-  rantem; `texture_enabled` = `false` (włączenie dopiero po akceptacji
-  kształtu — inaczej `SpecificationError`).
+  rantem; tekstura (v5.6.0): `0 < texture_amplitude ≤ petal_thickness/4`,
+  `texture_frequency ≥ 1`, `texture_resolution ≥ 4`.
+* Tekstura (`texture_enabled`): żyłki na zewnętrznej ścianie wzdłuż linii
+  stałego `u`, `d = texture_amplitude·(1 − cos(π·texture_frequency·(u +
+  1)))/2` wzdłuż normalnej na zewnątrz (ściana wewnętrzna gładka),
+  wygaszone 8 mm nad nasadą, przy `|u| > 0.85`, 3 mm pod górną krawędzią i
+  tam, gdzie płatek leży na kubku (podniesienie 0–2 mm); kolumny siatki =
+  max(`surface_resolution`, ⌈texture_frequency·texture_resolution⌉ + 1).
+  Model dokładny (STEP, pomiary) ma płatki gładkie; STL do druku = kubek ∪
+  płatki z teksturą złączone na siatce (manifold3d), sprawdzany kontrolami
+  `reservoir_print_mesh_*` (jedna zamknięta bryła; trójkąty bardziej strome
+  niż `max_overhang_angle_deg` + 3° ≤ 1 mm²; zgodność z modelem).
 * Bryła: kubek (dokładne ściany szyte) ∪ płatki (B-spline st. 3,
   izoparametrycznie, + 4 paski linijkowe), złączenie warstwa po warstwie
   (tolerancja 1e-3 mm), zamknięte kieszenie wypełnione (jedna powłoka);

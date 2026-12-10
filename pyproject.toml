@@ -8,6 +8,8 @@ dependencies = [
     "matplotlib>=3.8",
     "PyYAML>=6.0",
     "bd_warehouse>=0.3",
+    "manifold3d>=4.0",
+    "scipy>=1.11",
 ]
 
 [project.optional-dependencies]

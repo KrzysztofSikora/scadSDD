@@ -16,6 +16,8 @@ from cad_project.planter.rose_bloom import (
     FORM_ROSE_BLOOM,
     RoseBloomDimensions,
     max_downward_angle_deg,
+    petal_columns,
+    petal_grids,
 )
 
 
@@ -52,12 +54,29 @@ def test_rose_bloom_spec_derives(dims):
     assert all(ov >= lay.petal.overlap_ratio for ov, lay in zip(b.layer_overlap, layers, strict=True))
 
 
-def test_rose_bloom_rejects_texture_until_shape_accepted(dims):
-    """REQ-031: the texture is parametric but stays off until the shape is
-    accepted — enabling it is rejected, never silently ignored."""
-    tex = replace(dims.variant.form.bloom.texture, enabled=True)
+def test_petal_texture_veins_only_add_material(dims):
+    """REQ-032: veins on the outer face, outwards only (the sheet never gets
+    thinner), at most texture_amplitude high, faded at the root and below
+    the free edge; the inner face stays smooth; an excessive amplitude is
+    rejected."""
+    b = dims.bowl
+    tex = b.spec.texture
+    assert tex.enabled
+    pl = b.petals[-1]
+    smooth = replace(b.spec, texture=replace(tex, enabled=False))
+    o_s, i_s, n_s = petal_grids(b.cup_radius, pl, petal_columns(b.spec), texture=smooth.texture)
+    o_t, i_t, _n = b.petal_grids(pl)
+    assert np.allclose(i_t, i_s) and np.allclose(o_t - o_s, (np.einsum("ijk,ijk->ij", o_t - o_s, n_s))[..., None] * n_s)
+    height = np.einsum("ijk,ijk->ij", o_t - o_s, n_s)
+    assert height.min() >= -1e-9
+    assert height.max() == pytest.approx(tex.amplitude_mm, rel=0.05)
+    assert np.allclose(height[0], 0) and np.allclose(height[-1], 0)   # root, free edge
+    # Visible veins: across the middle of the petal the height oscillates.
+    row = height[height.shape[0] * 2 // 3]
+    peaks = np.sum((row[1:-1] > row[:-2]) & (row[1:-1] >= row[2:]) & (row[1:-1] > 0.5 * tex.amplitude_mm))
+    assert peaks >= tex.frequency / 3
     with pytest.raises(SpecificationError, match="texture"):
-        _derive(dims, texture=tex)
+        _derive(dims, texture=replace(tex, amplitude_mm=1.0))
 
 
 def test_rose_bloom_variation_is_deterministic(dims):
@@ -79,7 +98,9 @@ def test_petals_are_real_sheets(dims):
     outer, inner, normals = b.petal_grids(pl)
     thick = np.linalg.norm(outer - inner, axis=-1)
     top_rows = thick[len(thick) // 2:]
-    assert np.allclose(top_rows, pl.petal.thickness_mm, atol=1e-6)
+    amp = b.spec.texture.amplitude_mm if b.spec.texture.enabled else 0.0
+    assert top_rows.min() >= pl.petal.thickness_mm - 1e-6
+    assert top_rows.max() <= pl.petal.thickness_mm + amp + 1e-6
     r = np.hypot(outer[..., 0], outer[..., 1])
     cup = b.cup_radius(outer[..., 2])
     lift = r - cup
@@ -118,3 +139,20 @@ def test_rose_bloom_reservoir_is_one_solid_without_pockets(rose_bloom_result):
     probe = Pos(0, 0, z0) * Cylinder(
         fd.reservoir_inner_radius_mm - 0.2, bb.max.Z + 5 - z0, align=(Align.CENTER, Align.CENTER, Align.MIN))
     assert (part & probe).volume < 1e-3
+
+
+def test_rose_bloom_print_mesh_is_one_closed_textured_body(rose_bloom_result):
+    """REQ-032: with the texture on, the STL to print is the cup and the
+    textured petals united on the mesh — one closed, consistently oriented
+    body without pockets, slightly larger than the smooth measured model."""
+    from cad_project.mesh_union import check_mesh
+
+    mesh = rose_bloom_result.reservoir.print_mesh
+    assert mesh is not None
+    mc = check_mesh(mesh)
+    assert mc.watertight
+    part = rose_bloom_result.reservoir.part
+    assert part.volume < mc.volume_mm3 < 1.1 * part.volume
+    bb = part.bounding_box()
+    assert mc.bbox_min[2] == pytest.approx(0.0, abs=1e-3)
+    assert mc.bbox_max[2] == pytest.approx(bb.max.Z, abs=0.3)

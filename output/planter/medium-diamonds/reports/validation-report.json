@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "spec_version": "5.5.0",
+  "spec_version": "5.6.0",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "medium-diamonds",
@@ -14,10 +14,10 @@
       "twist_deg": 50.0
     }
   },
-  "generated_at": "2026-12-10T11:25:35.772331+00:00",
+  "generated_at": "2026-12-10T13:21:28.827629+00:00",
   "volumes": {
     "nominal_water_level_z_mm": 14.0,
-    "water_capacity_ml": 147.7204369012202,
+    "water_capacity_ml": 147.72031437309226,
     "soil_volume_ml": 1398.3580385739874
   },
   "functional": {
@@ -36,14 +36,14 @@
       "model": {
         "solid_count": 1,
         "is_valid": true,
-        "volume_mm3": 181636.10844542942,
-        "surface_area_mm2": 140030.9840022875,
+        "volume_mm3": 181634.7700906898,
+        "surface_area_mm2": 140031.8207621729,
         "bounding_box_mm": {
           "x": 140.0000002,
           "y": 140.0000002,
           "z": 127.0
         },
-        "mass_kg": 0.23067785772569535
+        "mass_kg": 0.23067615801517602
       },
       "features": {
         "outer_diameter_mm": 140.0,
@@ -62,7 +62,7 @@
         },
         "pattern_band_height_mm": 4.0,
         "pattern_helix_angle_deg": 27.369807619975866,
-        "label_text": "medium-diamonds v5.5.0",
+        "label_text": "medium-diamonds v5.6.0",
         "form": "cylinder",
         "belly_diameter_mm": null,
         "groove_count": null,
@@ -134,7 +134,7 @@
       "id": "reservoir_volume_positive",
       "description": "Bry\u0142a 'reservoir' ma dodatni\u0105 obj\u0119to\u015b\u0107.",
       "expected": true,
-      "actual": 181636.10844542942,
+      "actual": 181634.7700906898,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -300,7 +300,7 @@
       "id": "water_capacity_positive",
       "description": "Zbiornik ma dodatni\u0105 pojemno\u015b\u0107 wody do poziomu nominalnego (zmierzone na geometrii).",
       "expected": "> 0 ml",
-      "actual": 147.7204369012202,
+      "actual": 147.72031437309226,
       "tolerance": null,
       "status": "passed",
       "message": ""
@@ -444,7 +444,11 @@
       "message": ""
     }
   ],
-  "not_applicable_checks": {},
+  "not_applicable_checks": {
+    "reservoir_print_mesh_watertight": "brak osobnej siatki do druku: STL to zsiatkowany model B-rep (tylko Rose Bloom z tekstur\u0105 \u0142\u0105czy siatk\u0119 w manifold3d)",
+    "reservoir_print_mesh_printable": "brak osobnej siatki do druku: STL to zsiatkowany model B-rep (tylko Rose Bloom z tekstur\u0105 \u0142\u0105czy siatk\u0119 w manifold3d)",
+    "reservoir_print_mesh_matches_model": "brak osobnej siatki do druku: STL to zsiatkowany model B-rep (tylko Rose Bloom z tekstur\u0105 \u0142\u0105czy siatk\u0119 w manifold3d)"
+  },
   "exports": {
     "reservoir": {
       "step": {

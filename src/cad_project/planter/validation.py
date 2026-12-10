@@ -24,6 +24,7 @@ from build123d import Align, Box, Compound, Cylinder, GeomType, Part, Pos
 from cad_project.exports import ExportOutcome
 from cad_project.geom_utils import revolve_profile
 from cad_project.measurements import Measurements, measure
+from cad_project.mesh_union import check_mesh, overhang_area_mm2
 from cad_project.planter import parameters as p
 from cad_project.planter.forms import PetalDimensions, _insert_envelope_radius
 from cad_project.planter.model import (
@@ -122,6 +123,10 @@ def _solid_checks(prefix: str, m: Measurements) -> list[ValidationCheck]:
     ]
 
 
+_MESH_FACET_ALLOWANCE_DEG = 3.0
+_MESH_STEEP_AREA_MAX_MM2 = 1.0
+
+
 def _overhang_check(prefix: str, part: Part) -> ValidationCheck:
     angle, z = max_overhang_angle_deg(part)
     limit = p.MAX_OVERHANG_ANGLE_DEG
@@ -139,6 +144,57 @@ def _overhang_check(prefix: str, part: Part) -> ValidationCheck:
         status=PASSED if ok else FAILED,
         message="" if ok else f"Worst overhang {angle:.1f} deg at Z={z} mm.",
     )
+
+
+def _print_mesh_checks(result: PlanterResult) -> list[ValidationCheck]:
+    """The textured print mesh (STL) of a reservoir whose exact model leaves
+    the texture out (Rose Bloom): one closed body, printable, and the same
+    object as the measured model plus at most the texture height."""
+    mesh = result.reservoir.print_mesh
+    assert mesh is not None
+    mc = check_mesh(mesh)
+    limit = p.MAX_OVERHANG_ANGLE_DEG
+    steep = overhang_area_mm2(mesh, limit + _MESH_FACET_ALLOWANCE_DEG)
+    part = result.reservoir.part
+    bb = part.bounding_box()
+    b = result.dimensions.bowl
+    texture = b.spec.texture.amplitude_mm if isinstance(b, RoseBloomDimensions) else 0.0
+    grow = texture + 0.1
+    inside = (all(mc.bbox_min[i] >= lo - grow for i, lo in enumerate((bb.min.X, bb.min.Y, bb.min.Z)))
+              and all(mc.bbox_max[i] <= hi + grow for i, hi in enumerate((bb.max.X, bb.max.Y, bb.max.Z))))
+    vol_ok = part.volume * 0.995 <= mc.volume_mm3 <= part.volume * 1.10
+    return [
+        _bool_check(
+            "reservoir_print_mesh_watertight",
+            "Siatka STL zbiornika (z teksturą) to jedna zamknięta, spójnie zorientowana bryła bez "
+            "zdegenerowanych trójkątów i zamkniętych kieszeni.",
+            mc.watertight,
+            {"components": mc.components, "open_or_shared_edges": mc.open_or_shared_edges,
+             "inconsistent_edges": mc.inconsistent_edges, "degenerate": mc.degenerate_triangles,
+             "triangles": mc.triangles},
+            "The print mesh is not one closed manifold body.",
+        ),
+        ValidationCheck(
+            id="reservoir_print_mesh_printable",
+            description=(f"Siatka STL zbiornika: trójkąty skierowane w dół bardziej stromo niż "
+                         f"{limit} + {_MESH_FACET_ALLOWANCE_DEG} deg (fasetowanie siatki) "
+                         f"poza stołem zajmują <= {_MESH_STEEP_AREA_MAX_MM2} mm^2."),
+            expected=f"<= {_MESH_STEEP_AREA_MAX_MM2} mm^2",
+            actual={"steep_area_mm2": round(steep, 3), "worst_triangle_deg": round(mc.max_overhang_deg, 2)},
+            tolerance=None,
+            status=PASSED if steep <= _MESH_STEEP_AREA_MAX_MM2 else FAILED,
+            message="" if steep <= _MESH_STEEP_AREA_MAX_MM2 else f"{steep:.2f} mm^2 too steep.",
+        ),
+        _bool_check(
+            "reservoir_print_mesh_matches_model",
+            "Siatka STL zbiornika = zmierzony model + tekstura: obrys w granicach modelu powiększonego "
+            "o wysokość tekstury, objętość od 99.5 % do 110 % modelu.",
+            inside and vol_ok,
+            {"mesh_volume_mm3": round(mc.volume_mm3, 1), "model_volume_mm3": round(part.volume, 1),
+             "bbox_min": [round(x, 2) for x in mc.bbox_min], "bbox_max": [round(x, 2) for x in mc.bbox_max]},
+            "The print mesh does not match the measured model.",
+        ),
+    ]
 
 
 def _radial_extent_mm(part: Part) -> float:
@@ -291,15 +347,21 @@ def not_applicable_checks(result: PlanterResult) -> dict[str, str]:
     """Checks deliberately not run for this variant, with the reason (written
     to the report, so the requirements ledger can tell "not applicable" from
     "missing")."""
+    na: dict[str, str] = {}
+    if result.reservoir.print_mesh is None:
+        reason = ("brak osobnej siatki do druku: STL to zsiatkowany model B-rep (tylko Rose Bloom "
+                  "z teksturą łączy siatkę w manifold3d)")
+        na = {f"reservoir_print_mesh_{k}": reason for k in ("watertight", "printable", "matches_model")}
     if result.dimensions.bowl is not None:
         return {
+            **na,
             "pattern_confined_to_decor_zone": (
                 f"forma {result.dimensions.variant.form.type} nie przyjmuje wzorów dekoracyjnych "
                 "(derive_dimensions wymusza texture: smooth); interfejs wkładu "
                 "sprawdzają rim_seat_matches_insert i insert_clearance_min"
             ),
         }
-    return {}
+    return na
 
 
 def floor_underside_z(part: Part, x: float, y: float, z_from: float, z_to: float) -> float | None:
@@ -609,6 +671,8 @@ def _geometry_checks(result: PlanterResult, measurements: dict[str, Measurements
     ]
     checks.append(_overhang_check(RESERVOIR, print_oriented(RESERVOIR, parts[RESERVOIR])))
     checks.append(_insert_supports_check(result))
+    if result.reservoir.print_mesh is not None:
+        checks.extend(_print_mesh_checks(result))
     return checks
 
 

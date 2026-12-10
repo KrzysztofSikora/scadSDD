@@ -128,8 +128,15 @@
   limitu — decydują boczne paski podwiniętych brzegów płatków A).
   Zamknięte kieszenie po złączeniu są wypełniane (bryła = powłoka
   zewnętrzna). Brzegi płatków 2 mm (5 obrysów 0.4 mm), nasada 1.2 mm.
-  Bez wytłoczonego oznaczenia na dnie (jak misa). Tekstura płatków
-  zdefiniowana parametrami, ale wyłączona do akceptacji kształtu.
+  Bez wytłoczonego oznaczenia na dnie (jak misa). Tekstura (v5.6.0):
+  żyłki 0.2 mm (jedna warstwa 0.2 mm — subtelne; Silk PLA podkreśla
+  połysk na grzbietach). Złączenie teksturowanych płatków w OCCT jest
+  niewiarygodne, więc **STL zbiornika = siatka złączona w manifold3d**
+  (kubek + płatki z żyłkami), a **STEP i wszystkie pomiary B-rep = model
+  z gładkimi płatkami** (różnica ≤ 0.2 mm na zewnątrz, tylko na odsłoniętych
+  częściach płatków). Kontrola nawisu siatki ma naddatek 3° na fasetowanie
+  (siatka 0.05 mm / 0.15 rad) i dopuszcza ≤ 1 mm² takich trójkątów.
+  Budowa z teksturą ~2–3 min, STL ~40 MB (~820 tys. trójkątów).
 * Sprawdzenia, które z założenia nie dotyczą wariantu, raport wymienia w
   `not_applicable_checks` (z powodem) — np. `pattern_confined_to_decor_zone`
   dla form `organic_bowl`, `petal_crown`, `rose` i `rose_bloom`, które nie przyjmują wzorów.

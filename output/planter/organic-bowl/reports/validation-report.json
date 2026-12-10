@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "spec_version": "5.5.0",
+  "spec_version": "5.6.0",
   "model_id": "self-watering-planter-001",
   "variant": {
     "id": "organic-bowl",
@@ -14,7 +14,7 @@
       "twist_deg": 0.0
     }
   },
-  "generated_at": "2026-12-10T11:29:22.677158+00:00",
+  "generated_at": "2026-12-10T13:23:36.423435+00:00",
   "volumes": {
     "nominal_water_level_z_mm": 14.0,
     "water_capacity_ml": 204.77472270307203,
@@ -436,6 +436,9 @@
     }
   ],
   "not_applicable_checks": {
+    "reservoir_print_mesh_watertight": "brak osobnej siatki do druku: STL to zsiatkowany model B-rep (tylko Rose Bloom z tekstur\u0105 \u0142\u0105czy siatk\u0119 w manifold3d)",
+    "reservoir_print_mesh_printable": "brak osobnej siatki do druku: STL to zsiatkowany model B-rep (tylko Rose Bloom z tekstur\u0105 \u0142\u0105czy siatk\u0119 w manifold3d)",
+    "reservoir_print_mesh_matches_model": "brak osobnej siatki do druku: STL to zsiatkowany model B-rep (tylko Rose Bloom z tekstur\u0105 \u0142\u0105czy siatk\u0119 w manifold3d)",
     "pattern_confined_to_decor_zone": "forma organic_bowl nie przyjmuje wzor\u00f3w dekoracyjnych (derive_dimensions wymusza texture: smooth); interfejs wk\u0142adu sprawdzaj\u0105 rim_seat_matches_insert i insert_clearance_min"
   },
   "exports": {

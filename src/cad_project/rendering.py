@@ -23,6 +23,7 @@ error (see ``src/cad_project/cli.py``).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -216,7 +217,7 @@ def _bisect_long_triangles(tris: np.ndarray, max_edge: float) -> np.ndarray:
 
 
 def render_scene_png(
-    items: list[tuple[Part, tuple[float, float, float]]],
+    items: Sequence[tuple[Part | np.ndarray, tuple[float, float, float]]],
     path: Path,
     *,
     elevation_deg: float = 25.0,
@@ -224,7 +225,8 @@ def render_scene_png(
     size_px: int = 1400,
     edge_alpha: float = 0.0,
 ) -> RenderOutcome:
-    """Render several solids, each in its own colour, into one PNG.
+    """Render several solids, each in its own colour, into one PNG. An item
+    may also be a ready triangle mesh: an ``(n, 3, 3)`` array of vertices.
 
     Unlike :func:`render_preview_png` (which keeps the bracket-specific
     per-face Z ordering, see the module docstring), all triangles of the
@@ -267,11 +269,15 @@ def _render_scene(items, path, elevation_deg, azimuth_deg, size_px, edge_alpha) 
     light = light / np.linalg.norm(light)
     for part, rgb in items:
         base = np.asarray(rgb, dtype=float)
-        for face in part.faces():
-            mesh = _scene_face_mesh(face)
-            if mesh is None:
-                continue
-            mesh = _bisect_long_triangles(mesh, _SCENE_MAX_EDGE_MM)
+        if isinstance(part, np.ndarray):  # a ready triangle mesh, (n, 3, 3)
+            face_meshes = [_bisect_long_triangles(part, _SCENE_MAX_EDGE_MM)]
+        else:
+            face_meshes = []
+            for face in part.faces():
+                mesh = _scene_face_mesh(face)
+                if mesh is not None:
+                    face_meshes.append(_bisect_long_triangles(mesh, _SCENE_MAX_EDGE_MM))
+        for mesh in face_meshes:
             v0, v1, v2 = mesh[:, 0], mesh[:, 1], mesh[:, 2]
             normals = np.cross(v1 - v0, v2 - v0)
             lengths = np.linalg.norm(normals, axis=1, keepdims=True)
