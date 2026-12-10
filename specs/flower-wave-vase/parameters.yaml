@@ -1,0 +1,47 @@
+project:
+  name: "Wazon Fala Kwiatu"
+  model_id: "flower-wave-vase-001"
+  spec_version: "0.1.0"
+  units: "mm"
+
+parameters:
+  # --- from the user's graphic "Wazon 9 – Fala Kwiatu" (REQ-001..REQ-007) -------
+  - {id: height, name: "Wysokość", value: 220.0, unit: mm, tolerance: 0.2,
+     description: "Wysokość całkowita do szczytów falującej krawędzi (grafika ≈220 mm; zakres 150–300)."}
+  - {id: top_diameter, name: "Średnica maks. (góra)", value: 160.0, unit: mm, tolerance: 0.5,
+     description: "Średnica po szczytach fal na krawędzi — największa średnica wazonu (grafika ≈160 mm; zakres 120–200)."}
+  - {id: base_diameter, name: "Średnica podstawy", value: 110.0, unit: mm, tolerance: 0.5,
+     description: "Średnica płaskiej podstawy po szczytach fal (rzut od spodu ≈110 mm; zakres 80–140)."}
+  - {id: wave_count, name: "Liczba fal (płatków)", value: 8, unit: "-", tolerance: 0,
+     description: "Liczba fal na obwodzie (grafika: 8, parametrycznie 6–12)."}
+  - {id: wall_thickness, name: "Grubość ścianki", value: 2.8, unit: mm, tolerance: 0.15,
+     description: "Stała grubość ścianki mierzona po normalnej (przekrój A–A; grafika 2,4–3,2, zakres 2,0–4,0); wartość 2,8 do potwierdzenia."}
+  - {id: max_part_size, name: "Pole robocze drukarki", value: 256.0, unit: mm, tolerance: 0.0,
+     description: "Bambu Lab P1S: 256 × 256 × 256 mm."}
+  # --- proposed (do potwierdzenia) — read from the graphic's views -------------
+  - {id: belly_diameter, name: "Średnica brzuśca", value: 154.0, unit: mm, tolerance: 0.5,
+     description: "Największa średnica dolnej części (po szczytach fal), zmierzona z widoku z przodu."}
+  - {id: belly_height, name: "Wysokość brzuśca", value: 80.0, unit: mm, tolerance: 0.0,
+     description: "Wysokość najszerszego miejsca brzuśca nad stołem (widok z przodu)."}
+  - {id: neck_diameter, name: "Średnica szyjki", value: 106.0, unit: mm, tolerance: 0.5,
+     description: "Najmniejsza średnica przewężenia (po szczytach fal), widok z przodu."}
+  - {id: neck_height, name: "Wysokość szyjki", value: 155.0, unit: mm, tolerance: 0.0,
+     description: "Wysokość przewężenia nad stołem (widok z przodu)."}
+  - {id: wave_amplitude, name: "Amplituda fali", value: 12.0, unit: mm, tolerance: 0.0,
+     description: "Głębokość fali promieniowo, szczyt–dolina (rzut z góry; suwak grafiki 10–40)."}
+  - {id: wave_crest_shape, name: "Kształt fali (zaokrąglenie szczytu)", value: 0.2, unit: "-", tolerance: 0.0,
+     description: "k w f(x) = (cos x − k·cos 2x − (1 − k))/2: 0 = sinusoida, bliżej 0,25 = okrągłe płatki i wąskie doliny (rzut z góry)."}
+  - {id: wave_twist_deg, name: "Skręt fal", value: 60.0, unit: deg, tolerance: 0.0,
+     description: "Obrót fal od podstawy do krawędzi (fale biegną spiralnie)."}
+  - {id: wave_s_bend_deg, name: "Wygięcie S fal", value: 6.0, unit: deg, tolerance: 0.0,
+     description: "Amplituda dodatkowego wygięcia fal w kształt S (sinus na wysokości, zero u dołu i u góry)."}
+  - {id: rim_wave_depth, name: "Głębokość fali krawędzi", value: 12.0, unit: mm, tolerance: 0.2,
+     description: "Pionowa głębokość falowania krawędzi, szczyt–dolina; szczyty nad szczytami fal (profil fali ≈30 mm z wywinięciem)."}
+  - {id: floor_thickness, name: "Grubość dna", value: 3.0, unit: mm, tolerance: 0.1,
+     description: "Pełne, płaskie dno (wazon trzyma wodę)."}
+  - {id: max_overhang_angle_deg, name: "Maks. nawis", value: 45.0, unit: deg, tolerance: 0.0,
+     description: "Największy dopuszczalny nawis od pionu przy druku bez podpór (podstawą do stołu)."}
+  - {id: rows_per_mm, name: "Gęstość przekrojów", value: 0.25, unit: 1/mm, tolerance: 0.0,
+     description: "Liczba przekrojów powierzchni na mm wysokości (dokładność aproksymacji B-spline)."}
+  - {id: points_per_wave, name: "Punkty na falę", value: 16, unit: "-", tolerance: 0,
+     description: "Liczba punktów przekroju na jedną falę obwodu."}

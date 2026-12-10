@@ -56,6 +56,9 @@ def models(root: Path = REPO_ROOT) -> dict[str, ModelPaths]:
                                    "output/aquarium-lid/reports/validation-report.json"),
         "vase-filter": ModelPaths("vase-filter", root / "specs" / "vase-filter", root / "output" / "vase-filter",
                                   "output/vase-filter/reports/validation-report.json"),
+        "flower-wave-vase": ModelPaths("flower-wave-vase", root / "specs" / "flower-wave-vase",
+                                       root / "output" / "flower-wave-vase",
+                                       "output/flower-wave-vase/reports/validation-report.json"),
     }
 
 

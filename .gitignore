@@ -44,3 +44,4 @@ output/**/releases/**/*.tmp/
 .claude/settings.local.json
 .claude/settings.local.json.tmp*
 .claude/scheduled_tasks.lock
+output/flower-wave-vase/logs/*

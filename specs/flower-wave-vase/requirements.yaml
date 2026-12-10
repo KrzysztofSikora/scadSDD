@@ -1,0 +1,55 @@
+# Requirements ledger for flower-wave-vase-001 — see .claude/skills/requirements-ledger.
+# status: active | superseded | open-conflict
+# verified_by: ["test:tests/<pkg>/<file>.py::<function>", "check:<validation check id>"]
+model_id: "flower-wave-vase-001"
+requirements:
+  - id: REQ-001
+    text: "Nowy przedmiot: wazon „Wazon 9 – Fala Kwiatu” — organiczny wazon z miękką, falującą formą; grafika użytkownika jest źródłem prawdy (rzuty: przód, bok, tył, izometria, góra, spód, przekrój A–A, detal krawędzi)."
+    source: "użytkownik, 2026-12-10 (grafika „Wazon 9 Fala Kwiatu” + „wygeneruj nowy przedmiot, wazon taki jaki na grafice traktuj to jako source of true”)"
+    status: active
+    verified_by:
+      - "check:single_solid"
+      - "check:profile_matches_graphic"
+  - id: REQ-002
+    text: "Wymiary (przykład z grafiki): wysokość ≈220 mm, średnica maks. (góra) ≈160 mm, średnica podstawy ≈110 mm."
+    source: "grafika, tabela „Wymiary (przykład)” i rzuty"
+    status: active
+    verified_by:
+      - "check:height"
+      - "check:top_diameter"
+      - "check:base_diameter"
+  - id: REQ-003
+    text: "Grubość ścianki ≈2,4–3,2 mm, stała na całej wysokości (przekrój A–A)."
+    source: "grafika, tabela „Wymiary” i przekrój A–A"
+    status: active
+    verified_by:
+      - "check:wall_thickness"
+  - id: REQ-004
+    text: "8 fal (płatków) na obwodzie, biegnących spiralnie w kształt S wzdłuż wysokości; falująca krawędź (detal krawędzi, profil fali)."
+    source: "grafika: „Liczba fal 8 (parametrycznie)”, rzuty, „Moduł fali (powtarzalny)”, „Detal krawędzi (fala)”, „Profil fali ≈160 × ≈30 mm”"
+    status: active
+    verified_by:
+      - "check:wave_count"
+      - "check:waves_twist"
+      - "check:rim_wave"
+  - id: REQ-005
+    text: "Model parametryczny w zakresach z grafiki: liczba fal 6–12, wysokość 150–300, średnica góry 120–200, średnica podstawy 80–140, ścianka 2,0–4,0, amplituda fali 10–40 mm; poza zakresem budowa jest odrzucana."
+    source: "grafika, „Parametry projektowe (do modyfikacji)”"
+    status: active
+    verified_by:
+      - "test:tests/flower_wave_vase/test_model.py::test_graphic_ranges_are_enforced"
+      - "test:tests/flower_wave_vase/test_model.py::test_other_wave_count_builds"
+  - id: REQ-006
+    text: "Płaska podstawa z pełnym dnem (rzut od spodu) — wazon jest szczelny i trzyma wodę."
+    source: "grafika, „Rzut od spodu” i przekrój A–A"
+    status: active
+    verified_by:
+      - "check:closed_floor"
+      - "check:flat_base"
+  - id: REQ-007
+    text: "Druk 3D na Bambu Lab P1S z SUNLU Silk PLA+ Tri-Color, warstwa 0,16–0,20 mm — jedna część, podstawą do stołu, bez podpór, mieści się w polu roboczym."
+    source: "grafika, stopka „Druk 3D / Filament / Zalecana warstwa”"
+    status: active
+    verified_by:
+      - "check:fits_printer"
+      - "check:max_overhang"

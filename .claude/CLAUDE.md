@@ -21,6 +21,7 @@ plików drugiego:
 | Pokrywka do szklanego wazonu z plexi (`vase-lid-001`) | `specs/vase-lid/spec.md`, `specs/vase-lid/parameters.yaml` | `src/cad_project/vase_lid/{parameters,model}.py` | `python -m cad_project.vase_lid.cli` |
 | Pokrywa akwariowa do wazonu — modułowa, bagnet + klosz GU10 (`vase-aquarium-lid-001`) | `specs/aquarium-lid/spec.md`, `specs/aquarium-lid/parameters.yaml` | `src/cad_project/aquarium_lid/{parameters,model}.py` | `python -m cad_project.aquarium_lid.cli` |
 | Mini filtr powietrzny do wazonu — na podłoże, gotowy po wydruku, airlift (`vase-shrimp-filter-001`) | `specs/vase-filter/spec.md`, `specs/vase-filter/parameters.yaml` | `src/cad_project/vase_filter/{parameters,model}.py` | `python -m cad_project.vase_filter.cli` |
+| Wazon Fala Kwiatu — falujący, skręcony, jednościenny (`flower-wave-vase-001`) | `specs/flower-wave-vase/spec.md`, `specs/flower-wave-vase/parameters.yaml` | `src/cad_project/flower_wave_vase/{parameters,model}.py` | `python -m cad_project.flower_wave_vase.cli` |
 
 Moduły `measurements.py`, `exports.py`, `rendering.py`, `releases.py`,
 `geom_utils.py`, `printability.py`, `stl_mesh.py`, `openscad_tools.py` w

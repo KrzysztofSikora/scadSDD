@@ -7,6 +7,14 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/), wersje wg
 
 ### Dodano
 
+- **Nowy model `flower-wave-vase-001` v0.1.0 — „Wazon Fala Kwiatu”**
+  wg grafiki użytkownika (źródło prawdy): wysokość 220, Ø160 po szczytach
+  krawędzi, podstawa Ø110, 8 zaokrąglonych fal skręconych o 60° z
+  wygięciem S, falująca krawędź (12 mm), stała ścianka 2,8 mm po
+  normalnej, pełne płaskie dno 3 mm. Jedna część, druk bez podpór
+  (nawis 42,2°), Bambu Lab P1S. Pojemność ≈ 2,2 l, ≈ 355 g PLA.
+  CLI `python -m cad_project.flower_wave_vase.cli`, `make wave-*`.
+  Wartości odczytane z rzutów są do potwierdzenia (`decisions.md`).
 - **`self-watering-planter-001` v5.6.0 — `rose-bloom` z teksturą**:
   delikatne żyłki 0,2 mm, po 40 na płatek, biegną od nasady do brzegu na
   zewnętrznej stronie płatków. Tekstura tylko dokłada materiału i wygasa

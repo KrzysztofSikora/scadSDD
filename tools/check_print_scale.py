@@ -65,6 +65,8 @@ SCALE_LOCKED: dict[str, dict[str, str]] = {
                     "airline_outer_diameter": "purchased", "suction_clearance": "clearance",
                     "suction_neck_diameter": "purchased", "suction_head_diameter": "purchased",
                     "suction_neck_length": "purchased"},
+    # one part, no fit to anything: scaling changes only the look (and the wall)
+    "flower-wave-vase": {},
 }
 
 #: Parameter ids that look like a fit and therefore must be declared.
